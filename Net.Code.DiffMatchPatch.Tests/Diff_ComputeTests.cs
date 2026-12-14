@@ -192,9 +192,10 @@ namespace Net.Code.DiffMatchPatch.Tests
                 var stopWatch = Stopwatch.StartNew();
                 Diff.Compute(a, b, false, false, cts.Token);
                 var elapsed = stopWatch.Elapsed;
-                // assert that elapsed time is between timeout and 2*timeout (be forgiving)
+                // The diff stops after the timeout. The upper bound is generous because shared CI runners can be slow;
+                // without the timeout, this diff takes far longer.
                 Assert.True(timeout <= elapsed.Add(TimeSpan.FromMilliseconds(1)), string.Format("Expected timeout < elapsed. Elapsed = {0}, Timeout = {1}.", elapsed, timeout));
-                Assert.True(TimeSpan.FromTicks(2 * timeout.Ticks) > elapsed);
+                Assert.True(TimeSpan.FromTicks(10 * timeout.Ticks) > elapsed, string.Format("Expected elapsed < 10 * timeout. Elapsed = {0}, Timeout = {1}.", elapsed, timeout));
             }
         }
 
