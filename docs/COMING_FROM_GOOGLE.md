@@ -36,7 +36,7 @@ Net.Code.DiffMatchPatch started as the C# port of Neil Fraser's [diff-match-patc
 | `Diff_EditCost` | The `diffEditCost` parameter of `OptimizeForMachineProcessing` and `Patch.Compute`. |
 | `Match_Threshold`, `Match_Distance` | `MatchSettings`, passed to `Apply`. |
 | `Patch_DeleteThreshold` | `PatchSettings.PatchDeleteThreshold`, passed to `Apply`. |
-| `Patch_Margin` | The `patchMargin` parameter of `Patch.Compute(text1, diffs)`. |
+| `Patch_Margin` | The `patchMargin` parameter of `Patch.Compute(text1, diffs)`, and `PatchSettings.PatchMargin`, passed to `Apply`. |
 
 ## Not public
 

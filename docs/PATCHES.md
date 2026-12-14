@@ -46,7 +46,7 @@ var parsed = PatchList.Parse(text);
 Console.WriteLine(parsed.SequenceEqual(patches)); // True
 ```
 
-`Parse` throws an `ArgumentException` when a patch does not start with a valid `@@` header line.
+`Parse` throws an `ArgumentException` when a patch does not start with a valid `@@` header line, or when a line in a patch does not start with a space, `-` or `+`.
 
 ## Apply patches
 

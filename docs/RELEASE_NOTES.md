@@ -18,3 +18,5 @@ The first release as the NuGet package Net.Code.DiffMatchPatch. Earlier versions
 - `Patch.Compute` could drop a short equality whose text matched the last diff.
 - `Patch.Compute(text1, text2)` without a time limit split the texts on a common substring, which can give a longer diff. It now does that only with a time limit, as `Diff.Compute` and the original do.
 - `Patch.Compute(text1, diffs)` now uses its `patchMargin`.
+- `Apply` now uses `PatchSettings.PatchMargin`; it always used 4.
+- `PatchList.Parse` throws an `ArgumentException` for a line that does not start with a space, `-`, `+` or `@`, as the original does. It read such a line as unchanged text.

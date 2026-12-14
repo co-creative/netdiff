@@ -186,6 +186,34 @@ namespace Net.Code.DiffMatchPatch.Tests
         }
 
         [Theory]
+        [InlineData((short)1)]
+        [InlineData((short)2)]
+        [InlineData((short)8)]
+        public void Patch_WithPatchMargin_MatchesOriginal(short margin)
+        {
+            var dmp = NewOriginal();
+            dmp.Patch_Margin = margin;
+            var rnd = new Random(7);
+            const string alphabet = "abcdefghijklmnopqrstuvwxyz ";
+            var settings = PatchSettings.Default with { PatchMargin = margin };
+            foreach (var (a, b) in Pairs(200, 400, alphabet))
+            {
+                var diffs = Diff.Compute(a, b, 0f, true).MakeHumanReadable().OptimizeForMachineProcessing();
+                var originalDiffs = diffs
+                    .Select(d => new Orig.Diff((Orig.Operation)Enum.Parse(typeof(Orig.Operation), d.Operation.ToString().ToUpperInvariant()), d.Text))
+                    .ToList();
+                var patchText = dmp.patch_toText(dmp.patch_make(a, originalDiffs));
+                Assert.Equal(patchText, Patch.Compute(a, diffs, margin).ToText());
+
+                var target = Mutate(rnd, a, alphabet);
+                var expected = dmp.patch_apply(dmp.patch_fromText(patchText), target);
+                var (actualText, actualResults) = PatchList.Parse(patchText).Apply(target, MatchSettings.Default, settings);
+                Assert.Equal((string)expected[0], actualText);
+                Assert.Equal((bool[])expected[1], actualResults);
+            }
+        }
+
+        [Theory]
         [InlineData("ab", 60)]
         [InlineData("abcdef", 500)]
         [InlineData("abcdefghijklmnopqrstuvwxyz ", 3000)]

@@ -470,5 +470,11 @@ namespace Net.Code.DiffMatchPatch.Tests
             Assert.Equal(diffs,
                 Diff.Compute("a [[Pennsylvania]] and [[New", " and [[Pennsylvania]]", 0, false));
         }
+    
+        [Fact]
+        public void Parse_InvalidPatchMode_Throws()
+        {
+            Assert.Throws<ArgumentException>(() => PatchList.Parse("@@ -1,3 +1,3 @@\n abc\n*x\n").ToList());
+        }
     }
 }

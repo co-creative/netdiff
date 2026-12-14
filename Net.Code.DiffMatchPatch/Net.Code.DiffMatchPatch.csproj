@@ -18,6 +18,12 @@
     <RepositoryType>git</RepositoryType>
     <PackageTags>diff;patch;match;diff-match-patch;text;myers;bitap</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
+    <IncludeSymbols>true</IncludeSymbols>
+    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <EmbedUntrackedSources>true</EmbedUntrackedSources>
+    <Deterministic>true</Deterministic>
+    <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
     <PackageReleaseNotes>https://jhgbrt.github.io/diff-match-patch/RELEASE_NOTES.html</PackageReleaseNotes>
   </PropertyGroup>
   <ItemGroup>

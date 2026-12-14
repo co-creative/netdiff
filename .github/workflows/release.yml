@@ -1,0 +1,69 @@
+name: Release
+
+# Publishes Net.Code.DiffMatchPatch to nuget.org when a version tag such as v1.0.0 is pushed.
+# Authentication uses nuget.org trusted publishing: the job exchanges its GitHub OIDC token
+# for a one-hour API key, so the repository stores no NuGet API key. The matching policy on
+# nuget.org names owner jhgbrt, repository diff-match-patch, workflow file release.yml and
+# environment release.
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: release
+    permissions:
+      contents: read
+      id-token: write # lets NuGet/login request the OIDC token
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v6
+        with:
+          global-json-file: global.json
+
+      - name: Check tag matches version
+        run: |
+          version=$(dotnet msbuild Net.Code.DiffMatchPatch/Net.Code.DiffMatchPatch.csproj -getProperty:Version)
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match Version $version in Net.Code.DiffMatchPatch.csproj."
+            exit 1
+          fi
+
+      - name: Restore
+        run: dotnet restore Net.Code.DiffMatchPatch.slnx
+
+      - name: Build
+        run: dotnet build Net.Code.DiffMatchPatch.slnx --configuration Release --no-restore
+
+      - name: Test
+        run: dotnet test Net.Code.DiffMatchPatch.slnx --configuration Release --no-build
+
+      - name: Pack
+        run: dotnet pack Net.Code.DiffMatchPatch/Net.Code.DiffMatchPatch.csproj --configuration Release --no-build --output artifacts
+
+      - name: Keep packages
+        uses: actions/upload-artifact@v4
+        with:
+          name: packages
+          path: artifacts/
+
+      - name: NuGet login
+        id: login
+        uses: NuGet/login@v1
+        with:
+          user: ${{ secrets.NUGET_USER }} # nuget.org profile name, not the email address
+
+      # Pushing a .nupkg also pushes the .snupkg next to it. --skip-duplicate lets a re-run
+      # finish a release that stopped part-way.
+      - name: Push
+        run: dotnet nuget push "artifacts/Net.Code.DiffMatchPatch.${GITHUB_REF_NAME#v}.nupkg" --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate

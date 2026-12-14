@@ -5,7 +5,16 @@ namespace Net.Code.DiffMatchPatch;
 public static class PatchList
 {
 
-    internal static readonly string NullPadding = "\x01\x02\x03\x04";
+    internal static readonly string NullPadding = CreateNullPadding(PatchSettings.Default.PatchMargin);
+
+    /// <summary>The characters 1, 2, ... up to <paramref name="length"/>, used to pad the text in <see cref="Apply(IEnumerable{Patch}, string, MatchSettings, PatchSettings)"/>.</summary>
+    internal static string CreateNullPadding(short length)
+    {
+        var padding = new char[Math.Max((short)0, length)];
+        for (var i = 0; i < padding.Length; i++)
+            padding[i] = (char)(i + 1);
+        return new string(padding);
+    }
 
     /// <summary>
     /// Add some padding on text start and end so that edges can match something.
@@ -106,7 +115,8 @@ public static class PatchList
                         {
                             '+' => Diff.Insert(line[1..].Replace("+", "%2b").UrlDecoded()),
                             '-' => Diff.Delete(line[1..].Replace("+", "%2b").UrlDecoded()),
-                            _ => Diff.Equal(line[1..].Replace("+", "%2b").UrlDecoded())
+                            ' ' => Diff.Equal(line[1..].Replace("+", "%2b").UrlDecoded()),
+                            _ => throw new ArgumentException($"Invalid patch mode '{sign}' in: {line}")
                         };
 
                     }
@@ -171,10 +181,12 @@ public static class PatchList
             return (text, new bool[0]);
         }
 
-        var nullPadding = NullPadding;
+        var nullPadding = settings.PatchMargin == PatchSettings.Default.PatchMargin
+            ? NullPadding
+            : CreateNullPadding(settings.PatchMargin);
         text = nullPadding + text + nullPadding;
 
-        var patches = input.AddPadding(nullPadding).SplitMax().ToList();
+        var patches = input.AddPadding(nullPadding).SplitMax(settings.PatchMargin).ToList();
 
         var x = 0;
         // delta keeps track of the offset between the expected and actual

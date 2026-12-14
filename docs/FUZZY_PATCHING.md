@@ -21,7 +21,12 @@ Context longer than 32 characters is matched by its first and its last 32 charac
 | `MatchThreshold` | 0.5 | The worst score that still counts as a match, from 0.0 (only an exact match at the expected position) to 1.0 (almost anything). |
 | `MatchDistance` | 1000 | How fast distance from the expected position adds to the score. A match this many characters away adds 1.0. 0 accepts only the expected position. |
 
-`PatchSettings.PatchDeleteThreshold` (default 0.5) applies to patches that delete more than 32 characters. Their context is matched by its ends only, so `Apply` also compares the text to delete with what the patch expects, and refuses the patch when they differ by more than this fraction.
+`PatchSettings` sets how patches are prepared for matching:
+
+| Setting | Default | Meaning |
+|---|---|---|
+| `PatchDeleteThreshold` | 0.5 | For patches that delete more than 32 characters. Their context is matched by its ends only, so `Apply` also compares the text to delete with what the patch expects, and refuses the patch when they differ by more than this fraction. |
+| `PatchMargin` | 4 | The number of characters of context kept when `Apply` splits a patch that is too long to match in one piece, and the length of the padding it adds around the text so that patches at its start and end have context too. Use the same value as when the patches were made. |
 
 Pass the settings to `Apply`:
 
