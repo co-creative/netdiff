@@ -1,0 +1,84 @@
+---
+title: Net.Code.DiffMatchPatch
+layout: home
+description: Diff, match and patch plain text in .NET. Compute the differences between two texts, turn them into patches, and apply those patches to text that has since changed.
+---
+
+<div class="home">
+<section class="hero">
+<div class="wrap">
+<div>
+<span class="badge"><b>1.0</b> · .NET Standard 2.1 · Apache 2.0</span>
+<h1>Diff, match and patch, <em>for .NET</em>.</h1>
+<p>Net.Code.DiffMatchPatch finds the differences between two texts, turns them into patches, and applies those patches to a text that may have changed in the meantime. It is a C# evolution of Neil Fraser's <a href="https://github.com/google/diff-match-patch">diff-match-patch</a>: the same algorithms and the same text formats, with immutable results and a diff engine that hardly allocates.</p>
+<div class="actions">
+<a class="button primary large" href="QUICKSTART.html">Get started</a>
+<a class="button large" href="INSTALL.html">Install</a>
+</div>
+<div class="install code-block"><code>dotnet add package Net.Code.DiffMatchPatch</code><button type="button" class="copy" aria-label="Copy command">Copy</button></div>
+</div>
+<div>
+
+```csharp
+using Net.Code.DiffMatchPatch;
+
+var diffs = Diff.Compute("The cat sat on the mat.", "The dog sat on the log.")
+    .MakeHumanReadable();
+
+foreach (var diff in diffs)
+{
+    Console.WriteLine(diff);
+}
+// Diff(Equal,"The ")
+// Diff(Delete,"cat")
+// Diff(Insert,"dog")
+// Diff(Equal," sat on the ")
+// Diff(Delete,"mat")
+// Diff(Insert,"log")
+// Diff(Equal,".")
+```
+
+</div>
+</div>
+</section>
+
+<section>
+<div class="wrap">
+<h2>Pick your way in</h2>
+<p class="lead">Everything starts from two strings. <code>Diff.Compute</code> compares them; <code>Patch.Compute</code> turns the comparison into patches you can store, send and apply.</p>
+<div class="cards">
+<a class="card" href="DIFFS.html"><span class="eyebrow">Compare</span><h3>Compute diffs</h3><p>The list of equal, deleted and inserted pieces that turns one text into the other.</p><span class="more">Compute diffs →</span></a>
+<a class="card" href="CLEANUP.html"><span class="eyebrow">Readable</span><h3>Clean up diffs</h3><p>Turn a minimal diff into one a person can read, or one that is cheap for a program to store.</p><span class="more">Clean up →</span></a>
+<a class="card" href="PATCHES.html"><span class="eyebrow">Store and send</span><h3>Patches</h3><p>Make patches, write them as text, read them back and apply them.</p><span class="more">Make patches →</span></a>
+<a class="card" href="FUZZY_PATCHING.html"><span class="eyebrow">Best effort</span><h3>Patch changed text</h3><p>Apply a patch to a text that is not quite the one it was made from.</p><span class="more">Patch changed text →</span></a>
+</div>
+</div>
+</section>
+
+<section class="band">
+<div class="wrap split">
+<div>
+<h2>Patches that survive edits</h2>
+<p class="lead">A patch carries a little context around each change and is applied by fuzzy matching, not by line number.</p>
+<p>Make a patch from one version of a text and apply it to another version that someone has edited since. Each patch reports whether it applied, so you know which changes were lost.</p>
+</div>
+<div>
+
+```csharp
+using Net.Code.DiffMatchPatch;
+
+var patches = Patch.Compute(
+    "The quick brown fox jumps over the lazy dog.",
+    "The quick red fox jumps over the lazy dog.");
+
+// Someone changed the end of the text in the meantime.
+var (text, applied) = patches.Apply("The quick brown fox jumps over the sleeping cat.");
+
+Console.WriteLine(text); // The quick red fox jumps over the sleeping cat.
+Console.WriteLine(applied.All(ok => ok)); // True
+```
+
+</div>
+</div>
+</section>
+</div>

@@ -1,4 +1,4 @@
-using DiffMatchPatch;
+using Net.Code.DiffMatchPatch;
 
 using System;
 using System.Collections.Generic;
@@ -52,10 +52,10 @@ namespace TestConsole
         static void RunProfile()
         {
             var baseDir = AppContext.BaseDirectory;
-            // Navigate up from bin/Release/net10.0 to the repo root, then into DiffMatchPatch.PerformanceTest
+            // Navigate up from bin/Release/net11.0 to the repo root, then into Net.Code.DiffMatchPatch.PerformanceTest
             var repoRoot = Path.GetFullPath(Path.Combine(baseDir, "..", "..", "..", ".."));
-            string text1 = File.ReadAllText(Path.Combine(repoRoot, "DiffMatchPatch.PerformanceTest", "Speedtest1.txt"));
-            string text2 = File.ReadAllText(Path.Combine(repoRoot, "DiffMatchPatch.PerformanceTest", "Speedtest2.txt"));
+            string text1 = File.ReadAllText(Path.Combine(repoRoot, "Net.Code.DiffMatchPatch.PerformanceTest", "Speedtest1.txt"));
+            string text2 = File.ReadAllText(Path.Combine(repoRoot, "Net.Code.DiffMatchPatch.PerformanceTest", "Speedtest2.txt"));
 
             // Warmup
             var warmup = Diff.Compute(text1, text2, 5);

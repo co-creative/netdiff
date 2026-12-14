@@ -191,3 +191,6 @@ ModelManifest.xml
 
 BenchmarkDotNet.Artifacts/
 benchmark/
+# Documentation site output
+_site/
+artifacts/

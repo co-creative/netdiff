@@ -1,81 +1,48 @@
-# google-diff-match-patch-csharp
+# diff-match-patch
 
-Evolution of the C# port of the google diff-match-patch implementation. 
+`Net.Code.DiffMatchPatch` is a C# library for diffing, matching and patching plain text. It finds the differences between two texts, turns them into patches, and applies those patches to a text that may have changed in the meantime.
 
-Provides a simple object model to cope with diffs and patches. The main classes involved are `Diff` and `Patch`. Next to those, the static `DiffList` and `PatchList` classes provide some static and extension methods on `List<Diff>` and `List<Patch>`, respectively.
+It started as the C# port of Neil Fraser's [diff-match-patch](https://github.com/google/diff-match-patch). The algorithms and the text formats are the same; the API is a small object model with immutable results, and the diff engine hardly allocates.
 
-## Example usages
+**Documentation: [jhgbrt.github.io/diff-match-patch](https://jhgbrt.github.io/diff-match-patch/)**
 
-See also the unit tests but here are some typical scenarios:
+## Install
 
-    var text1 = "Lorem ipsum dolor sit amet, consectetuer adipiscing elit, \r\n" +
-                "sed diam nonummy nibh euismod tincidunt ut laoreet dolore magna \r\n" +
-                "sed diam nonummy nibh euismod tincidunt ut laoreet dolore magna \r\n" +
-                "sed diam nonummy nibh euismod tincidunt ut laoreet dolore magna \r\n" +
-                "aliquam erat volutpat. Ut wisi enim ad minim veniam, quis nostrud exerci \r\n" +
-                "tation ullamcorper suscipit lobortis nisl ut aliquip ex ea commodo consequat. \r\n" +
-                "Duis autem vel eum iriure dolor in hendrerit in vulputate velit esse molestie \r\n" +
-                "consequat, vel illum dolore eu feugiat nulla facilisis at vero eros et accumsan\r\n" +
-                "et iusto odio dignissim qui blandit praesent luptatum zzril delenit augue duis dolore \r\n" +
-                "te feugait nulla facilisi. Nam liber tempor cum soluta nobis eleifend option congue nihil \r\n" +
-                "imperdiet doming id quod mazim placerat facer possim assum. Typi non habent claritatem insitam; \r\n" +
-                "est usus legentis in iis qui facit eorum claritatem. Investigationes demonstraverunt lectores \r\n" +
-                "legere me lius quod ii legunt saepius. Claritas est etiam processus dynamicus, qui sequitur\r\n" +
-                "mutationem consuetudium lectorum. Mirum est notare quam littera gothica, quam nunc putamus \r\n" +
-                "parum claram, anteposuerit litterarum formas humanitatis per seacula quarta decima et quinta \r\n" +
-                "decima. Eodem modo typi, qui nunc nobis videntur parum clari, fiant sollemnes in futurum.";
+    dotnet add package Net.Code.DiffMatchPatch
 
-    var text2 = "Lorem ipsum dolor sit amet, adipiscing elit, \r\n" +
-                "sed diam nonummy nibh euismod tincidunt ut laoreet dolore vobiscum magna \r\n" +
-                "aliquam erat volutpat. Ut wisi enim ad minim veniam, quis nostrud exerci \r\n" +
-                "tation ullamcorper suscipit lobortis nisl ut aliquip ex ea commodo consequat. \r\n" +
-                "Duis autem vel eum iriure dolor in hendrerit in vulputate velit esse molestie \r\n" +
-                "consequat, vel illum dolore eu feugiat nulla facilisis at vero eros et accumsan\r\n" +
-                "et iusto odio dignissim qui blandit praesent luptatum zzril delenit augue duis dolore \r\n" +
-                "te feugait nulla facilisi. Nam liber tempor cum soluta nobis eleifend option congue nihil \r\n" +
-                "imperdiet doming id quod mazim placerat facer possim assum. Typi non habent claritatem insitam; \r\n" +
-                "est usus legentis in iis qui facit eorum claritatem. Investigationes demonstraverunt lectores \r\n" +
-                "legere me lius quod ii legunt saepius. Claritas est etiam processus dynamicus, qui sequitur\r\n" +
-                "mutationem consuetudium lectorum. Mirum est notare quam littera gothica, putamus \r\n" +
-                "parum claram, anteposuerit litterarum formas humanitatis per seacula quarta decima et quinta \r\n" +
-                "decima. Eodem modo typi, qui nunc nobis videntur parum clari, fiant sollemnes in futurum.";
+The package targets .NET Standard 2.1, so it runs on .NET Core 3.0 and later.
 
-Computing a list of diffs from 2 strings:
+## Example
 
-    DiffResult diffs = Diff.Compute(text1, text2); // an immutable IReadOnlyList<Diff>
+```csharp
+using Net.Code.DiffMatchPatch;
 
-Generating a list of patches from a list of diffs:
+var original = "Hello world. This is the first version of the text.";
+var edited = "Hello, world! This is the second version of the text.";
 
-    List<Patch> patches = Patch.FromDiffs(diffs);
+// The differences, cleaned up so that a person can read them.
+foreach (var diff in Diff.Compute(original, edited).MakeHumanReadable())
+{
+    Console.WriteLine($"{diff.Operation}: '{diff.Text}'");
+}
 
-Extension method to convert a list of patch objects to a textual representation:
+// A patch, as text you can store or send.
+var patchText = Patch.Compute(original, edited).ToText();
 
-    var textualRepresentation = patches.ToText();
+// Read the patch back and apply it.
+var (result, applied) = PatchList.Parse(patchText).Apply(original);
+Console.WriteLine(result == edited); // True
+```
 
-Parse a textual representation of patches and return a List of Patch objects:
+The documentation covers [diffs](https://jhgbrt.github.io/diff-match-patch/DIFFS.html), [cleanups](https://jhgbrt.github.io/diff-match-patch/CLEANUP.html), [patches](https://jhgbrt.github.io/diff-match-patch/PATCHES.html), [fuzzy patching](https://jhgbrt.github.io/diff-match-patch/FUZZY_PATCHING.html), the [delta and patch text formats](https://jhgbrt.github.io/diff-match-patch/FORMATS.html), and a [map from the original API](https://jhgbrt.github.io/diff-match-patch/COMING_FROM_GOOGLE.html).
 
-    List<Patch> patches = PatchList.Parse(textualRepresentation);
+## Build
 
-Apply a list of patches to a source text:
+- Build and test: `dotnet test Net.Code.DiffMatchPatch.slnx -c Release`
+- Documentation site: `dotnet run --project Net.Code.DiffMatchPatch.Site -c Release -- docs _site`, then serve `_site` over HTTP (for example `python -m http.server -d _site`). The build fails on broken links and on pages missing from `docs/site.json`.
+- Documentation examples: `DocumentationSnippetTests` compiles every ```` ```csharp ```` block in `docs/` and runs those that state their output in `// ...` comments. Mark a block ```` ```csharp fragment ```` to skip it.
+- Benchmarks: `dotnet run --project Net.Code.DiffMatchPatch.PerformanceTest -c Release`
 
-    (string newText, bool[] results) = patches.Apply(text1);
-    Debug.Assert(results.All(result => result == true));
-    Debug.Assert(newText == text2);
+## Licence
 
-Compute the source or destination text from a list of diffs:
-
-    var text1 = diffs.ToText1();
-    var text2 = diffs.ToText2();
-
-Represent a list of diffs in a pretty html format:
-
-    var html = diffs.PrettyHtml();
-
-Transform a list of diffs into a string representation of the operations required to transform text1 into text2. E.g. `=4\t-1\t+ing` would transform 'skype' to 'skyping' (keep 4 chars, delete 1 char, insert 'ing'). Operations are tab-separated. Inserted text is escaped using %xx notation.
-
-    var delta = diffs.ToDelta();
-
-Given the source text and a string formatted in the 'delta' format, compute the full list of diffs:
-
-    var diffs = DiffList.FromDelta(text1, delta);
-
+Apache License 2.0, like the original diff-match-patch.
