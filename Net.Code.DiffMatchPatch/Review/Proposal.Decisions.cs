@@ -122,6 +122,8 @@ public sealed partial record Proposal
             return Unchanged;
         if (_index.ChangeGroup[c] >= 0)
             return Refuse($"The change '{IdAt(c)}' is in the choice group '{_proposed[c].ChoiceKey}'; use Choose to accept one of its alternatives.");
+        if (IsPartOfAtomicIntent(c))
+            return Refuse($"The change '{IdAt(c)}' belongs to the atomic intent '{IntentIdAt(c)}', which is decided as a whole; use AcceptIntent, or Split the intent.");
         return Decide(metadata, [(c, ChangeState.Accepted, null)]);
     }
 
@@ -132,6 +134,9 @@ public sealed partial record Proposal
             return Refuse($"The change '{IdAt(c)}' is {state} and cannot be rejected.");
         if (state is ChangeState.Rejected)
             return Unchanged;
+        // A stale change is resolved on its own, whatever the cohesion of its intent.
+        if (state is not ChangeState.Stale && IsPartOfAtomicIntent(c))
+            return Refuse($"The change '{IdAt(c)}' belongs to the atomic intent '{IntentIdAt(c)}', which is decided as a whole; use RejectIntent, or Split the intent.");
         var updates = new List<(int, ChangeState, string?)> { (c, ChangeState.Rejected, null) };
         if (state is ChangeState.Accepted or ChangeState.Modified)
             ReopenSuperseded(c, updates);
@@ -146,6 +151,8 @@ public sealed partial record Proposal
         var accepted = state is ChangeState.Accepted or ChangeState.Modified;
         if (_index.ChangeGroup[c] >= 0 && !accepted)
             return Refuse($"The change '{IdAt(c)}' is in the choice group '{_proposed[c].ChoiceKey}' and is not chosen; choose it with Choose before modifying it.");
+        if (!accepted && IsPartOfAtomicIntent(c))
+            return Refuse($"The change '{IdAt(c)}' belongs to the atomic intent '{IntentIdAt(c)}', which is decided as a whole; accept it with AcceptIntent before modifying one of its changes, or Split the intent.");
         return Decide(metadata, [(c, ChangeState.Modified, newText)]);
     }
 
@@ -158,6 +165,8 @@ public sealed partial record Proposal
             return Refuse($"The change '{IdAt(c)}' is Superseded; reopen the chosen change of the choice group '{_proposed[c].ChoiceKey}' instead.");
         if (state is ChangeState.Pending)
             return Unchanged;
+        if (IsPartOfAtomicIntent(c))
+            return Refuse($"The change '{IdAt(c)}' belongs to the atomic intent '{IntentIdAt(c)}', which is decided as a whole; use ReopenIntent, or Split the intent.");
         var updates = new List<(int, ChangeState, string?)> { (c, ChangeState.Pending, null) };
         if (state is ChangeState.Accepted or ChangeState.Modified)
             ReopenSuperseded(c, updates);
@@ -180,6 +189,16 @@ public sealed partial record Proposal
             if (other != c && StateAt(other) is ChangeState.Pending or ChangeState.Accepted or ChangeState.Modified)
                 updates.Add((other, ChangeState.Superseded, null));
         }
+        foreach (var (other, _, _) in updates.Skip(1))
+        {
+            var intent = _index.ChangeIntent[other];
+            if (intent < 0 || Intents[intent].Cohesion != Cohesion.Atomic) continue;
+            foreach (var sibling in _index.IntentChanges[intent])
+            {
+                if (updates.All(update => update.Item1 != sibling) && StateAt(sibling) is not (ChangeState.Rejected or ChangeState.Superseded))
+                    return Refuse($"Choosing '{IdAt(c)}' would supersede the change '{IdAt(other)}' of the atomic intent '{Intents[intent].Id}', which also has the change '{IdAt(sibling)}'; reject or Split '{Intents[intent].Id}' first.");
+            }
+        }
         return Decide(metadata, updates);
     }
 
@@ -195,8 +214,9 @@ public sealed partial record Proposal
         }
     }
 
-    private Outcome Decide(DecisionMetadata? metadata, IEnumerable<(int Change, ChangeState State, string? NewText)> updates)
+    private Outcome Decide(DecisionMetadata? metadata, IReadOnlyCollection<(int Change, ChangeState State, string? NewText)> updates)
     {
+        if (updates.Count == 0) return Unchanged;
         var decisions = _decisions.ToBuilder();
         foreach (var (change, state, newText) in updates)
         {
@@ -206,7 +226,16 @@ public sealed partial record Proposal
             else
                 decisions[id] = new ChangeDecision(state, newText, metadata);
         }
-        return new Outcome(null, WithDecisions(decisions.ToImmutable()));
+        var result = WithDecisions(decisions.ToImmutable());
+
+        var decided = updates.Select(u => _index.ChangeIntent[u.Change]).Where(i => i >= 0).Distinct().ToList();
+        var accepting = updates
+            .Where(u => u.State is ChangeState.Accepted or ChangeState.Modified)
+            .Select(u => _index.ChangeIntent[u.Change])
+            .Where(i => i >= 0)
+            .Distinct();
+        var reason = result.CheckRequirements(accepting, decided);
+        return reason is null ? new Outcome(null, result) : Refuse(reason);
     }
 
     private Proposal WithDecisions(ImmutableDictionary<string, ChangeDecision> decisions)
@@ -227,6 +256,14 @@ public sealed partial record Proposal
     private ChangeState StateAt(int c) => _decisions.TryGetValue(_proposed[c].Id, out var decision) ? decision.State : ChangeState.Pending;
 
     private string IdAt(int c) => _proposed[c].Id;
+
+    private string? IntentIdAt(int c) => _proposed[c].IntentId;
+
+    private bool IsPartOfAtomicIntent(int c)
+    {
+        var intent = _index.ChangeIntent[c];
+        return intent >= 0 && Intents[intent].Cohesion == Cohesion.Atomic && _index.IntentChanges[intent].Length > 1;
+    }
 
     /// <summary>The result of planning a decision: the new proposal, or why the decision is refused.</summary>
     private readonly record struct Outcome(string? Reason, Proposal? Result);
