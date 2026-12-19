@@ -23,14 +23,14 @@
 
 ## 4. Diff granularity
 
-- [ ] 4.1 Write failing tests `TokenizerTests.Lines` (spec scenarios "Last line without a line feed", "A changed line ending is a changed line") and `TokenizerTests.Words` (punctuation, combining marks, ideographs, line breaks, white-space runs, surrogate pairs, lone surrogates, Hangul)
-- [ ] 4.2 Implement the internal line and word tokenizers on ranges (design D3), with the ideographic ranges from the spec; turns `TokenizerTests` (4.1) green
-- [ ] 4.3 Generalize `LineToCharCompressor` into `TokenCompressor` (ranges, `OrdinalHash`, the 43,690/65,535 cap and remainder rule); keep `TextUtil_LinesToCharsTests` and `TokenizerTests` green
-- [ ] 4.4 Write failing tests `Diff_GranularityTests` for every diff-granularity scenario (word and line results, round trips with `\r\n` and surrogate pairs, token-boundary property over a corpus, `LineSpeedup` ignored for `Line`)
-- [ ] 4.5 Implement `Word` and `Line` granularity in `Diff.Compute`: encode, diff without the character re-diff, decode each diff to one substring of its source text; turns `Diff_GranularityTests` (4.4) green
-- [ ] 4.6 Write failing test `Diff_GranularityTests.CleanupKeepsTokenBoundaries` (semantic and efficiency at word and line level); then run the cleanups on the encoded diff before decoding, with `EditCost` in tokens and without the lossless boundary-scoring pass (internal flag on `DiffEngine.CleanupSemantic`)
-- [ ] 4.7 Write test `Diff_GranularityTests.TokenOverflowStaysValid` (70,000 distinct words, spec scenario "Overflow keeps the result valid") and make it pass
-- [ ] 4.8 Document on `MakeHumanReadable` and `OptimizeForMachineProcessing` that they work on characters and may move word or line boundaries
+- [x] 4.1 Write failing tests `TokenizerTests.Lines` (spec scenarios "Last line without a line feed", "A changed line ending is a changed line") and `TokenizerTests.Words` (punctuation, combining marks, ideographs, line breaks, white-space runs, surrogate pairs, lone surrogates, Hangul)
+- [x] 4.2 Implement the internal line and word tokenizers on ranges (design D3), with the ideographic ranges from the spec; turns `TokenizerTests` (4.1) green
+- [x] 4.3 Generalize `LineToCharCompressor` into `TokenCompressor` (ranges, `OrdinalHash`, the 43,690/65,535 cap and remainder rule); keep `TextUtil_LinesToCharsTests` and `TokenizerTests` green
+- [x] 4.4 Write failing tests `Diff_GranularityTests` for every diff-granularity scenario (word and line results, round trips with `\r\n` and surrogate pairs, token-boundary property over a corpus, `LineSpeedup` ignored for `Line`)
+- [x] 4.5 Implement `Word` and `Line` granularity in `Diff.Compute`: encode, diff without the character re-diff, decode each diff to one substring of its source text; turns `Diff_GranularityTests` (4.4) green
+- [x] 4.6 Write failing test `Diff_GranularityTests.CleanupKeepsTokenBoundaries` (semantic and efficiency at word and line level); then run the cleanups on the encoded diff before decoding, with `EditCost` in tokens and without the lossless boundary-scoring pass (internal flag on `DiffEngine.CleanupSemantic`)
+- [x] 4.7 Write test `Diff_GranularityTests.TokenOverflowStaysValid` (70,000 distinct words, spec scenario "Overflow keeps the result valid") and make it pass
+- [x] 4.8 Document on `MakeHumanReadable` and `OptimizeForMachineProcessing` that they work on characters and may move word or line boundaries
 
 ## 5. Structured patch apply
 
@@ -79,8 +79,8 @@
 ## 10. Docs and release notes
 
 - [ ] 10.1 Update `docs/DIFFS.md` (options, granularity, token rules and limits, timeout versus cancellation), `docs/PATCHES.md`, `docs/FUZZY_PATCHING.md` (structured results, statuses, drift, score, edit distance), `docs/FORMATS.md` (unified diff text versus patch text; `PrettyHtml` kept), `docs/QUICKSTART.md`, `docs/index.md` and `README.md` to the 2.0 API
-- [ ] 10.2 Add a `## 2.0.0` section to `docs/RELEASE_NOTES.md`: every break from proposal.md with its migration, the new features, and divergences V1 to V6 from design.md with their reasons
-- [ ] 10.3 Update `docs/COMING_FROM_GOOGLE.md`: the function table for the 2.0 API, the line and word mode recipes now built in, `patch_apply`'s result mapping, and divergences V1 to V6
+- [ ] 10.2 Add a `## 2.0.0` section to `docs/RELEASE_NOTES.md`: every break from proposal.md with its migration, the new features, and divergences V1 to V9 from design.md with their reasons
+- [ ] 10.3 Update `docs/COMING_FROM_GOOGLE.md`: the function table for the 2.0 API, the line and word mode recipes now built in, `patch_apply`'s result mapping, and divergences V1 to V9
 - [ ] 10.4 Add `docs/CHANGE_SETS.md` (edits, canonical form, mapping and association, compose, invert, `MapThrough`), `docs/MERGE.md` (merge, regions, conflict rules, `Resolve`), and `docs/RENDERING.md` (`UnifiedDiff`, hunks, inline changes, `ToText`); list all three in `docs/site.json` under the Guide section
 - [ ] 10.5 Check every new ```` ```csharp ```` block compiles and its output comments hold (`DocumentationSnippetTests`), and the site builds without broken links
 

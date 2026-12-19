@@ -120,7 +120,7 @@ Each is recorded in `docs/RELEASE_NOTES.md` (task 10.2) and, where relevant, `do
 
 - **V7. Patch margin 0** makes patches without context. The original loops forever in `patch_addContext` with `Patch_Margin = 0`. Reason: a valid argument must not hang.
 - **V8. Patch margin is capped below half the Bitap width** (`PatchMargin` < 16): `Apply` validates it and throws `ArgumentOutOfRangeException`. With a margin of 16 or more, `patch_splitMax` makes no progress and loops forever, in 1.0 and in the original. Reason: a hang is worse than an argument error.
-- **Line speed-up results are 1.0's, not the original's.** With `LineSpeedup = true` the result differs from the C# original's `diff_main` for 178 of the 1,200 pairs in the differential corpus, mostly in how equalities are split, in a few cases in where an edit sits. Both results are valid diffs. This is the 1.0 behaviour (pinned by a hash test) and is not changed in 2.0; D4's bit-for-bit guarantee holds for character mode (`LineSpeedup = false`).
+- **V9. Line speed-up results are 1.0's, not the original's.** With `LineSpeedup = true` the result differs from the C# original's `diff_main` for 178 of the 1,200 pairs in the differential corpus, mostly in how equalities are split, in a few cases in where an edit sits. Both results are valid diffs. This is the 1.0 behaviour (pinned by a hash test) and is not changed in 2.0; D4's bit-for-bit guarantee holds for character mode (`LineSpeedup = false`).
 
 ## Risks / Trade-offs
 
