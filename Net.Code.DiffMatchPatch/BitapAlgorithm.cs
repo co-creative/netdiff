@@ -34,6 +34,15 @@ internal class BitapAlgorithm(MatchSettings settings)
     /// The score is meaningless when the index is -1.</returns>
     public (int Index, double Score) Match(string text, string pattern, int startIndex)
     {
+        var (index, score, _) = MatchWithErrors(text, pattern, startIndex);
+        return (index, score);
+    }
+
+    /// <summary>
+    /// As <see cref="Match"/>, with the number of errors (Bitap's error level) of the best match; 0 when there is none.
+    /// </summary>
+    public (int Index, double Score, int Errors) MatchWithErrors(string text, string pattern, int startIndex)
+    {
         // Highest score beyond which we give up.
         double scoreThreshold = _matchThreshold;
 
@@ -58,6 +67,7 @@ internal class BitapAlgorithm(MatchSettings settings)
         // Initialise the bit arrays.
         var matchmask = 1 << (pattern.Length - 1);
         bestMatchIndex = -1;
+        var bestErrors = 0;
 
         int currentMinRange, currentMidpoint;
         var currentMaxRange = pattern.Length + text.Length;
@@ -112,6 +122,7 @@ internal class BitapAlgorithm(MatchSettings settings)
                             // Told you so.
                             scoreThreshold = score;
                             bestMatchIndex = j - 1;
+                            bestErrors = d;
                             if (bestMatchIndex > startIndex)
                             {
                                 // When passing loc, don't exceed our current distance from loc.
@@ -140,7 +151,7 @@ internal class BitapAlgorithm(MatchSettings settings)
             if (lastComputedRow.Length > 0)
                 rd.Return(lastComputedRow);
         }
-        return (bestMatchIndex, scoreThreshold);
+        return (bestMatchIndex, scoreThreshold, bestErrors);
     }
 
     /// <summary>

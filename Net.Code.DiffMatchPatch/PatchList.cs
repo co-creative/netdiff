@@ -169,7 +169,7 @@ public sealed class PatchList : IReadOnlyList<Patch>, IEquatable<PatchList>
     }
 
 
-    static (int start, int length) GetStartAndLength(Match m, int startIndex, int lengthIndex)
+    static (int start, int length) GetStartAndLength(System.Text.RegularExpressions.Match m, int startIndex, int lengthIndex)
     {
         var lengthStr = m.Groups[lengthIndex].Value;
         var value = Convert.ToInt32(m.Groups[startIndex].Value);
@@ -203,10 +203,7 @@ public sealed class PatchList : IReadOnlyList<Patch>, IEquatable<PatchList>
         if (text is null) throw new ArgumentNullException(nameof(text));
         var settings = patchSettings ?? PatchSettings.Default;
         var match = matchSettings ?? MatchSettings.Default;
-        if (!(match.MatchThreshold >= 0 && match.MatchThreshold <= 1))
-            throw new ArgumentOutOfRangeException(nameof(matchSettings), match.MatchThreshold, $"{nameof(MatchSettings.MatchThreshold)} must be between 0 and 1.");
-        if (match.MatchDistance < 0)
-            throw new ArgumentOutOfRangeException(nameof(matchSettings), match.MatchDistance, $"{nameof(MatchSettings.MatchDistance)} must not be negative.");
+        Match.Validate(match, nameof(matchSettings));
         if (!(settings.PatchDeleteThreshold >= 0 && settings.PatchDeleteThreshold <= 1))
             throw new ArgumentOutOfRangeException(nameof(patchSettings), settings.PatchDeleteThreshold, $"{nameof(PatchSettings.PatchDeleteThreshold)} must be between 0 and 1.");
         if (settings.PatchMargin < 0)

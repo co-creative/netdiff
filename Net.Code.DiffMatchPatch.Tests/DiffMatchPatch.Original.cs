@@ -2206,7 +2206,7 @@ namespace Net.Code.DiffMatchPatch.Original {
       Patch patch;
       Regex patchHeader
           = new Regex("^@@ -(\\d+),?(\\d*) \\+(\\d+),?(\\d*) @@$");
-      Match m;
+      System.Text.RegularExpressions.Match m;
       char sign;
       string line;
       while (textPointer < text.Length) {
