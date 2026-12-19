@@ -27,7 +27,7 @@
 - **THEN** there is one hunk, with `OldStart` 1 and `OldCount` 10
 
 ### Requirement: Inline changes
-For each run of deleted lines followed by inserted lines, the model SHALL diff the deleted lines against the inserted lines at `UnifiedDiffOptions.InlineGranularity` (`Word` by default, `Character`, or `None`), with `DiffCleanup.Semantic` and no time limit, and SHALL record, on each line, `Changes`: an ordered `ImmutableArray` of ranges (`Start`, `Length`, within `Text`) that were deleted from a deleted line or inserted into an inserted line. Line endings SHALL never be part of a range. With `None`, or for context lines, `Changes` SHALL be empty.
+For each run of deleted lines followed by inserted lines, the model SHALL diff the deleted lines against the inserted lines at `UnifiedDiffOptions.InlineGranularity` (a `DiffGranularity?`: `Word` by default, `Character`, or `null` for no inline changes; `Line` is rejected with `ArgumentOutOfRangeException`), with `DiffCleanup.Semantic` and no time limit, and SHALL record, on each line, `Changes`: an ordered `ImmutableArray` of ranges (`Start`, `Length`, within `Text`) that were deleted from a deleted line or inserted into an inserted line. Line endings SHALL never be part of a range. With `None`, or for context lines, `Changes` SHALL be empty.
 
 #### Scenario: Word-level inline change
 - **WHEN** `UnifiedDiff.Create("The cat sat.\n", "The cart sat.\n")` is called

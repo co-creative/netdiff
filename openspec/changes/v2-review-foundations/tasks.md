@@ -61,12 +61,12 @@
 
 ## 8. Diff render model
 
-- [ ] 8.1 Write failing tests `UnifiedDiffTests` for every diff-render-model scenario: one changed line, identical texts, CRLF, two hunks with `ContextLines = 1`, one hunk with 3, negative context throws, word and character inline changes, `ToText` for a changed line, an insertion without context, missing final newline and file names, repeated creation
-- [ ] 8.2 Add a differential test `UnifiedDiffTests.HunkHeadersMatchGnuDiff` against checked-in expected outputs produced once with GNU diff (`diff -U<n>`) for a small corpus
-- [ ] 8.3 Implement `UnifiedDiff`, `DiffHunk`, `DiffLine`, `DiffLineKind`, `UnifiedDiffOptions` and hunk grouping on a line diff; turns the hunk, line-number and line-ending cases of `UnifiedDiffTests` (8.1) and `HunkHeadersMatchGnuDiff` (8.2) green
-- [ ] 8.4 Implement inline changes per deleted/inserted block, projected onto lines, line endings excluded; turns the inline cases of `UnifiedDiffTests` green
-- [ ] 8.5 Implement `ToText()` and `ToText(oldName, newName)`; turns the `ToText` cases of `UnifiedDiffTests` and `HunkHeadersMatchGnuDiff` green
-- [ ] 8.6 Write test `DiffListTests.PrettyHtmlUnchanged` (spec scenario) and add a remark to `PrettyHtml`'s XML doc pointing to `UnifiedDiff`
+- [x] 8.1 Write failing tests `UnifiedDiffTests` for every diff-render-model scenario: one changed line, identical texts, CRLF, two hunks with `ContextLines = 1`, one hunk with 3, negative context throws, word and character inline changes, `ToText` for a changed line, an insertion without context, missing final newline and file names, repeated creation
+- [x] 8.2 Add a differential test `UnifiedDiffTests.HunkHeadersMatchGnuDiff` against checked-in expected outputs produced once with GNU diff (`diff -U<n>`) for a small corpus
+- [x] 8.3 Implement `UnifiedDiff`, `DiffHunk`, `DiffLine`, `DiffLineKind`, `UnifiedDiffOptions` and hunk grouping on a line diff; turns the hunk, line-number and line-ending cases of `UnifiedDiffTests` (8.1) and `HunkHeadersMatchGnuDiff` (8.2) green
+- [x] 8.4 Implement inline changes per deleted/inserted block, projected onto lines, line endings excluded; turns the inline cases of `UnifiedDiffTests` green
+- [x] 8.5 Implement `ToText()` and `ToText(oldName, newName)`; turns the `ToText` cases of `UnifiedDiffTests` and `HunkHeadersMatchGnuDiff` green
+- [x] 8.6 Write test `DiffListTests.PrettyHtmlUnchanged` (spec scenario) and add a remark to `PrettyHtml`'s XML doc pointing to `UnifiedDiff`
 
 ## 9. Benchmarks
 
