@@ -21,6 +21,7 @@ public sealed partial record Proposal
     // The base with the origins of its characters: from an earlier round, or one base span for a string base.
     private readonly AttributedText _attributedBase;
     private readonly Lazy<ImmutableArray<ProposedChange>> _changes;
+    private readonly AnchorState _anchoring;
 
     private Proposal(
         string id,
@@ -30,7 +31,8 @@ public sealed partial record Proposal
         ImmutableArray<ProposedChange> proposed,
         ImmutableArray<ChoiceGroup> choiceGroups,
         ProposalIndex index,
-        ImmutableDictionary<string, ChangeDecision> decisions)
+        ImmutableDictionary<string, ChangeDecision> decisions,
+        AnchorState anchoring)
     {
         Id = id;
         _attributedBase = attributedBase;
@@ -41,6 +43,7 @@ public sealed partial record Proposal
         _proposed = proposed;
         _index = index;
         _decisions = decisions;
+        _anchoring = anchoring;
         _changes = new Lazy<ImmutableArray<ProposedChange>>(BuildChanges);
     }
 
@@ -110,11 +113,26 @@ public sealed partial record Proposal
     {
         if (intents is null) throw new ArgumentNullException(nameof(intents));
         if (changes is null) throw new ArgumentNullException(nameof(changes));
-        var baseText = attributedBase.Text;
+        return Create(attributedBase, ToIntentArray(intents), changes, options?.Id ?? Guid.NewGuid().ToString("N"), AnchorState.None, ImmutableDictionary.Create<string, ChangeDecision>(StringComparer.Ordinal));
+    }
 
+    private static ImmutableArray<Intent> ToIntentArray(IEnumerable<Intent> intents)
+    {
         var intentArray = intents.ToImmutableArray();
         if (intentArray.Any(intent => intent is null))
             throw new ArgumentException("The intents contain null.", nameof(intents));
+        return intentArray;
+    }
+
+    private static Proposal Create(
+        AttributedText attributedBase,
+        ImmutableArray<Intent> intentArray,
+        IEnumerable<ProposedChange> changes,
+        string id,
+        AnchorState anchoring,
+        ImmutableDictionary<string, ChangeDecision> decisions)
+    {
+        var baseText = attributedBase.Text;
 
         var proposed = new List<ProposedChange>();
         foreach (var change in changes)
@@ -142,15 +160,7 @@ public sealed partial record Proposal
             .Select(members => new ChoiceGroup(sorted[members[0]].ChoiceKey!, members.Select(i => sorted[i].Id).ToImmutableArray()))
             .ToImmutableArray();
 
-        return new Proposal(
-            options?.Id ?? Guid.NewGuid().ToString("N"),
-            attributedBase,
-            ComputeBaseHash(baseText),
-            intentArray,
-            sorted,
-            choiceGroups,
-            index,
-            ImmutableDictionary.Create<string, ChangeDecision>(StringComparer.Ordinal));
+        return new Proposal(id, attributedBase, ComputeBaseHash(baseText), intentArray, sorted, choiceGroups, index, decisions, anchoring);
     }
 
     /// <summary>Get a change with its state.</summary>
@@ -168,7 +178,8 @@ public sealed partial record Proposal
     public Intent GetIntent(string intentId) => Intents[IntentIndexOf(intentId)];
 
     /// <summary>
-    /// Whether <paramref name="other"/> has the same id, base (with the same origins), intents and changes, with the same states.
+    /// Whether <paramref name="other"/> has the same id, base (with the same origins), intents, changes (with the same
+    /// states) and unanchored edits.
     /// </summary>
     /// <param name="other">The proposal to compare with.</param>
     public bool Equals(Proposal? other)
@@ -177,7 +188,8 @@ public sealed partial record Proposal
                 || (Id == other.Id
                     && _attributedBase.Equals(other._attributedBase)
                     && Intents.SequenceEqual(other.Intents)
-                    && Changes.SequenceEqual(other.Changes)));
+                    && Changes.SequenceEqual(other.Changes)
+                    && UnanchoredEdits.SequenceEqual(other.UnanchoredEdits)));
 
     /// <summary>A hash code computed from the id, the base and the number of changes.</summary>
     public override int GetHashCode() => HashCode.Combine(Id, Base, _proposed.Length);
@@ -215,10 +227,21 @@ public sealed partial record Proposal
         }
 
         // first.Start <= second.Start.
-        static bool Overlap(ProposedChange first, ProposedChange second)
-            => first.Length == 0
-                ? second.Length == 0 && second.Start == first.Start
-                : second.Length == 0 ? first.Start < second.Start && second.Start < first.End : second.Start < first.End;
+        static bool Overlap(ProposedChange first, ProposedChange second) => Overlaps(first.Start, first.Length, second.Start, second.Length);
+    }
+
+    /// <summary>
+    /// Whether two changes overlap: a non-empty change overlaps what starts inside it, and an insertion overlaps an
+    /// insertion at the same offset and a non-empty change it falls strictly inside. Insertions at either end of a non-empty
+    /// change, and changes that only touch, do not overlap.
+    /// </summary>
+    internal static bool Overlaps(int start1, int length1, int start2, int length2)
+    {
+        if (start2 < start1 || (start2 == start1 && length2 == 0 && length1 > 0))
+            (start1, length1, start2, length2) = (start2, length2, start1, length1);
+        return length1 == 0
+            ? length2 == 0 && start2 == start1
+            : length2 == 0 ? start1 < start2 && start2 < start1 + length1 : start2 < start1 + length1;
     }
 
     private int ChangeIndexOf(string changeId)

@@ -156,7 +156,7 @@ public sealed partial record Proposal
                 return Refuse(RequiredByAccepted(intent, dependant));
         }
         var split = Intents[intent] with { Cohesion = Cohesion.Divisible, SplitBy = metadata ?? new DecisionMetadata() };
-        return new Outcome(null, new Proposal(Id, _attributedBase, BaseHash, Intents.SetItem(intent, split), _proposed, ChoiceGroups, _index, _decisions));
+        return new Outcome(null, new Proposal(Id, _attributedBase, BaseHash, Intents.SetItem(intent, split), _proposed, ChoiceGroups, _index, _decisions, _anchoring));
     }
 
     /// <summary>

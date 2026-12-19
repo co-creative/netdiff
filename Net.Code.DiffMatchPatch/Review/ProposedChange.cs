@@ -58,6 +58,12 @@ public sealed record ProposedChange(string Id, string? IntentId, int Start, int 
     /// <exception cref="ArgumentException">The value is empty.</exception>
     public string? ChoiceKey { get; init => field = Ids.Optional(value, nameof(ChoiceKey)); }
 
+    /// <summary>
+    /// Where the change came from: the agent edit it was anchored from, or <see langword="null"/> for a change placed by
+    /// the application.
+    /// </summary>
+    public AnchorOrigin? Origin { get; init; }
+
     /// <summary>The state of the change; <see cref="ChangeState.Pending"/> until a decision is made.</summary>
     public ChangeState State { get; internal init; }
 

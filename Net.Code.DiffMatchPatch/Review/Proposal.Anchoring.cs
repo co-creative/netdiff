@@ -1,0 +1,245 @@
+using System.Globalization;
+
+namespace Net.Code.DiffMatchPatch.Review;
+
+public sealed partial record Proposal
+{
+    /// <summary>The agent edits that did not anchor, in input order.</summary>
+    public ImmutableArray<UnanchoredEdit> UnanchoredEdits => _anchoring.Unanchored;
+
+    /// <summary>
+    /// Create a proposal from agent edits: anchor each edit in the base, in input order, by the anchoring ladder (exact,
+    /// white-space-normalised, then fuzzy when <see cref="AnchorOptions.AllowFuzzy"/> is set), and make each anchored place one
+    /// pending change of the edit's intent, narrowed to the part that differs, with an <see cref="AnchorOrigin"/>.
+    /// An edit that does not anchor is listed in <see cref="UnanchoredEdits"/>; it never throws. Edits without an id get
+    /// <c>"e1"</c>, <c>"e2"</c>, ... by input position, and changes get <c>"c1"</c>, <c>"c2"</c>, ... in base order.
+    /// </summary>
+    /// <param name="baseText">The base text.</param>
+    /// <param name="intents">The intents; their ids are unique, and their <see cref="Intent.Requires"/> name intents of this list without a cycle.</param>
+    /// <param name="edits">The edits; their ids, where given, are unique.</param>
+    /// <param name="options">The anchoring options, or <see langword="null"/> for the defaults.</param>
+    /// <param name="proposalOptions">The proposal options, or <see langword="null"/> for the defaults.</param>
+    /// <returns>The proposal.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="baseText"/>, <paramref name="intents"/> or <paramref name="edits"/> is null.</exception>
+    /// <exception cref="ArgumentException">
+    /// An intent or edit is null; two intents or two edits have the same id; or an intent requires an unknown intent or
+    /// the requirements form a cycle.
+    /// </exception>
+    public static Proposal FromEdits(string baseText, IEnumerable<Intent> intents, IEnumerable<AgentEdit> edits, AnchorOptions? options = null, ProposalOptions? proposalOptions = null)
+    {
+        if (baseText is null) throw new ArgumentNullException(nameof(baseText));
+        return FromEdits(AttributedText.FromBase(baseText), intents, edits, options, proposalOptions);
+    }
+
+    /// <summary>
+    /// Create a proposal from agent edits on an attributed base, such as the result of an earlier round of review, as
+    /// <see cref="FromEdits(string, IEnumerable{Intent}, IEnumerable{AgentEdit}, AnchorOptions?, ProposalOptions?)"/> does
+    /// on a string. When the proposal is rendered, the characters of the base keep their origins.
+    /// </summary>
+    /// <param name="baseText">The attributed base text.</param>
+    /// <param name="intents">The intents; their ids are unique, and their <see cref="Intent.Requires"/> name intents of this list without a cycle.</param>
+    /// <param name="edits">The edits; their ids, where given, are unique.</param>
+    /// <param name="options">The anchoring options, or <see langword="null"/> for the defaults.</param>
+    /// <param name="proposalOptions">The proposal options, or <see langword="null"/> for the defaults.</param>
+    /// <returns>The proposal.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="baseText"/>, <paramref name="intents"/> or <paramref name="edits"/> is null.</exception>
+    /// <exception cref="ArgumentException">
+    /// An intent or edit is null; two intents or two edits have the same id; or an intent requires an unknown intent or
+    /// the requirements form a cycle.
+    /// </exception>
+    public static Proposal FromEdits(AttributedText baseText, IEnumerable<Intent> intents, IEnumerable<AgentEdit> edits, AnchorOptions? options = null, ProposalOptions? proposalOptions = null)
+    {
+        if (baseText is null) throw new ArgumentNullException(nameof(baseText));
+        if (intents is null) throw new ArgumentNullException(nameof(intents));
+        if (edits is null) throw new ArgumentNullException(nameof(edits));
+        var intentArray = ToIntentArray(intents);
+        var editList = WithIds(edits);
+        options ??= new AnchorOptions();
+
+        var anchoring = new EditAnchoring(new EditAnchorer(baseText.Text, options), intentArray.Select(i => i.Id), []);
+        foreach (var edit in editList)
+            anchoring.Anchor(edit);
+        var changes = anchoring.Finish(new HashSet<string>(StringComparer.Ordinal), out var unanchored);
+
+        return Create(
+            baseText,
+            intentArray,
+            changes,
+            proposalOptions?.Id ?? Guid.NewGuid().ToString("N"),
+            new AnchorState(unanchored, options),
+            ImmutableDictionary.Create<string, ChangeDecision>(StringComparer.Ordinal));
+    }
+
+    private static List<AgentEdit> WithIds(IEnumerable<AgentEdit> edits)
+    {
+        var list = new List<AgentEdit>();
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var edit in edits)
+        {
+            if (edit is null) throw new ArgumentException("The edits contain null.", nameof(edits));
+            var withId = edit.Id is null ? edit with { Id = "e" + (list.Count + 1).ToString(CultureInfo.InvariantCulture) } : edit;
+            if (!ids.Add(withId.Id!))
+                throw new ArgumentException($"Two edits have the id '{withId.Id}'.", nameof(edits));
+            list.Add(withId);
+        }
+        return list;
+    }
+
+    /// <summary>The unanchored edits and the options they were anchored with, shared by the proposals derived by decisions.</summary>
+    internal sealed class AnchorState(ImmutableArray<UnanchoredEdit> unanchored, AnchorOptions options)
+    {
+        public static AnchorState None { get; } = new([], new AnchorOptions());
+
+        public ImmutableArray<UnanchoredEdit> Unanchored { get; } = unanchored;
+
+        public AnchorOptions Options { get; } = options;
+    }
+
+    /// <summary>
+    /// Anchors edits one after the other against the changes already placed (the proposal's, for a re-anchoring) and
+    /// collects the new changes and the edits that did not anchor.
+    /// </summary>
+    private sealed class EditAnchoring(EditAnchorer anchorer, IEnumerable<string> intentIds, IEnumerable<ProposedChange> existing)
+    {
+        private readonly HashSet<string> _intentIds = new(intentIds, StringComparer.Ordinal);
+        private readonly List<Slot> _slots = existing.Select(c => new Slot(c.Start, c.Length, c.ChoiceKey, null) { Id = c.Id }).ToList();
+        private readonly List<(UnanchoredEdit Edit, Slot? Overlapped)> _unanchored = [];
+
+        public void Anchor(AgentEdit edit)
+        {
+            if (!_intentIds.Contains(edit.IntentId))
+            {
+                Fail(edit, UnanchoredReason.UnknownIntent, []);
+                return;
+            }
+
+            var (method, places) = anchorer.FindPlaces(edit);
+            if (places.Count == 0)
+            {
+                var closest = anchorer.Options.AllowFuzzy ? places : anchorer.FuzzyPlaces(edit);
+                Fail(edit, UnanchoredReason.NotFound, closest.OrderBy(p => p.Score).ThenBy(p => p.MatchStart).Select(p => anchorer.Candidate(p, p.Score)));
+                return;
+            }
+
+            var chosen = new List<(AnchorPlace Place, int Number)>();
+            switch (edit.Occurrence.Kind)
+            {
+                case OccurrenceKind.All:
+                    chosen.AddRange(places.Select((p, i) => (p, i + 1)));
+                    break;
+                case OccurrenceKind.Nth when edit.Occurrence.N <= places.Count:
+                    chosen.Add((places[edit.Occurrence.N - 1], edit.Occurrence.N));
+                    break;
+                case OccurrenceKind.Nth:
+                    Fail(edit, UnanchoredReason.OccurrenceOutOfRange, places.Select(p => anchorer.Candidate(p, p.Score)));
+                    return;
+                default:
+                    if (places.Count > 1)
+                    {
+                        Fail(edit, UnanchoredReason.Ambiguous, places.Select(p => anchorer.Candidate(p, p.Score)));
+                        return;
+                    }
+                    chosen.Add((places[0], 1));
+                    break;
+            }
+
+            var slots = new List<Slot>();
+            foreach (var (place, number) in chosen)
+            {
+                var origin = new AnchorOrigin(edit, method, place.Score, place.MatchStart, place.MatchEnd - place.MatchStart, number);
+                var slot = Narrow(anchorer.Base, place, edit, origin);
+                if (slot is null) continue;
+                var overlapped = _slots.FirstOrDefault(other =>
+                    Overlaps(other.Start, other.Length, slot.Start, slot.Length) && (other.ChoiceKey is null || other.ChoiceKey != slot.ChoiceKey));
+                if (overlapped is not null)
+                {
+                    Fail(edit, UnanchoredReason.Overlaps, [anchorer.Candidate(place, place.Score)], overlapped);
+                    return;
+                }
+                slots.Add(slot);
+            }
+            _slots.AddRange(slots);
+        }
+
+        /// <summary>
+        /// Give the new changes ids, <c>"c1"</c>, <c>"c2"</c>, ... in base order, skipping <paramref name="usedIds"/>, and
+        /// drop a choice key that only one change has. Returns the new changes in base order.
+        /// </summary>
+        public List<ProposedChange> Finish(HashSet<string> usedIds, out ImmutableArray<UnanchoredEdit> unanchored)
+        {
+            var keyCounts = _slots.Where(s => s.ChoiceKey is not null).GroupBy(s => s.ChoiceKey!).ToDictionary(g => g.Key, g => g.Count());
+            var added = _slots
+                .Select((slot, order) => (slot, order))
+                .Where(x => x.slot.Origin is not null)
+                .OrderBy(x => x.slot.Start)
+                .ThenBy(x => x.slot.Length == 0 ? 0 : 1)
+                .ThenBy(x => x.order)
+                .Select(x => x.slot)
+                .ToList();
+            var changes = new List<ProposedChange>(added.Count);
+            var number = 0;
+            foreach (var slot in added)
+            {
+                string id;
+                do id = "c" + (++number).ToString(CultureInfo.InvariantCulture);
+                while (!usedIds.Add(id));
+                slot.Id = id;
+                changes.Add(new ProposedChange(id, slot.Origin!.Edit.IntentId, slot.Start, slot.Length, slot.NewText!)
+                {
+                    Association = slot.Association,
+                    ChoiceKey = slot.ChoiceKey is not null && keyCounts[slot.ChoiceKey] > 1 ? slot.ChoiceKey : null,
+                    Origin = slot.Origin,
+                });
+            }
+            unanchored = _unanchored
+                .Select(x => x.Overlapped is null ? x.Edit : new UnanchoredEdit(x.Edit.Edit, x.Edit.Reason, x.Edit.Candidates, x.Overlapped.Id))
+                .ToImmutableArray();
+            return changes;
+        }
+
+        private void Fail(AgentEdit edit, UnanchoredReason reason, IEnumerable<AnchorCandidate> candidates, Slot? overlapped = null)
+            => _unanchored.Add((new UnanchoredEdit(edit, reason, candidates.Take(anchorer.Options.MaxCandidates).ToImmutableArray()), overlapped));
+
+        // The change for a place: Find's range replaced by Replace, without their common prefix and suffix; null when
+        // the edit changes nothing there. An insertion is attached to the text before it when matched text precedes it.
+        private static Slot? Narrow(string baseText, AnchorPlace place, AgentEdit edit, AnchorOrigin origin)
+        {
+            var matched = baseText.AsSpan(place.FindStart, place.FindEnd - place.FindStart);
+            var replace = edit.Replace.AsSpan();
+            var prefix = 0;
+            while (prefix < matched.Length && prefix < replace.Length && matched[prefix] == replace[prefix])
+                prefix++;
+            var suffix = 0;
+            while (suffix < matched.Length - prefix && suffix < replace.Length - prefix
+                   && matched[matched.Length - 1 - suffix] == replace[replace.Length - 1 - suffix])
+                suffix++;
+            var start = place.FindStart + prefix;
+            var length = matched.Length - prefix - suffix;
+            var newText = edit.Replace.Substring(prefix, replace.Length - prefix - suffix);
+            if (length == 0 && newText.Length == 0) return null;
+            return new Slot(start, length, edit.ChoiceKey, origin)
+            {
+                NewText = newText,
+                Association = start > place.MatchStart ? Association.Before : Association.After,
+            };
+        }
+    }
+
+    /// <summary>A range taken by a change: one of the proposal's, or a new one with its origin, which gets its id at the end.</summary>
+    private sealed class Slot(int start, int length, string? choiceKey, AnchorOrigin? origin)
+    {
+        public int Start { get; } = start;
+
+        public int Length { get; } = length;
+
+        public string? ChoiceKey { get; } = choiceKey;
+
+        public AnchorOrigin? Origin { get; } = origin;
+
+        public string? NewText { get; init; }
+
+        public Association Association { get; init; }
+
+        public string? Id { get; set; }
+    }
+}
