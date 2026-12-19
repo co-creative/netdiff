@@ -1,9 +1,20 @@
 namespace Net.Code.DiffMatchPatch;
 
+/// <summary>
+/// One operation of a diff: a piece of text that is equal in both texts, deleted from the first or inserted into the second.
+/// </summary>
+/// <param name="Operation">Whether the text is equal, deleted or inserted.</param>
+/// <param name="Text">The text.</param>
+/// <exception cref="ArgumentOutOfRangeException"><paramref name="Operation"/> is not a defined <see cref="DiffMatchPatch.Operation"/>.</exception>
+/// <exception cref="ArgumentNullException"><paramref name="Text"/> is null.</exception>
 public readonly record struct Diff(Operation Operation, string Text)
 {
+    /// <summary>Whether the text is equal in both texts, deleted from the first or inserted into the second.</summary>
+    /// <exception cref="ArgumentOutOfRangeException">The value is not a defined <see cref="DiffMatchPatch.Operation"/>.</exception>
     public Operation Operation { get; init => field = ValidateOperation(value); } = ValidateOperation(Operation);
 
+    /// <summary>The text of this diff; <c>""</c> for <c>default(Diff)</c>.</summary>
+    /// <exception cref="ArgumentNullException">The value is null.</exception>
     public string Text { get => field ?? string.Empty; init => field = value ?? throw new ArgumentNullException(nameof(Text)); }
         = Text ?? throw new ArgumentNullException(nameof(Text));
 
@@ -12,28 +23,50 @@ public readonly record struct Diff(Operation Operation, string Text)
         ? operation
         : throw new ArgumentOutOfRangeException(nameof(Operation), operation, "Not a defined operation.");
 
+    /// <summary>The text of this diff as a span.</summary>
     public ReadOnlySpan<char> TextSpan => Text.AsSpan();
 
+    /// <summary>The length of the text of this diff.</summary>
     public int TextLength => Text.Length;
 
     internal static Diff Create(Operation operation, string text) => new(operation, text);
 
+    /// <summary>Create a diff for text that is the same in both texts.</summary>
+    /// <param name="text">The text.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="text"/> is null.</exception>
     public static Diff Equal(string text) => new(Operation.Equal, text);
+
+    /// <summary>Create a diff for text inserted into the second text.</summary>
+    /// <param name="text">The text.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="text"/> is null.</exception>
     public static Diff Insert(string text) => new(Operation.Insert, text);
+
+    /// <summary>Create a diff for text deleted from the first text.</summary>
+    /// <param name="text">The text.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="text"/> is null.</exception>
     public static Diff Delete(string text) => new(Operation.Delete, text);
 
+    /// <summary>Create a diff for text that is the same in both texts.</summary>
+    /// <param name="text">The text.</param>
     public static Diff Equal(ReadOnlySpan<char> text) => Equal(text.ToString());
+
+    /// <summary>Create a diff for text inserted into the second text.</summary>
+    /// <param name="text">The text.</param>
     public static Diff Insert(ReadOnlySpan<char> text) => Insert(text.ToString());
+
+    /// <summary>Create a diff for text deleted from the first text.</summary>
+    /// <param name="text">The text.</param>
     public static Diff Delete(ReadOnlySpan<char> text) => Delete(text.ToString());
 
     internal Diff Replace(string text) => this with { Text = text };
 
     internal Diff Append(string text) => this with { Text = Text + text };
 
+    /// <summary>Whether the text of this diff is empty.</summary>
     public bool IsEmpty => TextLength == 0;
 
     /// <summary>
-    /// Generate a human-readable version of this Diff.
+    /// A readable form of this diff, such as <c>Diff(Insert,"abc")</c>, with line feeds shown as <c>¶</c>.
     /// </summary>
     public override string ToString()
     {

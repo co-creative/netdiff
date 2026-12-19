@@ -5,8 +5,14 @@ internal static class DiffListBuilder
     /// <summary>
     /// Increase the context until it is unique,
     /// but don't let the pattern expand beyond Match_MaxBits.</summary>
+    /// <param name="diffListBuilder">The diffs of the patch; the context is added to them.</param>
     /// <param name="text">Source text</param>
-    /// <param name="patchMargin"></param>
+    /// <param name="start1">The start of the patch in the first text.</param>
+    /// <param name="length1">The length of the patch in the first text.</param>
+    /// <param name="start2">The start of the patch in the second text.</param>
+    /// <param name="length2">The length of the patch in the second text.</param>
+    /// <param name="patchMargin">The number of characters of context to add.</param>
+    /// <returns>The start and length of the patch with its context.</returns>
     internal static (int start1, int length1, int start2, int length2) AddContext(
         this ImmutableArray<Diff>.Builder diffListBuilder,
         ReadOnlySpan<char> text, int start1, int length1, int start2, int length2, int patchMargin = 4)

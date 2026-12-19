@@ -3,19 +3,34 @@ using static Net.Code.DiffMatchPatch.Operation;
 
 namespace Net.Code.DiffMatchPatch;
 
+/// <summary>
+/// One patch: a change with its surrounding context, located by its position in the text before and after the change.
+/// Two patches are equal when their positions, lengths and diffs are equal.
+/// </summary>
+/// <param name="Start1">The start of the patched range in the first text.</param>
+/// <param name="Length1">The length of the patched range in the first text.</param>
+/// <param name="Start2">The start of the patched range in the second text.</param>
+/// <param name="Length2">The length of the patched range in the second text.</param>
+/// <param name="Diffs">The context and the changes.</param>
+/// <exception cref="ArgumentException"><paramref name="Diffs"/> is a default (uninitialized) array.</exception>
 public sealed record Patch(int Start1, int Length1, int Start2, int Length2, ImmutableArray<Diff> Diffs)
 {
+    /// <summary>The context and the changes, in order.</summary>
+    /// <exception cref="ArgumentException">The value is a default (uninitialized) array.</exception>
     public ImmutableArray<Diff> Diffs { get; init => field = Validate(value); } = Validate(Diffs);
 
     private static ImmutableArray<Diff> Validate(ImmutableArray<Diff> diffs)
         => diffs.IsDefault ? throw new ArgumentException("The diffs must be initialized.", nameof(Diffs)) : diffs;
 
+    /// <summary>Whether <paramref name="other"/> has the same positions, lengths and diffs.</summary>
+    /// <param name="other">The patch to compare with.</param>
     public bool Equals(Patch? other)
         => other is not null
         && Start1 == other.Start1 && Length1 == other.Length1
         && Start2 == other.Start2 && Length2 == other.Length2
         && Diffs.SequenceEqual(other.Diffs);
 
+    /// <summary>A hash code computed from the positions, lengths and diffs.</summary>
     public override int GetHashCode()
     {
         var hash = new HashCode();
@@ -117,9 +132,9 @@ public sealed record Patch(int Start1, int Length1, int Start2, int Length2, Imm
     /// <summary>
     /// Generate GNU diff's format.
     /// Header: @@ -382,8 +481,9 @@
-    /// Indicies are printed as 1-based, not 0-based.
+    /// Indices are printed as 1-based, not 0-based.
     /// </summary>
-    /// <returns></returns>
+    /// <returns>The patch in the patch text format.</returns>
     public override string ToString()
     {
 
@@ -186,8 +201,9 @@ public sealed record Patch(int Start1, int Length1, int Start2, int Length2, Imm
     /// Compute a list of patches to turn text1 into text2.
     /// text1 will be derived from the provided Diffs.
     /// </summary>
-    /// <param name="diffs">array of diff objects for text1 to text2</param>
-    /// <returns>List of Patch objects</returns>
+    /// <param name="diffs">The diffs from text1 to text2.</param>
+    /// <returns>The patches, with a margin of 4.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="diffs"/> is null.</exception>
     public static PatchList FromDiffs(IEnumerable<Diff> diffs)
     {
         if (diffs is null) throw new ArgumentNullException(nameof(diffs));
@@ -198,10 +214,13 @@ public sealed record Patch(int Start1, int Length1, int Start2, int Length2, Imm
     /// Compute a list of patches to turn text1 into text2.
     /// text2 is not provided, Diffs are the delta between text1 and text2.
     /// </summary>
-    /// <param name="text1"></param>
-    /// <param name="diffs"></param>
-    /// <param name="patchMargin"></param>
-    /// <returns></returns>
+    /// <param name="text1">The first text.</param>
+    /// <param name="diffs">The diffs from <paramref name="text1"/> to text2.</param>
+    /// <param name="patchMargin">The number of characters of context around each change (the original's <c>Patch_Margin</c>).
+    /// Before the margin is added, the context grows until the patch occurs only once in the text. Must not be negative.</param>
+    /// <returns>The patches.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="text1"/> or <paramref name="diffs"/> is null.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="patchMargin"/> is negative.</exception>
     public static PatchList FromDiffs(string text1, IEnumerable<Diff> diffs, int patchMargin = 4)
     {
         if (text1 is null) throw new ArgumentNullException(nameof(text1));

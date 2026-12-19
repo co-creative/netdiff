@@ -2,11 +2,17 @@ using static Net.Code.DiffMatchPatch.Operation;
 
 namespace Net.Code.DiffMatchPatch;
 
+/// <summary>
+/// Operations on a list of diffs: the two texts, cleanups, the delta format and HTML.
+/// </summary>
 public static class DiffList
 {
     /// <summary>
     /// Compute and return the source text (all equalities and deletions).
     /// </summary>
+    /// <param name="diffs">The diffs.</param>
+    /// <returns>The first text.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="diffs"/> is null.</exception>
     public static string Text1(this IEnumerable<Diff> diffs)
     {
         if (diffs is null) throw new ArgumentNullException(nameof(diffs));
@@ -22,6 +28,9 @@ public static class DiffList
     /// <summary>
     /// Compute and return the destination text (all equalities and insertions).
     /// </summary>
+    /// <param name="diffs">The diffs.</param>
+    /// <returns>The second text.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="diffs"/> is null.</exception>
     public static string Text2(this IEnumerable<Diff> diffs)
     {
         if (diffs is null) throw new ArgumentNullException(nameof(diffs));
@@ -73,10 +82,12 @@ public static class DiffList
     };
 
     /// <summary>
-    /// Convert a Diff list into a pretty HTML report.
+    /// Convert a diff list into an HTML report, as the original's <c>diff_prettyHtml</c>: deletions in <c>del</c>,
+    /// insertions in <c>ins</c> and equalities in <c>span</c> elements, with inline styles.
     /// </summary>
-    /// <param name="diffs"></param>
-    /// <returns></returns>
+    /// <param name="diffs">The diffs.</param>
+    /// <returns>The HTML.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="diffs"/> is null.</exception>
     public static string PrettyHtml(this IEnumerable<Diff> diffs)
     {
         if (diffs is null) throw new ArgumentNullException(nameof(diffs));
@@ -120,8 +131,9 @@ public static class DiffList
     /// Operations are tab-separated.  Inserted text is escaped using %xx
     /// notation.
     /// </summary>
-    /// <param name="diffs"></param>
-    /// <returns></returns>
+    /// <param name="diffs">The diffs.</param>
+    /// <returns>The delta text.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="diffs"/> is null.</exception>
     public static string ToDelta(this IEnumerable<Diff> diffs)
     {
         if (diffs is null) throw new ArgumentNullException(nameof(diffs));
@@ -147,7 +159,9 @@ public static class DiffList
     /// </summary>
     /// <param name="text1">Source string for the diff.</param>
     /// <param name="delta">Delta text.</param>
-    /// <returns></returns>
+    /// <returns>The diffs. The whole delta is read and validated before this method returns.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="text1"/> or <paramref name="delta"/> is null.</exception>
+    /// <exception cref="ArgumentException">The delta is not valid, or its lengths do not match <paramref name="text1"/>.</exception>
     public static DiffResult FromDelta(string text1, string delta)
     {
         if (text1 is null) throw new ArgumentNullException(nameof(text1));
@@ -234,9 +248,11 @@ public static class DiffList
     /// While this is the optimum diff, it is difficult for humans to understand. Semantic 
     /// cleanup rewrites the diff, expanding it into a more intelligible format. The above 
     /// example would become: `[(-1, "mouse"), (1, "sofas")]`.
+    /// This is the original's <c>diff_cleanupSemantic</c>.
     /// </summary>
-    /// <param name="input"></param>
-    /// <returns></returns>
+    /// <param name="input">The diffs.</param>
+    /// <returns>The cleaned-up diffs; <paramref name="input"/> is not changed.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="input"/> is null.</exception>
     public static DiffResult MakeHumanReadable(this IEnumerable<Diff> input)
     {
         if (input is null) throw new ArgumentNullException(nameof(input));
@@ -245,18 +261,21 @@ public static class DiffList
         return engine.ToDiffResult();
     }
     /// <summary>
-    /// This function is similar to `OptimizeForReadability`, except that instead of optimising a diff 
+    /// This function is similar to <see cref="MakeHumanReadable"/>, except that instead of optimising a diff 
     /// to be human-readable, it optimises the diff to be efficient for machine processing. The results 
     /// of both cleanup types are often the same.
     /// The efficiency cleanup is based on the observation that a diff made up of large numbers of 
     /// small diffs edits may take longer to process(in downstream applications) or take more capacity 
     /// to store or transmit than a smaller number of larger diffs.
+    /// This is the original's <c>diff_cleanupEfficiency</c>.
     /// </summary>
-    /// <param name="input"></param>
+    /// <param name="input">The diffs.</param>
     /// <param name="diffEditCost">The cost of handling a new edit in terms of handling extra characters in an existing edit. 
     /// The default value is 4, which means if expanding the length of a diff by three characters can eliminate one edit, 
-    /// then that optimisation will reduce the total costs</param>
-    /// <returns></returns>
+    /// then that optimisation will reduce the total costs. Must not be negative.</param>
+    /// <returns>The cleaned-up diffs; <paramref name="input"/> is not changed.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="input"/> is null.</exception>
+    /// <exception cref="ArgumentOutOfRangeException"><paramref name="diffEditCost"/> is negative.</exception>
     public static DiffResult OptimizeForMachineProcessing(this IEnumerable<Diff> input, int diffEditCost = 4)
     {
         if (input is null) throw new ArgumentNullException(nameof(input));

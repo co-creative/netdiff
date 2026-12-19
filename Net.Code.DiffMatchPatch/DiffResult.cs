@@ -2,7 +2,8 @@ namespace Net.Code.DiffMatchPatch;
 
 /// <summary>
 /// An immutable list of diffs, as returned by <see cref="Diff.Compute"/>, <see cref="DiffList.MakeHumanReadable"/>,
-/// <see cref="DiffList.OptimizeForMachineProcessing"/> and <see cref="DiffList.FromDelta"/>.
+/// <see cref="DiffList.OptimizeForMachineProcessing"/> and <see cref="DiffList.FromDelta(string, string)"/>.
+/// <c>default(DiffResult)</c> is an empty result.
 /// Two results are equal when they contain equal diffs in the same order.
 /// </summary>
 public readonly struct DiffResult : IReadOnlyList<Diff>, IEquatable<DiffResult>
@@ -28,6 +29,11 @@ public readonly struct DiffResult : IReadOnlyList<Diff>, IEquatable<DiffResult>
 
     private ImmutableArray<Diff> Diffs => _diffs.IsDefault ? ImmutableArray<Diff>.Empty : _diffs;
 
+    /// <summary>Create a result from a sequence of diffs.</summary>
+    /// <param name="diffs">The diffs, in order.</param>
+    /// <returns>An immutable copy of <paramref name="diffs"/>.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="diffs"/> is null.</exception>
+    /// <exception cref="ArgumentException"><paramref name="diffs"/> contains a diff with an undefined operation, such as <c>default(Diff)</c>.</exception>
     public static DiffResult Create(IEnumerable<Diff> diffs)
     {
         if (diffs is null) throw new ArgumentNullException(nameof(diffs));
@@ -40,20 +46,30 @@ public readonly struct DiffResult : IReadOnlyList<Diff>, IEquatable<DiffResult>
         return new DiffResult(array);
     }
 
+    /// <summary>The number of diffs.</summary>
     public int Count => Diffs.Length;
 
+    /// <summary>The diff at <paramref name="index"/>.</summary>
+    /// <param name="index">The zero-based index.</param>
     public Diff this[int index] => Diffs[index];
 
+    /// <summary>The diffs as an <see cref="ImmutableList{T}"/>.</summary>
     public ImmutableList<Diff> ToImmutableList() => Diffs.ToImmutableList();
 
+    /// <summary>Enumerate the diffs in order.</summary>
     public IEnumerator<Diff> GetEnumerator() => ((IEnumerable<Diff>)Diffs).GetEnumerator();
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
+    /// <summary>Whether <paramref name="other"/> has equal diffs in the same order.</summary>
+    /// <param name="other">The result to compare with.</param>
     public bool Equals(DiffResult other) => Diffs.SequenceEqual(other.Diffs);
 
+    /// <summary>Whether <paramref name="obj"/> is a <see cref="DiffResult"/> with equal diffs in the same order.</summary>
+    /// <param name="obj">The object to compare with.</param>
     public override bool Equals(object? obj) => obj is DiffResult other && Equals(other);
 
+    /// <summary>A hash code computed from the diffs.</summary>
     public override int GetHashCode()
     {
         var hash = new HashCode();
@@ -62,7 +78,13 @@ public readonly struct DiffResult : IReadOnlyList<Diff>, IEquatable<DiffResult>
         return hash.ToHashCode();
     }
 
+    /// <summary>Whether two results have equal diffs in the same order.</summary>
+    /// <param name="left">The first result.</param>
+    /// <param name="right">The second result.</param>
     public static bool operator ==(DiffResult left, DiffResult right) => left.Equals(right);
 
+    /// <summary>Whether two results differ.</summary>
+    /// <param name="left">The first result.</param>
+    /// <param name="right">The second result.</param>
     public static bool operator !=(DiffResult left, DiffResult right) => !left.Equals(right);
 }

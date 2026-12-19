@@ -2,14 +2,23 @@ using static Net.Code.DiffMatchPatch.Operation;
 
 namespace Net.Code.DiffMatchPatch;
 
+/// <summary>
+/// An immutable list of patches. Two lists are equal when they contain equal patches in the same order.
+/// </summary>
 public sealed class PatchList : IReadOnlyList<Patch>, IEquatable<PatchList>
 {
     private readonly ImmutableArray<Patch> _patches;
 
     internal PatchList(ImmutableArray<Patch> patches) => _patches = patches;
 
+    /// <summary>The empty list.</summary>
     public static PatchList Empty { get; } = new(ImmutableArray<Patch>.Empty);
 
+    /// <summary>Create a list from a sequence of patches.</summary>
+    /// <param name="patches">The patches, in order.</param>
+    /// <returns>An immutable copy of <paramref name="patches"/>.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="patches"/> is null.</exception>
+    /// <exception cref="ArgumentException"><paramref name="patches"/> contains null.</exception>
     public static PatchList Create(IEnumerable<Patch> patches)
     {
         if (patches is null) throw new ArgumentNullException(nameof(patches));
@@ -21,19 +30,28 @@ public sealed class PatchList : IReadOnlyList<Patch>, IEquatable<PatchList>
         return array.IsEmpty ? Empty : new PatchList(array);
     }
 
+    /// <summary>The number of patches.</summary>
     public int Count => _patches.Length;
 
+    /// <summary>The patch at <paramref name="index"/>.</summary>
+    /// <param name="index">The zero-based index.</param>
     public Patch this[int index] => _patches[index];
 
+    /// <summary>Enumerate the patches in order.</summary>
     public IEnumerator<Patch> GetEnumerator() => ((IEnumerable<Patch>)_patches).GetEnumerator();
 
     IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
 
+    /// <summary>Whether <paramref name="other"/> has equal patches in the same order.</summary>
+    /// <param name="other">The list to compare with.</param>
     public bool Equals(PatchList? other)
         => other is not null && _patches.SequenceEqual(other._patches);
 
+    /// <summary>Whether <paramref name="obj"/> is a <see cref="PatchList"/> with equal patches in the same order.</summary>
+    /// <param name="obj">The object to compare with.</param>
     public override bool Equals(object? obj) => Equals(obj as PatchList);
 
+    /// <summary>A hash code computed from the patches.</summary>
     public override int GetHashCode()
     {
         var hash = new HashCode();
@@ -42,9 +60,15 @@ public sealed class PatchList : IReadOnlyList<Patch>, IEquatable<PatchList>
         return hash.ToHashCode();
     }
 
+    /// <summary>Whether two lists have equal patches in the same order.</summary>
+    /// <param name="left">The first list.</param>
+    /// <param name="right">The second list.</param>
     public static bool operator ==(PatchList? left, PatchList? right)
         => left is null ? right is null : left.Equals(right);
 
+    /// <summary>Whether two lists differ.</summary>
+    /// <param name="left">The first list.</param>
+    /// <param name="right">The second list.</param>
     public static bool operator !=(PatchList? left, PatchList? right) => !(left == right);
 
     private static readonly DiffOptions CharacterDiffWithoutLineSpeedup = new() { LineSpeedup = false };
@@ -61,10 +85,9 @@ public sealed class PatchList : IReadOnlyList<Patch>, IEquatable<PatchList>
     }
 
     /// <summary>
-    /// Take a list of patches and return a textual representation.
+    /// Write the patches in the patch text format of the original's <c>patch_toText</c>.
     /// </summary>
-    /// <param name="patches"></param>
-    /// <returns></returns>
+    /// <returns>The patch text; <c>""</c> for an empty list.</returns>
     public string ToText()
     {
         var sb = new StringBuilder();
@@ -76,10 +99,12 @@ public sealed class PatchList : IReadOnlyList<Patch>, IEquatable<PatchList>
     static readonly Regex PatchHeader = new("^@@ -(\\d+),?(\\d*) \\+(\\d+),?(\\d*) @@$");
 
     /// <summary>
-    /// Parse a textual representation of patches and return a List of Patch
-    /// objects.</summary>
-    /// <param name="text"></param>
-    /// <returns></returns>
+    /// Read patches written in the patch text format, as the original's <c>patch_fromText</c>.
+    /// </summary>
+    /// <param name="text">The patch text.</param>
+    /// <returns>The patches.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="text"/> is null.</exception>
+    /// <exception cref="ArgumentException"><paramref name="text"/> is not valid patch text.</exception>
     public static PatchList Parse(string text)
     {
         if (text is null) throw new ArgumentNullException(nameof(text));
@@ -157,14 +182,16 @@ public sealed class PatchList : IReadOnlyList<Patch>, IEquatable<PatchList>
     }
 
     /// <summary>
-    /// Merge a set of patches onto the text.  Return a patched text, as well
-    /// as an array of true/false values indicating which patches were applied.</summary>
-    /// <param name="patches"></param>
-    /// <param name="text">Old text</param>
-    /// <param name="matchSettings"></param>
-    /// <param name="settings"></param>
-    /// <returns>Two element Object array, containing the new text and an array of
-    ///  bool values.</returns>
+    /// Apply the patches to a text, as the original's <c>patch_apply</c>: each patch is looked for near its
+    /// expected location, and applied where its text is found exactly or closely enough.
+    /// </summary>
+    /// <param name="text">The text to patch.</param>
+    /// <param name="matchSettings">How closely and how near a patch must match; <see langword="null"/> for <see cref="MatchSettings.Default"/>.</param>
+    /// <param name="patchSettings">The delete threshold and margin; <see langword="null"/> for <see cref="PatchSettings.Default"/>.</param>
+    /// <returns>The patched text, and for each patch after the internal splitting of patches longer than 32
+    /// characters, whether it was applied.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="text"/> is null.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">A threshold is outside [0, 1], or the distance or margin is negative.</exception>
     public (string newText, bool[] results) Apply(string text, MatchSettings? matchSettings = null, PatchSettings? patchSettings = null)
     {
         if (text is null) throw new ArgumentNullException(nameof(text));
@@ -311,9 +338,9 @@ internal static class PatchListExtensions
     /// Add some padding on text start and end so that edges can match something.
     /// Intended to be called only from within patch_apply.
     /// </summary>
-    /// <param name="patches"></param>
-    /// <param name="patchMargin"></param>
-    /// <returns>The padding string added to each side.</returns>
+    /// <param name="patches">The patches.</param>
+    /// <param name="padding">The padding added to each side of the text.</param>
+    /// <returns>The patches, shifted by the padding, with the first and last one extended into it.</returns>
     internal static IEnumerable<Patch> AddPadding(this IEnumerable<Patch> patches, string padding)
     {
         var paddingLength = padding.Length;
