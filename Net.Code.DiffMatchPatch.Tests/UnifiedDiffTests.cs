@@ -154,6 +154,16 @@ namespace Net.Code.DiffMatchPatch.Tests
         }
 
         [Fact]
+        public void InlineChangeSpanningLinesIsSplitPerLine()
+        {
+            var options = new UnifiedDiffOptions { InlineGranularity = DiffGranularity.Character };
+            var lines = Assert.Single(UnifiedDiff.Create("aaa\nbbb\n", "xxx\nyyy\n", options).Hunks).Lines;
+
+            Assert.Equal(4, lines.Length);
+            Assert.All(lines, l => Assert.Equal(new[] { new InlineChange(0, 3) }, l.Changes));
+        }
+
+        [Fact]
         public void OneChangedLineAsText()
         {
             Assert.Equal("@@ -1,3 +1,3 @@\n a\n-b\n+B\n c\n", UnifiedDiff.Create("a\nb\nc\n", "a\nB\nc\n").ToText());

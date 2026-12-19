@@ -14,3 +14,4 @@ identical 3
 zero-context 0
 zero-context 1
 empty-old 3
+no-eol-context 3
