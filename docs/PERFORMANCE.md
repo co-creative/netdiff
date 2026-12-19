@@ -14,7 +14,7 @@ All results on this page were measured on the same machine and toolchain:
 
 The texts:
 
-- `Speedtest1.txt` and `Speedtest2.txt`: two versions of a text, 230 lines and 13,209 characters, and 188 lines and 12,106 characters.
+- `Speedtest1.txt` and `Speedtest2.txt`: two versions of a text of about 200 lines, about 13 KB and 12 KB.
 - A synthetic prose corpus (`ProseCorpus.cs`): pseudo-words made by a generator with a fixed seed, not real text. About 700 KB in paragraphs, with more than 43,690 distinct words, so it passes the [word token limit](DIFFS.md#token-limit). The second text has about one changed, deleted or inserted word in 150.
 
 Mean times; "Allocated" is the memory allocated per operation. The full BenchmarkDotNet output, with errors and standard deviations, is in [`Net.Code.DiffMatchPatch.PerformanceTest/Baseline`](https://github.com/jhgbrt/diff-match-patch/tree/master/Net.Code.DiffMatchPatch.PerformanceTest/Baseline) (`1.0.0.md` and `2.0.0.md`).
@@ -52,7 +52,7 @@ The patches from `Speedtest1.txt` to `Speedtest2.txt`, applied to three texts: `
 | Speed-test files | 58.9 ms, 196 KB | 19.5 ms, 187 KB | 0.19 ms, 90 KB |
 | Prose corpus | 10.6 ms, 2,002 KB | 1,017 ms, 16,027 KB | 6.6 ms, 2,489 KB |
 
-On the speed-test files, a word diff took a third of the time of a character diff, and a line diff much less. On the prose corpus, a word diff took about 1 second, a hundred times longer than a character diff. The character diff uses the line speed-up: it compares the paragraphs first and diffs only the changed paragraphs character by character. A word diff has no such speed-up: it computes the exact diff over all the word tokens of the text, and the time for that grows with the number of tokens times the number of differences.
+On the speed-test files, a word diff took a third of the time of a character diff, and a line diff much less. On the prose corpus, a word diff took about 1 second, a hundred times longer than a character diff. The character diff uses the line speed-up: it compares the lines first (each paragraph of the corpus is one line) and diffs only the changed lines character by character. A word diff has no such speed-up: it computes the exact diff over the word tokens of the text, up to the [token limit](DIFFS.md#token-limit), and the time for that grows with the number of tokens times the number of differences.
 
 For large texts at `Word` granularity, set a [`Timeout`](DIFFS.md#timeouts-and-cancellation).
 

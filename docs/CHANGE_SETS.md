@@ -12,7 +12,7 @@ A `TextEdit(Start, Length, NewText)` replaces `Length` characters of the base, f
 - edits that touch (one ends where the next starts) combined into one;
 - edits that change nothing (length 0 and no new text) dropped.
 
-It throws an `ArgumentException` for edits that overlap or fall outside the base. An insertion strictly inside another edit's range counts as overlapping. `Apply` applies the edits to the base:
+It throws an `ArgumentException` for edits that overlap or fall outside the base. An insertion strictly inside another edit's range counts as overlapping. Insertions at the same offset are combined in the order given, and an insertion comes before a replacement that starts at the same offset. `Apply` applies the edits to the base:
 
 ```csharp
 using Net.Code.DiffMatchPatch;

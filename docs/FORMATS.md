@@ -49,7 +49,7 @@ Unlike GNU diff, a line in a patch is not a line of the text: it is one diff, wh
 
 ## Unified diff text
 
-`UnifiedDiff.ToText()` writes a line diff in the unified format of GNU diff (`diff -u`), which people, agents and tools such as `patch` and `git apply` read. See [Rendering diffs](RENDERING.md) for the model behind it.
+`UnifiedDiff.ToText()` writes a line diff in the unified format that GNU `diff -u` writes, for people, agents and line-based tools. See [Rendering diffs](RENDERING.md) for the model behind it.
 
 ```csharp
 using Net.Code.DiffMatchPatch;
@@ -58,10 +58,10 @@ Console.Write(UnifiedDiff.Create("a\nb\nc\n", "a\nB\nc\n").ToText("old.txt", "ne
 // --- old.txt
 // +++ new.txt
 // @@ -1,3 +1,3 @@
-// a
+//  a
 // -b
 // +B
-// c
+//  c
 ```
 
 The two formats look alike but are not the same:

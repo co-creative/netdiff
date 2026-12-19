@@ -41,6 +41,8 @@ Each `PatchOutcome` describes one patch of your list:
 
 All positions are 0-based UTF-16 offsets. `ExpectedStart` and `ActualStart` are offsets in the working text: the input with the earlier patches applied. `ResultStart` is an offset in the final `Text`, adjusted for the edits of later patches.
 
+For a patch that was split, `ActualStart` is that of its first applied fragment, and the result range covers the ranges of all its applied fragments. A patch whose context alone is longer than 32 characters and that changes nothing has no fragments: it is `Exact`, and its `ActualStart`, `Drift`, `MatchScore`, `EditDistance` and result range are `null`.
+
 ```csharp
 using Net.Code.DiffMatchPatch;
 

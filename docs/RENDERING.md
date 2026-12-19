@@ -118,7 +118,7 @@ Console.Write(UnifiedDiff.Create("a\nb", "a\nc").ToText("old.txt", "new.txt"));
 // --- old.txt
 // +++ new.txt
 // @@ -1,2 +1,2 @@
-// a
+//  a
 // -b
 // \ No newline at end of file
 // +c
