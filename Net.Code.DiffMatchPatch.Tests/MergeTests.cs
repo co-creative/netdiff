@@ -136,6 +136,36 @@ namespace Net.Code.DiffMatchPatch.Tests
             Assert.Equal("a\nb\nc\n", MergedText(result));
         }
 
+        [Theory]
+        [InlineData("a\nx\nb\nc\n", "x\nb\n", "a\nx\nB\nc\n")]
+        [InlineData("a\nb\nx\nc\n", "b\nx\n", "a\nB\nx\nc\n")]
+        public void InsertionTouchingAChangeOfTheOtherSide(string ours, string conflictOursText, string mergedWhenAllowed)
+        {
+            var result = Merge.Compute("a\nb\nc\n", ours, "a\nB\nc\n");
+
+            var conflict = Assert.Single(result.Conflicts);
+            Assert.Equal("b\n", conflict.BaseText);
+            Assert.Equal(conflictOursText, conflict.OursText);
+            Assert.Equal("B\n", conflict.TheirsText);
+
+            var allowed = Merge.Compute("a\nb\nc\n", ours, "a\nB\nc\n", new MergeOptions { AdjacentChangesConflict = false });
+            Assert.Equal(mergedWhenAllowed, MergedText(allowed));
+            Assert.Equal(4, allowed.Regions.Length);
+        }
+
+        [Fact]
+        public void AnInsertionComesBeforeAChangeAtTheSameOffset()
+        {
+            var options = new MergeOptions { AdjacentChangesConflict = false };
+            var result = Merge.Compute("a\nb\nc\n", "a\nx\nb\nc\n", "a\nB\nc\n", options);
+            var swapped = Merge.Compute("a\nb\nc\n", "a\nB\nc\n", "a\nx\nb\nc\n", options);
+
+            Assert.Equal([MergeRegionKind.Unchanged, MergeRegionKind.Ours, MergeRegionKind.Theirs, MergeRegionKind.Unchanged], result.Regions.Select(r => r.Kind));
+            Assert.Equal([MergeRegionKind.Unchanged, MergeRegionKind.Theirs, MergeRegionKind.Ours, MergeRegionKind.Unchanged], swapped.Regions.Select(r => r.Kind));
+            Assert.Equal((2, 0), (result.Regions[1].BaseStart, result.Regions[1].BaseLength));
+            Assert.Equal((2, 2), (result.Regions[2].BaseStart, result.Regions[2].BaseLength));
+        }
+
         [Fact]
         public void DeletionAgainstAChange()
         {
