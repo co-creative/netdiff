@@ -12,7 +12,7 @@ namespace Net.Code.DiffMatchPatch.Benchmark
     [MemoryDiagnoser]
     public class ApplyBenchmark
     {
-        private List<Patch> _patches = null!;
+        private PatchList _patches = null!;
         private string _exact = null!;
         private string _fuzzy = null!;
         private string _failing = null!;
@@ -22,7 +22,7 @@ namespace Net.Code.DiffMatchPatch.Benchmark
         {
             var text1 = File.ReadAllText("Speedtest1.txt");
             var text2 = File.ReadAllText("Speedtest2.txt");
-            _patches = new List<Patch>(Patch.Compute(text1, text2, 5));
+            _patches = Patch.Compute(text1, text2, 5);
             _exact = text1;
             _fuzzy = MakeFuzzy(text1);
             _failing = MakeFailing(text1);

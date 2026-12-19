@@ -8,8 +8,8 @@ internal static class DiffListBuilder
     /// <param name="text">Source text</param>
     /// <param name="patchMargin"></param>
     internal static (int start1, int length1, int start2, int length2) AddContext(
-        this ImmutableList<Diff>.Builder diffListBuilder,
-        ReadOnlySpan<char> text, int start1, int length1, int start2, int length2, short patchMargin = 4)
+        this ImmutableArray<Diff>.Builder diffListBuilder,
+        ReadOnlySpan<char> text, int start1, int length1, int start2, int length2, int patchMargin = 4)
     {
         if (text.Length == 0)
         {

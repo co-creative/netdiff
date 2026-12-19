@@ -3,5 +3,5 @@ namespace Net.Code.DiffMatchPatch;
 internal static class Constants
 {
     // The number of bits in an int.
-    public const short MatchMaxBits = 32;
+    public const int MatchMaxBits = 32;
 }

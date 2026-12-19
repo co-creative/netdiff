@@ -23,9 +23,56 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Diff.Delete("the"),
                 Diff.Insert("a"),
                 Diff.Equal("\nlaz")
-            }.ToImmutableList());
+            }.ToImmutableArray());
             var strp = "@@ -21,18 +22,17 @@\n jump\n-s\n+ed\n  over \n-the\n+a\n %0alaz\n";
             Assert.Equal(strp, p.ToString());
+        }
+
+        [Fact]
+        public void DiffsAreImmutableArrayWithValueEquality()
+        {
+            ImmutableArray<Diff> diffs = ImmutableArray.Create(Diff.Equal("a"), Diff.Insert("b"));
+            var p1 = new Patch(0, 1, 0, 2, diffs);
+            var p2 = new Patch(0, 1, 0, 2, ImmutableArray.Create(Diff.Equal("a"), Diff.Insert("b")));
+            var p3 = new Patch(0, 1, 0, 2, ImmutableArray.Create(Diff.Equal("a"), Diff.Insert("c")));
+
+            Assert.IsType<ImmutableArray<Diff>>(p1.Diffs);
+            Assert.True(p1.Equals(p2));
+            Assert.True(p1 == p2);
+            Assert.Equal(p1.GetHashCode(), p2.GetHashCode());
+            Assert.False(p1.Equals(p3));
+            Assert.True(p1 != p3);
+        }
+
+        [Fact]
+        public void FromDiffsWithText1ReturnsPatchList()
+        {
+            var text1 = "The quick brown fox jumps over the lazy dog.";
+            var text2 = "That quick brown fox jumped over a lazy dog.";
+            var diffs = Diff.Compute(text1, text2);
+
+            PatchList patches = Patch.FromDiffs(text1, diffs);
+
+            Assert.Equal(Patch.FromDiffs(diffs), patches);
+            Assert.Equal(text2, patches.Apply(text1).newText);
+        }
+
+        [Fact]
+        public void FromDiffsWithText1UsesMargin()
+        {
+            var text1 = "The quick brown fox jumps over the lazy dog.";
+            var text2 = "That quick brown fox jumped over a lazy dog.";
+            var diffs = Diff.Compute(text1, text2);
+            var original = new Original.diff_match_patch { Patch_Margin = 2 };
+            var originalDiffs = diffs
+                .Select(d => new Original.Diff((Original.Operation)Enum.Parse(typeof(Original.Operation), d.Operation.ToString().ToUpperInvariant()), d.Text))
+                .ToList();
+            var expected = original.patch_toText(original.patch_make(text1, originalDiffs));
+
+            var patches = Patch.FromDiffs(text1, diffs, patchMargin: 2);
+
+            Assert.Equal(expected, patches.ToText());
+            Assert.NotEqual(Patch.FromDiffs(text1, diffs).ToText(), patches.ToText());
         }
 
         [Fact]
@@ -181,7 +228,7 @@ namespace Net.Code.DiffMatchPatch.Tests
             var diffs = Diff.Compute(text1, text2, 0, false);
             var expectedPatch =
                 "@@ -1,11 +1,12 @@\n Th\n-e\n+at\n  quick b\n@@ -22,18 +22,17 @@\n jump\n-s\n+ed\n  over \n-the\n+a\n  laz\n";
-            var patches = Patch.Compute(text1, diffs).ToList();
+            var patches = Patch.FromDiffs(text1, diffs);
             Assert.Equal(expectedPatch, patches.ToText());
         }
 
@@ -228,10 +275,9 @@ namespace Net.Code.DiffMatchPatch.Tests
         [Fact]
         public void SplitMaxTest1()
         {
-            var patches = Patch
+            var patches = PatchList.Create(Patch
                 .Compute("abcdefghijklmnopqrstuvwxyz01234567890", "XabXcdXefXghXijXklXmnXopXqrXstXuvXwxXyzX01X23X45X67X89X0")
-                .SplitMax()
-                .ToImmutableList();
+                .SplitMax());
             Assert.Equal(
                 "@@ -1,32 +1,46 @@\n+X\n ab\n+X\n cd\n+X\n ef\n+X\n gh\n+X\n ij\n+X\n kl\n+X\n mn\n+X\n op\n+X\n qr\n+X\n st\n+X\n uv\n+X\n wx\n+X\n yz\n+X\n 012345\n@@ -25,13 +39,18 @@\n zX01\n+X\n 23\n+X\n 45\n+X\n 67\n+X\n 89\n+X\n 0\n",
                 patches.ToText());
@@ -242,7 +288,7 @@ namespace Net.Code.DiffMatchPatch.Tests
         {
             var patches = Patch.Compute("abcdef1234567890123456789012345678901234567890123456789012345678901234567890uvwxyz", "abcdefuvwxyz");
             var oldToText = patches.ToText();
-            var patches2 = patches.SplitMax().ToImmutableList();
+            var patches2 = PatchList.Create(patches.SplitMax());
             Assert.Equal(oldToText, patches2.ToText());
         }
 
@@ -250,10 +296,9 @@ namespace Net.Code.DiffMatchPatch.Tests
         public void SplitMaxTest3()
         {
 
-            var patches = Patch
+            var patches = PatchList.Create(Patch
                 .Compute("1234567890123456789012345678901234567890123456789012345678901234567890", "abc")
-                .SplitMax()
-                .ToImmutableList();
+                .SplitMax());
             Assert.Equal(
                 "@@ -1,32 +1,4 @@\n-1234567890123456789012345678\n 9012\n@@ -29,32 +1,4 @@\n-9012345678901234567890123456\n 7890\n@@ -57,14 +1,3 @@\n-78901234567890\n+abc\n",
                 patches.ToText());
@@ -263,10 +308,9 @@ namespace Net.Code.DiffMatchPatch.Tests
         [Fact]
         public void SplitMaxTest4()
         {
-            var patches = Patch
+            var patches = PatchList.Create(Patch
                 .Compute("abcdefghij , h : 0 , t : 1 abcdefghij , h : 0 , t : 1 abcdefghij , h : 0 , t : 1", "abcdefghij , h : 1 , t : 1 abcdefghij , h : 1 , t : 1 abcdefghij , h : 0 , t : 1")
-                .SplitMax()
-                .ToImmutableList();
+                .SplitMax());
             Assert.Equal(
                 "@@ -2,32 +2,32 @@\n bcdefghij , h : \n-0\n+1\n  , t : 1 abcdef\n@@ -29,32 +29,32 @@\n bcdefghij , h : \n-0\n+1\n  , t : 1 abcdef\n",
                 patches.ToText());
@@ -277,7 +321,7 @@ namespace Net.Code.DiffMatchPatch.Tests
         {
             var patches = Patch.Compute("", "");
             Assert.Equal("", patches.ToText());
-            var patches2 = patches.AddPadding(PatchList.NullPadding).ToImmutableList();
+            var patches2 = PatchList.Create(patches.AddPadding(PatchList.NullPadding));
             Assert.Equal("", patches2.ToText());
         }
 
@@ -286,7 +330,7 @@ namespace Net.Code.DiffMatchPatch.Tests
         {
             var patches = Patch.Compute("", "test");
             Assert.Equal("@@ -0,0 +1,4 @@\n+test\n", patches.ToText());
-            var patches2 = patches.AddPadding(PatchList.NullPadding).ToImmutableList();
+            var patches2 = PatchList.Create(patches.AddPadding(PatchList.NullPadding));
             Assert.Equal("@@ -1,8 +1,12 @@\n %01%02%03%04\n+test\n %01%02%03%04\n",
                 patches2.ToText());
         }
@@ -297,7 +341,7 @@ namespace Net.Code.DiffMatchPatch.Tests
             var patches = Patch.Compute("XY", "XtestY");
             Assert.Equal("@@ -1,2 +1,6 @@\n X\n+test\n Y\n",
                 patches.ToText());
-            var patches2 = patches.AddPadding(PatchList.NullPadding).ToImmutableList();
+            var patches2 = PatchList.Create(patches.AddPadding(PatchList.NullPadding));
             Assert.Equal("@@ -2,8 +2,12 @@\n %02%03%04X\n+test\n Y%01%02%03\n",
                 patches2.ToText());
         }
@@ -308,7 +352,7 @@ namespace Net.Code.DiffMatchPatch.Tests
             var patches = Patch.Compute("XXXXYYYY", "XXXXtestYYYY");
             Assert.Equal("@@ -1,8 +1,12 @@\n XXXX\n+test\n YYYY\n",
                 patches.ToText());
-            var patches2 = patches.AddPadding(PatchList.NullPadding).ToImmutableList();
+            var patches2 = PatchList.Create(patches.AddPadding(PatchList.NullPadding));
             Assert.Equal("@@ -5,8 +5,12 @@\n XXXX\n+test\n YYYY\n",
                 patches2.ToText());
         }

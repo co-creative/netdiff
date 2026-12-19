@@ -3,13 +3,36 @@ using static Net.Code.DiffMatchPatch.Operation;
 
 namespace Net.Code.DiffMatchPatch;
 
-public record Patch(int Start1, int Length1, int Start2, int Length2, ImmutableListWithValueSemantics<Diff> Diffs)
+public sealed record Patch(int Start1, int Length1, int Start2, int Length2, ImmutableArray<Diff> Diffs)
 {
-    public Patch Bump(int length) => this with { Start1 = Start1 + length, Start2 = Start2 + length };
+    public ImmutableArray<Diff> Diffs { get; init => field = Validate(value); } = Validate(Diffs);
 
-    public bool IsEmpty => Diffs.IsEmpty;
-    public bool StartsWith(Operation operation) => Diffs[0].Operation == operation;
-    public bool EndsWith(Operation operation) => Diffs[^1].Operation == operation;
+    private static ImmutableArray<Diff> Validate(ImmutableArray<Diff> diffs)
+        => diffs.IsDefault ? throw new ArgumentException("The diffs must be initialized.", nameof(Diffs)) : diffs;
+
+    public bool Equals(Patch? other)
+        => other is not null
+        && Start1 == other.Start1 && Length1 == other.Length1
+        && Start2 == other.Start2 && Length2 == other.Length2
+        && Diffs.SequenceEqual(other.Diffs);
+
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        hash.Add(Start1);
+        hash.Add(Length1);
+        hash.Add(Start2);
+        hash.Add(Length2);
+        foreach (var diff in Diffs)
+            hash.Add(diff);
+        return hash.ToHashCode();
+    }
+
+    internal Patch Bump(int length) => this with { Start1 = Start1 + length, Start2 = Start2 + length };
+
+    internal bool IsEmpty => Diffs.IsEmpty;
+    internal bool StartsWith(Operation operation) => Diffs[0].Operation == operation;
+    internal bool EndsWith(Operation operation) => Diffs[^1].Operation == operation;
 
     internal Patch AddPaddingInFront(string padding)
     {
@@ -42,7 +65,7 @@ public record Patch(int Start1, int Length1, int Start2, int Length2, ImmutableL
         return new Patch(s1, l1, s2, l2, builder.ToImmutable());
     }
 
-    private (int s1, int l1, int s2, int l2) AddPaddingInFront(ImmutableList<Diff>.Builder builder, int s1, int l1, int s2, int l2, string padding)
+    private (int s1, int l1, int s2, int l2) AddPaddingInFront(ImmutableArray<Diff>.Builder builder, int s1, int l1, int s2, int l2, string padding)
     {
         if (!StartsWith(Equal))
         {
@@ -66,7 +89,7 @@ public record Patch(int Start1, int Length1, int Start2, int Length2, ImmutableL
 
     }
 
-    private (int s1, int l1, int s2, int l2) AddPaddingAtEnd(ImmutableList<Diff>.Builder builder, int s1, int l1, int s2, int l2, string padding)
+    private (int s1, int l1, int s2, int l2) AddPaddingAtEnd(ImmutableArray<Diff>.Builder builder, int s1, int l1, int s2, int l2, string padding)
     {
         if (!EndsWith(Equal))
         {
@@ -139,7 +162,7 @@ public record Patch(int Start1, int Length1, int Start2, int Length2, ImmutableL
     /// <param name="diffTimeout">timeout in seconds</param>
     /// <param name="diffEditCost">Cost of an empty edit operation in terms of edit characters.</param>
     /// <returns>List of Patch objects</returns>
-    public static ImmutableListWithValueSemantics<Patch> Compute(string text1, string text2, float diffTimeout = 0, short diffEditCost = 4)
+    public static PatchList Compute(string text1, string text2, float diffTimeout = 0, int diffEditCost = 4)
     {
         using var cts = diffTimeout <= 0
             ? new CancellationTokenSource()
@@ -148,7 +171,7 @@ public record Patch(int Start1, int Length1, int Start2, int Length2, ImmutableL
         engine.Compute(checklines: true);
         engine.CleanupSemantic();
         engine.CleanupEfficiency(diffEditCost);
-        return Compute(text1, engine.ToList()).ToImmutableList().WithValueSemantics();
+        return FromDiffs(text1, engine.ToList());
     }
 
     /// <summary>
@@ -157,8 +180,8 @@ public record Patch(int Start1, int Length1, int Start2, int Length2, ImmutableL
     /// </summary>
     /// <param name="diffs">array of diff objects for text1 to text2</param>
     /// <returns>List of Patch objects</returns>
-    public static ImmutableListWithValueSemantics<Patch> FromDiffs(IEnumerable<Diff> diffs)
-        => Compute(diffs.Text1(), diffs).ToImmutableList().WithValueSemantics();
+    public static PatchList FromDiffs(IEnumerable<Diff> diffs)
+        => FromDiffs(diffs.Text1(), diffs);
 
     /// <summary>
     /// Compute a list of patches to turn text1 into text2.
@@ -168,17 +191,17 @@ public record Patch(int Start1, int Length1, int Start2, int Length2, ImmutableL
     /// <param name="diffs"></param>
     /// <param name="patchMargin"></param>
     /// <returns></returns>
-    public static IEnumerable<Patch> Compute(string text1, IEnumerable<Diff> input, short patchMargin = 4)
+    public static PatchList FromDiffs(string text1, IEnumerable<Diff> diffs, int patchMargin = 4)
     {
-        var diffs = input as IReadOnlyList<Diff> ?? input.ToList();
-        if (diffs.Count == 0)
+        var list = diffs as IReadOnlyList<Diff> ?? diffs.ToList();
+        if (list.Count == 0)
         {
-            yield break;  // Get rid of the null case.
+            return PatchList.Empty;
         }
 
         // Length of text2 (the result of applying all diffs to text1).
         var text2Length = text1.Length;
-        foreach (var d in diffs)
+        foreach (var d in list)
         {
             if (d.Operation == Insert) text2Length += d.TextLength;
             else if (d.Operation == Delete) text2Length -= d.TextLength;
@@ -202,11 +225,12 @@ public record Patch(int Start1, int Length1, int Start2, int Length2, ImmutableL
 
             var charCount1 = 0;  // Number of characters into the prepatch text.
             var charCount2 = 0;  // Number of characters into the postpatch text.
-            var newdiffs = ImmutableList.CreateBuilder<Diff>();
+            var patches = ImmutableArray.CreateBuilder<Patch>();
+            var newdiffs = ImmutableArray.CreateBuilder<Diff>();
             int start1 = 0, length1 = 0, start2 = 0, length2 = 0;
-            for (var index = 0; index < diffs.Count; index++)
+            for (var index = 0; index < list.Count; index++)
             {
-                var aDiff = diffs[index];
+                var aDiff = list[index];
                 if (newdiffs.Count == 0 && aDiff.Operation != Equal)
                 {
                     // A new patch starts here.
@@ -225,7 +249,7 @@ public record Patch(int Start1, int Length1, int Start2, int Length2, ImmutableL
                         newdiffs.Add(aDiff);
                         break;
                     case Equal:
-                        if (aDiff.TextLength <= 2 * patchMargin && newdiffs.Count > 0 && index != diffs.Count - 1)
+                        if (aDiff.TextLength <= 2 * patchMargin && newdiffs.Count > 0 && index != list.Count - 1)
                         {
                             // Small equality inside a patch.
                             newdiffs.Add(aDiff);
@@ -237,7 +261,7 @@ public record Patch(int Start1, int Length1, int Start2, int Length2, ImmutableL
                         {
                             // Time for a new patch.
                             (start1, length1, start2, length2) = newdiffs.AddContext(prepatch.AsSpan(0, prepatchLength), start1, length1, start2, length2, patchMargin);
-                            yield return new Patch(start1, length1, start2, length2, newdiffs.ToImmutable());
+                            patches.Add(new Patch(start1, length1, start2, length2, newdiffs.ToImmutable()));
                             start1 = start2 = length1 = length2 = 0;
                             newdiffs.Clear();
                             // Update prepatch text & pos to reflect the application of the
@@ -267,8 +291,9 @@ public record Patch(int Start1, int Length1, int Start2, int Length2, ImmutableL
             if (newdiffs.Count > 0)
             {
                 (start1, length1, start2, length2) = newdiffs.AddContext(prepatch.AsSpan(0, prepatchLength), start1, length1, start2, length2, patchMargin);
-                yield return new Patch(start1, length1, start2, length2, newdiffs.ToImmutable());
+                patches.Add(new Patch(start1, length1, start2, length2, newdiffs.ToImmutable()));
             }
+            return new PatchList(patches.ToImmutable());
         }
         finally
         {

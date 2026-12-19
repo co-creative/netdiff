@@ -897,7 +897,7 @@ internal sealed class DiffEngine : IDisposable
     /// Reduce the number of edits by eliminating operationally trivial equalities.
     /// </summary>
     /// <returns>true if the diffs were changed</returns>
-    public bool CleanupEfficiency(short diffEditCost, int start = 0)
+    public bool CleanupEfficiency(int diffEditCost, int start = 0)
     {
         var changes = false;
         var equalities = _stack;

@@ -174,7 +174,7 @@ namespace Net.Code.DiffMatchPatch.Tests
                     .ToList();
                 var expectedPatches = dmp.patch_make(a, originalDiffs);
                 var patchText = dmp.patch_toText(expectedPatches);
-                Assert.Equal(patchText, Patch.Compute(a, diffs).ToText());
+                Assert.Equal(patchText, Patch.FromDiffs(a, diffs).ToText());
 
                 // Apply the same patch text to a slightly different text to exercise fuzzy matching (bitap).
                 var target = Mutate(rnd, a, alphabet);
@@ -203,7 +203,7 @@ namespace Net.Code.DiffMatchPatch.Tests
                     .Select(d => new Orig.Diff((Orig.Operation)Enum.Parse(typeof(Orig.Operation), d.Operation.ToString().ToUpperInvariant()), d.Text))
                     .ToList();
                 var patchText = dmp.patch_toText(dmp.patch_make(a, originalDiffs));
-                Assert.Equal(patchText, Patch.Compute(a, diffs, margin).ToText());
+                Assert.Equal(patchText, Patch.FromDiffs(a, diffs, margin).ToText());
 
                 var target = Mutate(rnd, a, alphabet);
                 var expected = dmp.patch_apply(dmp.patch_fromText(patchText), target);
@@ -252,7 +252,7 @@ namespace Net.Code.DiffMatchPatch.Tests
         {
             // A small equality with the same text as the final diff used to be mistaken for the last diff and dropped.
             var diffs = new[] { Diff.Equal("x"), Diff.Delete("a"), Diff.Equal("b"), Diff.Insert("c"), Diff.Equal("b") };
-            var patches = Patch.Compute("xabb", diffs).ToList();
+            var patches = Patch.FromDiffs("xabb", diffs);
             var (text, results) = patches.Apply("xabb");
             Assert.Equal("xbcb", text);
             Assert.All(results, Assert.True);

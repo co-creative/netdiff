@@ -2,70 +2,71 @@ using static Net.Code.DiffMatchPatch.Operation;
 
 namespace Net.Code.DiffMatchPatch;
 
-public static class PatchList
+public sealed class PatchList : IReadOnlyList<Patch>, IEquatable<PatchList>
 {
+    private readonly ImmutableArray<Patch> _patches;
+
+    internal PatchList(ImmutableArray<Patch> patches) => _patches = patches;
+
+    public static PatchList Empty { get; } = new(ImmutableArray<Patch>.Empty);
+
+    public static PatchList Create(IEnumerable<Patch> patches)
+    {
+        if (patches is null) throw new ArgumentNullException(nameof(patches));
+        var array = patches.ToImmutableArray();
+        foreach (var patch in array)
+        {
+            if (patch is null) throw new ArgumentException("The patches must not contain null.", nameof(patches));
+        }
+        return array.IsEmpty ? Empty : new PatchList(array);
+    }
+
+    public int Count => _patches.Length;
+
+    public Patch this[int index] => _patches[index];
+
+    public IEnumerator<Patch> GetEnumerator() => ((IEnumerable<Patch>)_patches).GetEnumerator();
+
+    IEnumerator IEnumerable.GetEnumerator() => GetEnumerator();
+
+    public bool Equals(PatchList? other)
+        => other is not null && _patches.SequenceEqual(other._patches);
+
+    public override bool Equals(object? obj) => Equals(obj as PatchList);
+
+    public override int GetHashCode()
+    {
+        var hash = new HashCode();
+        foreach (var patch in _patches)
+            hash.Add(patch);
+        return hash.ToHashCode();
+    }
+
+    public static bool operator ==(PatchList? left, PatchList? right)
+        => left is null ? right is null : left.Equals(right);
+
+    public static bool operator !=(PatchList? left, PatchList? right) => !(left == right);
 
     internal static readonly string NullPadding = CreateNullPadding(PatchSettings.Default.PatchMargin);
 
-    /// <summary>The characters 1, 2, ... up to <paramref name="length"/>, used to pad the text in <see cref="Apply(IEnumerable{Patch}, string, MatchSettings, PatchSettings)"/>.</summary>
-    internal static string CreateNullPadding(short length)
+    /// <summary>The characters 1, 2, ... up to <paramref name="length"/>, used to pad the text in <see cref="Apply"/>.</summary>
+    internal static string CreateNullPadding(int length)
     {
-        var padding = new char[Math.Max((short)0, length)];
+        var padding = new char[Math.Max(0, length)];
         for (var i = 0; i < padding.Length; i++)
             padding[i] = (char)(i + 1);
         return new string(padding);
     }
 
     /// <summary>
-    /// Add some padding on text start and end so that edges can match something.
-    /// Intended to be called only from within patch_apply.
-    /// </summary>
-    /// <param name="patches"></param>
-    /// <param name="patchMargin"></param>
-    /// <returns>The padding string added to each side.</returns>
-    internal static IEnumerable<Patch> AddPadding(this IEnumerable<Patch> patches, string padding)
-    {
-        var paddingLength = padding.Length;
-
-        var enumerator = patches.GetEnumerator();
-
-        if (!enumerator.MoveNext())
-            yield break;
-
-        Patch current = enumerator.Current.Bump(paddingLength);
-        Patch next = current;
-        bool isfirst = true;
-        while (true)
-        {
-            var hasnext = enumerator.MoveNext();
-            if (hasnext)
-                next = enumerator.Current.Bump(paddingLength);
-
-            yield return (isfirst, hasnext) switch
-            {
-                (true, false) => current.AddPadding(padding), // list has only one patch
-                (true, true) => current.AddPaddingInFront(padding),
-                (false, true) => current,
-                (false, false) => current.AddPaddingAtEnd(padding)
-            };
-
-            isfirst = false;
-            if (!hasnext) yield break;
-
-            current = next;
-        }
-    }
-
-
-    /// <summary>
     /// Take a list of patches and return a textual representation.
     /// </summary>
     /// <param name="patches"></param>
     /// <returns></returns>
-    public static string ToText(this IEnumerable<Patch> patches)
+    public string ToText()
     {
         var sb = new StringBuilder();
-        foreach (var patch in patches)
+        foreach (var patch in _patches)
             sb.Append(patch);
         return sb.ToString();
     }
@@ -77,7 +78,7 @@ public static class PatchList
     /// objects.</summary>
     /// <param name="text"></param>
     /// <returns></returns>
-    public static ImmutableList<Patch> Parse(string text) => ParseImpl(text).ToImmutableList();
+    public static PatchList Parse(string text) => Create(ParseImpl(text));
     static IEnumerable<Patch> ParseImpl(string text)
     {
         if (text.Length == 0)
@@ -96,8 +97,8 @@ public static class PatchList
                 throw new ArgumentException("Invalid patch string: " + line);
             }
 
-            (var start1, var length1) = m.GetStartAndLength(1, 2);
-            (var start2, var length2) = m.GetStartAndLength(3, 4);
+            (var start1, var length1) = GetStartAndLength(m, 1, 2);
+            (var start2, var length2) = GetStartAndLength(m, 3, 4);
 
             index++;
 
@@ -131,13 +132,13 @@ public static class PatchList
                 length1,
                 start2,
                 length2,
-                CreateDiffs().ToImmutableList()
+                CreateDiffs().ToImmutableArray()
             );
         }
     }
 
 
-    static (int start, int length) GetStartAndLength(this Match m, int startIndex, int lengthIndex)
+    static (int start, int length) GetStartAndLength(Match m, int startIndex, int lengthIndex)
     {
         var lengthStr = m.Groups[lengthIndex].Value;
         var value = Convert.ToInt32(m.Groups[startIndex].Value);
@@ -154,31 +155,17 @@ public static class PatchList
     /// as an array of true/false values indicating which patches were applied.</summary>
     /// <param name="patches"></param>
     /// <param name="text">Old text</param>
-    /// <returns>Two element Object array, containing the new text and an array of
-    ///  bool values.</returns>
-
-    public static (string newText, bool[] results) Apply(this IEnumerable<Patch> patches, string text)
-        => Apply(patches, text, MatchSettings.Default, PatchSettings.Default);
-
-
-    public static (string newText, bool[] results) Apply(this IEnumerable<Patch> patches, string text, MatchSettings matchSettings)
-        => Apply(patches, text, matchSettings, PatchSettings.Default);
-
-    /// <summary>
-    /// Merge a set of patches onto the text.  Return a patched text, as well
-    /// as an array of true/false values indicating which patches were applied.</summary>
-    /// <param name="patches"></param>
-    /// <param name="text">Old text</param>
     /// <param name="matchSettings"></param>
     /// <param name="settings"></param>
     /// <returns>Two element Object array, containing the new text and an array of
     ///  bool values.</returns>
-    public static (string newText, bool[] results) Apply(this IEnumerable<Patch> input, string text,
-        MatchSettings matchSettings, PatchSettings settings)
+    public (string newText, bool[] results) Apply(string text, MatchSettings? matchSettings = null, PatchSettings? patchSettings = null)
     {
-        if (!input.Any())
+        var settings = patchSettings ?? PatchSettings.Default;
+        var match = matchSettings ?? MatchSettings.Default;
+        if (_patches.IsEmpty)
         {
-            return (text, new bool[0]);
+            return (text, Array.Empty<bool>());
         }
 
         var nullPadding = settings.PatchMargin == PatchSettings.Default.PatchMargin
@@ -186,7 +173,7 @@ public static class PatchList
             : CreateNullPadding(settings.PatchMargin);
         text = nullPadding + text + nullPadding;
 
-        var patches = input.AddPadding(nullPadding).SplitMax(settings.PatchMargin).ToList();
+        var patches = _patches.AddPadding(nullPadding).SplitMax(settings.PatchMargin).ToList();
 
         var x = 0;
         // delta keeps track of the offset between the expected and actual
@@ -205,12 +192,12 @@ public static class PatchList
             {
                 // patch_splitMax will only provide an oversized pattern
                 // in the case of a monster delete.
-                startLoc = text.FindBestMatchIndex(text1[..Constants.MatchMaxBits], expectedLoc, matchSettings);
+                startLoc = text.FindBestMatchIndex(text1[..Constants.MatchMaxBits], expectedLoc, match);
 
                 if (startLoc != -1)
                 {
                     endLoc = text.FindBestMatchIndex(
-                        text1[^Constants.MatchMaxBits..], expectedLoc + text1.Length - Constants.MatchMaxBits, matchSettings
+                        text1[^Constants.MatchMaxBits..], expectedLoc + text1.Length - Constants.MatchMaxBits, match
                         );
 
                     if (endLoc == -1 || startLoc >= endLoc)
@@ -222,7 +209,7 @@ public static class PatchList
             }
             else
             {
-                startLoc = text.FindBestMatchIndex(text1, expectedLoc, matchSettings);
+                startLoc = text.FindBestMatchIndex(text1, expectedLoc, match);
             }
             if (startLoc == -1)
             {
@@ -298,6 +285,53 @@ public static class PatchList
         text = text.Substring(nullPadding.Length, text.Length - 2 * nullPadding.Length);
         return (text, results);
     }
+}
+
+/// <summary>
+/// Preparation steps of <see cref="PatchList.Apply"/>, as in the original's patch_apply.
+/// </summary>
+internal static class PatchListExtensions
+{
+    /// <summary>
+    /// Add some padding on text start and end so that edges can match something.
+    /// Intended to be called only from within patch_apply.
+    /// </summary>
+    /// <param name="patches"></param>
+    /// <param name="patchMargin"></param>
+    /// <returns>The padding string added to each side.</returns>
+    internal static IEnumerable<Patch> AddPadding(this IEnumerable<Patch> patches, string padding)
+    {
+        var paddingLength = padding.Length;
+
+        var enumerator = patches.GetEnumerator();
+
+        if (!enumerator.MoveNext())
+            yield break;
+
+        Patch current = enumerator.Current.Bump(paddingLength);
+        Patch next = current;
+        bool isfirst = true;
+        while (true)
+        {
+            var hasnext = enumerator.MoveNext();
+            if (hasnext)
+                next = enumerator.Current.Bump(paddingLength);
+
+            yield return (isfirst, hasnext) switch
+            {
+                (true, false) => current.AddPadding(padding), // list has only one patch
+                (true, true) => current.AddPaddingInFront(padding),
+                (false, true) => current,
+                (false, false) => current.AddPaddingAtEnd(padding)
+            };
+
+            isfirst = false;
+            if (!hasnext) yield break;
+
+            current = next;
+        }
+    }
+
 
     /// <summary>
     /// Look through the patches and break up any which are longer than the
@@ -306,7 +340,7 @@ public static class PatchList
     ///  </summary>
     /// <param name="patches"></param>
     /// <param name="patchMargin"></param>
-    internal static IEnumerable<Patch> SplitMax(this IEnumerable<Patch> patches, short patchMargin = 4)
+    internal static IEnumerable<Patch> SplitMax(this IEnumerable<Patch> patches, int patchMargin = 4)
     {
         var patchSize = Constants.MatchMaxBits;
         foreach (var patch in patches)
@@ -319,7 +353,8 @@ public static class PatchList
 
             var bigpatch = patch;
             // Remove the big old patch.
-            (var start1, _, var start2, _, var diffs) = bigpatch;
+            (var start1, _, var start2, _, _) = bigpatch;
+            var diffs = bigpatch.Diffs.ToImmutableList();
 
             var precontext = string.Empty;
             while (diffs.Any())
@@ -407,7 +442,7 @@ public static class PatchList
                 }
                 if (!empty)
                 {
-                    yield return new Patch(s1, l1, s2, l2, thediffs.ToImmutableList());
+                    yield return new Patch(s1, l1, s2, l2, thediffs.ToImmutableArray());
                 }
             }
         }

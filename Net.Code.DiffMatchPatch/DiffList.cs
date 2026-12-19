@@ -213,7 +213,7 @@ public static class DiffList
     /// <summary>
     /// Reduce the number of edits by eliminating operationally trivial equalities.
     /// </summary>
-    internal static IEnumerable<Diff> CleanupEfficiency(this IEnumerable<Diff> input, short diffEditCost = 4)
+    internal static IEnumerable<Diff> CleanupEfficiency(this IEnumerable<Diff> input, int diffEditCost = 4)
     {
         using var engine = DiffEngine.FromDiffs(input);
         return engine.CleanupEfficiency(diffEditCost) ? engine.ToList() : input;
@@ -248,7 +248,7 @@ public static class DiffList
     /// The default value is 4, which means if expanding the length of a diff by three characters can eliminate one edit, 
     /// then that optimisation will reduce the total costs</param>
     /// <returns></returns>
-    public static IImmutableList<Diff> OptimizeForMachineProcessing(this IEnumerable<Diff> input, short diffEditCost = 4)
+    public static IImmutableList<Diff> OptimizeForMachineProcessing(this IEnumerable<Diff> input, int diffEditCost = 4)
     {
         using var engine = DiffEngine.FromDiffs(input);
         engine.CleanupEfficiency(diffEditCost);
