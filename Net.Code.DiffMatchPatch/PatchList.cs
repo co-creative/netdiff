@@ -326,9 +326,11 @@ public sealed class PatchList : IReadOnlyList<Patch>, IEquatable<PatchList>
             }
 
             diffs = diffs.CleanupSemanticLossless().ToImmutableList();
-            // The padded pattern may differ from the window only in its padding; then the caller's text is there verbatim.
+            // A padded pattern may match imperfectly only because of its padding, with the caller's text there verbatim,
+            // possibly shifted: look for it in the window widened by the padding length on each side.
+            var widening = paddingBefore + paddingAfter > 0 ? paddingLength : 0;
             var verbatimStart = FindVerbatim(text, text1.AsSpan(paddingBefore, expectedLength),
-                startLoc - paddingBefore, actualEndLoc + paddingAfter, startLoc + paddingBefore);
+                startLoc - widening, actualEndLoc + widening, startLoc + paddingBefore);
             var exact = verbatimStart >= 0;
             var matchStart = exact ? verbatimStart : startLoc + diffs.FindEquivalentLocation2(paddingBefore);
             var matchEnd = exact ? verbatimStart + expectedLength : startLoc + diffs.FindEquivalentLocation2(text1.Length - paddingAfter);

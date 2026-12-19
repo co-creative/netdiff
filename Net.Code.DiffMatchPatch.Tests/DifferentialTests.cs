@@ -223,7 +223,11 @@ namespace Net.Code.DiffMatchPatch.Tests
                 var target = Mutate(rnd, a, alphabet);
                 var expected = dmp.patch_apply(dmp.patch_fromText(patchText), target);
                 var parsed = PatchList.Parse(patchText);
-                AssertMatchesOriginal(expected, parsed, parsed.Apply(target), MatchSettings.Default);
+                var actual = parsed.Apply(target);
+                AssertMatchesOriginal(expected, parsed, actual, MatchSettings.Default);
+                // The first patch is matched against the target itself: when exact, its text is there verbatim.
+                if (actual.Patches.Length > 0 && actual.Patches[0] is { Status: PatchApplyStatus.Exact, Fragments.Length: 1, ActualStart: int start })
+                    Assert.StartsWith(parsed[0].Diffs.Text1(), target[start..], StringComparison.Ordinal);
             }
         }
 
@@ -276,6 +280,19 @@ namespace Net.Code.DiffMatchPatch.Tests
                 var loc = Math.Max(0, Math.Min(text.Length, start + rnd.Next(-20, 20)));
                 Assert.Equal(original.Bitap(text, pattern, loc), bitap.Match(text, pattern, loc).Index);
             }
+        }
+
+        [Theory]
+        [InlineData("@@ -1,2 +1,2 @@\n ab\n", "ab")]
+        [InlineData("@@ -1,2 +1,2 @@\n ab\n", "xxab")]
+        [InlineData("@@ -1,3 +1,4 @@\n a\n+X\n b\n", "ab")]
+        public void PaddedSinglePatch_MatchesOriginal(string patchText, string target)
+        {
+            // A single patch whose context is shorter than the padding is padded at both ends, the end after the front.
+            var dmp = NewOriginal();
+            var expected = dmp.patch_apply(dmp.patch_fromText(patchText), target);
+            var parsed = PatchList.Parse(patchText);
+            AssertMatchesOriginal(expected, parsed, parsed.Apply(target), MatchSettings.Default);
         }
 
         [Fact]

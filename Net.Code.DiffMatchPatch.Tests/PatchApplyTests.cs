@@ -113,6 +113,19 @@ namespace Net.Code.DiffMatchPatch.Tests
         }
 
         [Fact]
+        public void PaddedPatchOneCharacterLaterIsExact()
+        {
+            var result = Patch.Compute(Fox, FoxChanged).Apply("X" + Fox);
+            Assert.Equal("X" + FoxChanged, result.Text);
+            var first = result.Patches[0];
+            Assert.Equal(PatchApplyStatus.Exact, first.Status);
+            Assert.Equal(0, first.ExpectedStart);
+            Assert.Equal(1, first.ActualStart);
+            Assert.Equal(1, first.Drift);
+            Assert.Equal(0, first.EditDistance);
+        }
+
+        [Fact]
         public void FuzzyMatch()
         {
             var result = Patch.Compute(Hello, HelloBrave).Apply("Hello wrld.");
@@ -154,6 +167,7 @@ namespace Net.Code.DiffMatchPatch.Tests
             Assert.Equal(PatchApplyStatus.Partial, outcome.Status);
             Assert.Equal(2, outcome.Fragments.Length);
             Assert.Equal(PatchApplyStatus.Failed, outcome.Fragments[0].Status);
+            Assert.Equal(PatchFailureReason.ContentMismatch, outcome.Fragments[0].FailureReason);
             Assert.NotEqual(PatchApplyStatus.Failed, outcome.Fragments[1].Status);
             Assert.NotEqual(PatchFailureReason.None, outcome.FailureReason);
             Assert.Equal(outcome.Fragments[0].FailureReason, outcome.FailureReason);
