@@ -1,0 +1,26 @@
+# AGENTS.md
+
+## Repository
+- Library: `Net.Code.DiffMatchPatch` (`netstandard2.1`, nullable, C# preview), published to nuget.org as `Net.Code.DiffMatchPatch`. Version in its `.csproj`.
+- Tests: `Net.Code.DiffMatchPatch.Tests` (xUnit, `net11.0`). `DocumentationSnippetTests` compiles every ```` ```csharp ```` block in `docs/` and checks the `// ...` output comments; mark deliberate excerpts ```` ```csharp fragment ````.
+- Benchmarks: `Net.Code.DiffMatchPatch.PerformanceTest` (BenchmarkDotNet). Results that back a claim go in `docs/PERFORMANCE.md`.
+- Docs: `docs/` (user-facing only), built into a site by `Net.Code.DiffMatchPatch.Site`; every page is listed in `docs/site.json`, and the build fails on broken links.
+- Build and test: `dotnet test Net.Code.DiffMatchPatch.slnx -c Release`.
+
+## Rules
+- The original diff-match-patch is the behavioural reference for algorithms and the delta and patch text formats. Record every divergence and why, in the OpenSpec change and in `docs/RELEASE_NOTES.md`.
+- From 1.0.0 on, a public API break needs a major version.
+- Keep the package on `netstandard2.1` with `System.Collections.Immutable` as its only dependency, unless a change argues otherwise.
+- Results are immutable. Keep allocations low in the diff engine (it works on ranges and creates strings once, for the result).
+- No speed or allocation claim in README, docs or package metadata without a BenchmarkDotNet result in `docs/PERFORMANCE.md`.
+- Test first: reproduce a bug with a failing test before fixing it.
+- Canonical .NET library code: framework design guidelines naming, argument validation, XML docs on every public member, no dead code.
+- Never push a release tag or publish to nuget.org without explicit approval.
+
+## OpenSpec
+- Plan and record work with OpenSpec (`openspec/`, CLI `openspec` 1.4+; commands `/opsx:explore`, `/opsx:propose`, `/opsx:apply`, `/opsx:archive`). Project context and artifact rules are in `openspec/config.yaml`; keep it in step with this file.
+- Every feature, behaviour change or material decision starts as a change in `openspec/changes/<kebab-name>/` (`proposal.md`, `design.md` when there is a real trade-off, delta specs under `specs/`, `tasks.md`). Trivial fixes, mechanical refactors and typos don't need one.
+- Decisions go in the change's `design.md`.
+- `openspec/specs/` holds the current behaviour as requirements with scenarios. It starts empty and grows from archived changes; it is not backfilled for the 1.0 surface unless a change touches it.
+- Tick tasks in `tasks.md` as they are done and commit with them. Archive the change (`openspec archive <name>`) in the same pull request that finishes it. Run `openspec validate --all` before committing OpenSpec files.
+- Regenerate the tool files (`.claude/`, `.github/prompts/`, `.github/skills/`, `.codex/`, `.opencode/`) with `openspec update`, never by hand.

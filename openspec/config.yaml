@@ -1,0 +1,26 @@
+schema: spec-driven
+
+# Project context, shown to agents when they create change artifacts.
+context: |
+  Net.Code.DiffMatchPatch: a C# library for diffing, matching and patching plain text, evolved from Neil Fraser's
+  diff-match-patch (same algorithms and text formats; small object model with immutable results, allocation-conscious
+  diff engine). Released as 1.0.0 on nuget.org (package Net.Code.DiffMatchPatch, netstandard2.1, nullable, C# preview;
+  only dependency System.Collections.Immutable). Tests: xUnit in Net.Code.DiffMatchPatch.Tests (net11.0), including
+  DocumentationSnippetTests that compile every ```csharp block in docs/. Benchmarks: Net.Code.DiffMatchPatch.PerformanceTest
+  (BenchmarkDotNet). Docs site built from docs/ by Net.Code.DiffMatchPatch.Site (navigation in docs/site.json), deployed
+  by .github/workflows/pages.yml. Releases: a v<version> tag runs .github/workflows/release.yml; release notes in
+  docs/RELEASE_NOTES.md. The original diff-match-patch is the behavioural reference for algorithms and formats.
+  Rules: see AGENTS.md.
+
+rules:
+  proposal:
+    - State the impact on the public API (breaking or not; from 1.0.0 on a break needs a major version), on the delta and patch text formats, on docs and the site, and the non-goals.
+    - Name every behavioural divergence from the original diff-match-patch and why.
+    - Keep the package on netstandard2.1 and add no dependency beyond System.Collections.Immutable unless the proposal argues for it.
+    - No speed or allocation claim without a BenchmarkDotNet result published in docs/PERFORMANCE.md.
+  design:
+    - State the algorithmic complexity and the allocation behaviour in hot paths (the diff engine works on ranges and creates strings once, for the result).
+    - Say how the change keeps results immutable and thread-safe to share.
+  tasks:
+    - Test first (red, green, refactor); each task names its tests.
+    - Include the docs, docs/site.json, docs/RELEASE_NOTES.md and benchmark tasks the change needs, and a final `dotnet test Net.Code.DiffMatchPatch.slnx -c Release` task.
