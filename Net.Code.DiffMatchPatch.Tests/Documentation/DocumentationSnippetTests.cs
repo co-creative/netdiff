@@ -1,4 +1,4 @@
-#nullable enable
+﻿#nullable enable
 
 using System;
 using System.Collections.Generic;
@@ -174,11 +174,13 @@ public sealed partial class DocumentationSnippetTests
     /// <summary>Compiles a complete program with the library and the implicit usings of a console project.</summary>
     internal static (byte[]? Image, IReadOnlyList<Diagnostic> Errors) Compile(string code)
     {
+        // DMP0001 (the experimental review API) is suppressed, as docs/INSTALL.md tells readers to do.
         var compilation = CSharpCompilation.Create(
             "Snippet" + Guid.NewGuid().ToString("N"),
             [CSharpSyntaxTree.ParseText(code, ParseOptions), CSharpSyntaxTree.ParseText(ImplicitUsings, ParseOptions)],
             References.Value,
-            new CSharpCompilationOptions(OutputKind.ConsoleApplication, nullableContextOptions: NullableContextOptions.Enable));
+            new CSharpCompilationOptions(OutputKind.ConsoleApplication, nullableContextOptions: NullableContextOptions.Enable)
+                .WithSpecificDiagnosticOptions([new("DMP0001", ReportDiagnostic.Suppress)]));
         using var image = new MemoryStream();
         var emitted = compilation.Emit(image);
         var errors = emitted.Diagnostics
