@@ -45,7 +45,6 @@ public sealed record Patch(int Start1, int Length1, int Start2, int Length2, Imm
 
     internal Patch Bump(int length) => this with { Start1 = Start1 + length, Start2 = Start2 + length };
 
-    internal bool IsEmpty => Diffs.IsEmpty;
     internal bool StartsWith(Operation operation) => Diffs[0].Operation == operation;
     internal bool EndsWith(Operation operation) => Diffs[^1].Operation == operation;
 
