@@ -9,7 +9,7 @@ using static Net.Code.DiffMatchPatch.Diff;
 
 namespace Net.Code.DiffMatchPatch.Tests
 {
-    
+    [Collection(TimingCollection.Name)]
     public class Diff_ComputeTests
     {
         [Fact]
