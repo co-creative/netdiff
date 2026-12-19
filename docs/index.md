@@ -8,9 +8,9 @@ description: Diff, match and patch plain text in .NET. Compute the differences b
 <section class="hero">
 <div class="wrap">
 <div>
-<span class="badge"><b>1.0</b> · .NET Standard 2.1 · Apache 2.0</span>
+<span class="badge"><b>2.0</b> · .NET Standard 2.1 · Apache 2.0</span>
 <h1>Diff, match and patch, <em>for .NET</em>.</h1>
-<p>Net.Code.DiffMatchPatch finds the differences between two texts, turns them into patches, and applies those patches to a text that may have changed in the meantime. It is a C# evolution of Neil Fraser's <a href="https://github.com/google/diff-match-patch">diff-match-patch</a>: the same algorithms and the same text formats, with immutable results and a diff engine that hardly allocates.</p>
+<p>Net.Code.DiffMatchPatch finds the differences between two texts, by character, word or line, turns them into patches, and applies those patches to a text that may have changed in the meantime. It merges two edited versions of a text with explicit conflicts, and gives a model of a diff that a UI can show. It is a C# evolution of Neil Fraser's <a href="https://github.com/google/diff-match-patch">diff-match-patch</a>: the same algorithms and text formats, with immutable results.</p>
 <div class="actions">
 <a class="button primary large" href="QUICKSTART.html">Get started</a>
 <a class="button large" href="INSTALL.html">Install</a>
@@ -45,12 +45,15 @@ foreach (var diff in diffs)
 <section>
 <div class="wrap">
 <h2>Pick your way in</h2>
-<p class="lead">Everything starts from two strings. <code>Diff.Compute</code> compares them; <code>Patch.Compute</code> turns the comparison into patches you can store, send and apply.</p>
+<p class="lead">Everything starts from two strings. <code>Diff.Compute</code> compares them; <code>Patch.Compute</code> turns the comparison into patches you can store, send and apply; <code>Merge.Compute</code> combines two edited versions of a base text.</p>
 <div class="cards">
 <a class="card" href="DIFFS.html"><span class="eyebrow">Compare</span><h3>Compute diffs</h3><p>The list of equal, deleted and inserted pieces that turns one text into the other.</p><span class="more">Compute diffs →</span></a>
 <a class="card" href="CLEANUP.html"><span class="eyebrow">Readable</span><h3>Clean up diffs</h3><p>Turn a minimal diff into one a person can read, or one that is cheap for a program to store.</p><span class="more">Clean up →</span></a>
 <a class="card" href="PATCHES.html"><span class="eyebrow">Store and send</span><h3>Patches</h3><p>Make patches, write them as text, read them back and apply them.</p><span class="more">Make patches →</span></a>
-<a class="card" href="FUZZY_PATCHING.html"><span class="eyebrow">Best effort</span><h3>Patch changed text</h3><p>Apply a patch to a text that is not quite the one it was made from.</p><span class="more">Patch changed text →</span></a>
+<a class="card" href="FUZZY_PATCHING.html"><span class="eyebrow">Best effort</span><h3>Patch changed text</h3><p>Apply a patch to a text that is not quite the one it was made from, and find out how and where each patch applied.</p><span class="more">Patch changed text →</span></a>
+<a class="card" href="CHANGE_SETS.html"><span class="eyebrow">Anchor</span><h3>Change sets</h3><p>Edits anchored to a base text. Map positions and ranges through them, compose them, undo them.</p><span class="more">Use change sets →</span></a>
+<a class="card" href="MERGE.html"><span class="eyebrow">Combine</span><h3>Merge texts</h3><p>Merge two edited versions of a text. Conflicts are reported, never resolved for you.</p><span class="more">Merge texts →</span></a>
+<a class="card" href="RENDERING.html"><span class="eyebrow">Show</span><h3>Render diffs</h3><p>Hunks, line numbers and inline word changes for a UI, and unified diff text for tools.</p><span class="more">Render diffs →</span></a>
 </div>
 </div>
 </section>
@@ -60,7 +63,7 @@ foreach (var diff in diffs)
 <div>
 <h2>Patches that survive edits</h2>
 <p class="lead">A patch carries a little context around each change and is applied by fuzzy matching, not by line number.</p>
-<p>Make a patch from one version of a text and apply it to another version that someone has edited since. Each patch reports whether it applied, so you know which changes were lost.</p>
+<p>Make a patch from one version of a text and apply it to another version that someone has edited since. Each patch reports whether it applied exactly, fuzzily, partly or not at all, and where, so you know which changes were lost.</p>
 </div>
 <div>
 

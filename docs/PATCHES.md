@@ -4,7 +4,7 @@ A patch is a change to one place in a text, together with a few characters of th
 
 ## Make patches
 
-`Patch.Compute(text1, text2)` compares the texts, [cleans up](CLEANUP.md) the diff for both readability and efficiency, and returns the patches:
+`Patch.Compute(text1, text2)` compares the texts, [cleans up](CLEANUP.md) the diff for both readability and efficiency, and returns the patches as a `PatchList`:
 
 ```csharp
 using Net.Code.DiffMatchPatch;
@@ -28,9 +28,21 @@ The other ways to make patches start from diffs you already have:
 |---|---|
 | `Patch.Compute(text1, text2)` | You have both texts. |
 | `Patch.FromDiffs(diffs)` | You have the diffs; the first text is rebuilt from them. |
-| `Patch.Compute(text1, diffs)` | You have the first text and the diffs. |
+| `Patch.FromDiffs(text1, diffs)` | You have the first text and the diffs. |
 
-`Patch.Compute(text1, text2)` also takes a time limit in seconds (`diffTimeout`, see [Timeouts and cancellation](DIFFS.md#timeouts-and-cancellation)) and the cost of an edit (`diffEditCost`, see [OptimizeForMachineProcessing](CLEANUP.md#for-programs-optimizeformachineprocessing)). `Patch.Compute(text1, diffs)` takes `patchMargin`, the number of characters of context to keep around each change; the default is 4. Before adding that margin, a patch grows its context until it occurs only once in the text, or until the patch is 32 characters minus two margins long.
+`Patch.Compute` takes a `PatchOptions` record:
+
+| Option | Default | Meaning |
+|---|---|---|
+| `Timeout` | `null` | The time limit for the diff; `null` for no limit. See [Timeouts and cancellation](DIFFS.md#timeouts-and-cancellation). |
+| `EditCost` | 4 | The cost of an edit, in characters, for the efficiency cleanup. See [OptimizeForMachineProcessing](CLEANUP.md#for-programs-optimizeformachineprocessing). |
+| `Margin` | 4 | The number of characters of context to keep around each change. |
+
+`Patch.FromDiffs(text1, diffs, patchMargin)` takes the margin as an argument; the default is 4. Before adding that margin, a patch grows its context until it occurs only once in the text, or until the patch is 32 characters minus two margins long. With a margin of 0, patches have no context.
+
+`Patch.Compute` diffs at character granularity. For patches whose changes are whole words, make a [word diff](DIFFS.md#granularity) and pass it to `Patch.FromDiffs(text1, diffs)`.
+
+`Patch.Compute` also takes a `CancellationToken`. Cancellation throws an `OperationCanceledException`.
 
 ## Write and read patches as text
 
@@ -43,14 +55,14 @@ var patches = Patch.Compute("Hello world", "Hello, world!");
 var text = patches.ToText();
 var parsed = PatchList.Parse(text);
 
-Console.WriteLine(parsed.SequenceEqual(patches)); // True
+Console.WriteLine(parsed == patches); // True
 ```
 
 `Parse` throws an `ArgumentException` when a patch does not start with a valid `@@` header line, or when a line in a patch does not start with a space, `-` or `+`.
 
 ## Apply patches
 
-`Apply` returns the patched text and, for each patch, whether it could be applied:
+`Apply` returns a `PatchApplyResult`: the patched text and one outcome per patch.
 
 ```csharp
 using Net.Code.DiffMatchPatch;
@@ -60,10 +72,13 @@ var result = patches.Apply("Hello world");
 
 Console.WriteLine(result.Text); // Hello, world!
 Console.WriteLine(result.AllApplied); // True
+Console.WriteLine(result.Patches[0].Status); // Exact
 ```
 
-A patch that cannot be applied is left out; the others are still applied. Check `applied` when it matters that every change made it.
+A patch that cannot be applied is left out; the others are still applied. Check `AllApplied` when it matters that every change made it, and the outcomes in `Patches` to find out which patch failed, where each one applied and how closely its context matched. [Patching text that has changed](FUZZY_PATCHING.md) describes the outcomes.
 
-## The Patch type
+## The Patch and PatchList types
 
-`Patch` is an immutable record. `Start1` and `Length1` give the position and length of the patched range in the first text, `Start2` and `Length2` in the second, and `Diffs` holds the context and the changes. Positions count from 0. Two patches are equal when all of these are equal, including the diffs. The lists returned by `Patch.Compute` and `Patch.FromDiffs` compare by their contents too.
+`Patch` is an immutable, sealed record. `Start1` and `Length1` give the position and length of the patched range in the first text, `Start2` and `Length2` in the second, and `Diffs`, an `ImmutableArray<Diff>`, holds the context and the changes. Positions count from 0. Two patches are equal when all of these are equal, including the diffs.
+
+`PatchList` is an immutable `IReadOnlyList<Patch>`. Two lists are equal when they hold equal patches in the same order. `PatchList.Empty` is the empty list; `PatchList.Create(patches)` makes a list from patches you have.

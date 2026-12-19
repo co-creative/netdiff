@@ -32,6 +32,9 @@
         { "path": "CLEANUP.md", "title": "Cleaning up diffs" },
         { "path": "PATCHES.md", "title": "Making and applying patches" },
         { "path": "FUZZY_PATCHING.md", "title": "Patching text that has changed" },
+        { "path": "CHANGE_SETS.md", "title": "Change sets" },
+        { "path": "MERGE.md", "title": "Merging texts" },
+        { "path": "RENDERING.md", "title": "Rendering diffs" },
         { "path": "FORMATS.md", "title": "Text formats and HTML" }
       ]
     },

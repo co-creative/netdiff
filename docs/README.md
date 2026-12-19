@@ -10,14 +10,17 @@ The Net.Code.DiffMatchPatch documentation, published at [jhgbrt.github.io/diff-m
 
 ## Guide
 
-- [Computing diffs](DIFFS.md): the `Diff` type, line mode, timeouts and cancellation.
+- [Computing diffs](DIFFS.md): the `Diff` type, options, character, word and line granularity, timeouts and cancellation.
 - [Cleaning up diffs](CLEANUP.md): diffs for people and diffs for programs.
 - [Making and applying patches](PATCHES.md): making patches, writing them as text, applying them.
-- [Patching text that has changed](FUZZY_PATCHING.md): fuzzy matching and its settings.
-- [Text formats and HTML](FORMATS.md): the delta format, the patch format and `PrettyHtml`.
+- [Patching text that has changed](FUZZY_PATCHING.md): fuzzy matching, the outcome of each patch, and the settings.
+- [Change sets](CHANGE_SETS.md): edits anchored to a base text; mapping positions and ranges, compose, invert, `MapThrough`.
+- [Merging texts](MERGE.md): three-way merge, regions, conflict rules and `Resolve`.
+- [Rendering diffs](RENDERING.md): `UnifiedDiff` with hunks, line numbers and inline changes, and the unified diff text.
+- [Text formats and HTML](FORMATS.md): the delta format, the patch format, the unified diff text and `PrettyHtml`.
 
 ## Reference
 
 - [Coming from diff-match-patch](COMING_FROM_GOOGLE.md): the original API, function by function.
-- [Performance](PERFORMANCE.md): how the engine avoids allocations, and the benchmarks.
+- [Performance](PERFORMANCE.md): how the engine avoids allocations, and the benchmark results.
 - [Release notes](RELEASE_NOTES.md): what changed in each version.

@@ -1,6 +1,6 @@
 # Text formats and HTML
 
-Diffs and patches can be written as text, to store them or to send them to another program. Both formats are the ones of the original diff-match-patch library, so the other implementations of that library (JavaScript, Python, Java and others) can read what this one writes, and the other way round.
+Diffs and patches can be written as text, to store them or to send them to another program. The delta and the patch text are the formats of the original diff-match-patch library, so the other implementations of that library (JavaScript, Python, Java and others) can read what this one writes, and the other way round. They are the same as in 1.0. The unified diff text is GNU diff's format, for people and line-based tools.
 
 ## Delta
 
@@ -27,7 +27,7 @@ var restored = DiffList.FromDelta("skype", delta);
 Console.WriteLine(restored.Text2()); // skyping
 ```
 
-`FromDelta` needs the first text, because the delta only gives the lengths of the parts that are kept or deleted. It throws an `ArgumentException` when the delta is not valid or does not fit the length of the text.
+`FromDelta` needs the first text, because the delta only gives the lengths of the parts that are kept or deleted. It reads the whole delta before it returns, and throws an `ArgumentException` when the delta is not valid or does not fit the length of the text.
 
 ## Patch text
 
@@ -47,6 +47,35 @@ Console.WriteLine(restored.Text2()); // skyping
 
 Unlike GNU diff, a line in a patch is not a line of the text: it is one diff, which can be part of a line or several lines. `PatchList.Parse` reads this format back into patches; see [Making and applying patches](PATCHES.md#write-and-read-patches-as-text).
 
+## Unified diff text
+
+`UnifiedDiff.ToText()` writes a line diff in the unified format of GNU diff (`diff -u`), which people, agents and tools such as `patch` and `git apply` read. See [Rendering diffs](RENDERING.md) for the model behind it.
+
+```csharp
+using Net.Code.DiffMatchPatch;
+
+Console.Write(UnifiedDiff.Create("a\nb\nc\n", "a\nB\nc\n").ToText("old.txt", "new.txt"));
+// --- old.txt
+// +++ new.txt
+// @@ -1,3 +1,3 @@
+// a
+// -b
+// +B
+// c
+```
+
+The two formats look alike but are not the same:
+
+| | Patch text (`PatchList.ToText`) | Unified diff text (`UnifiedDiff.ToText`) |
+|---|---|---|
+| Comes from | The original diff-match-patch. | GNU diff. |
+| A line is | One diff: part of a line, or several lines. | One line of the text. |
+| Escaping | `%xx` codes; a line break in the text is `%0A`. | None; each line keeps its own line ending. |
+| Header ranges | Characters. | Lines. |
+| Read back by | `PatchList.Parse`. | Nothing in this library. |
+
+`PatchList.Parse` does not read unified diff text, and `Apply` does not apply it.
+
 ## HTML
 
 `PrettyHtml` renders diffs as HTML: inserted text in an `<ins>` element with a green background, deleted text in a `<del>` element with a red background, and equal text in a `<span>`. `&`, `<` and `>` are escaped, and line breaks are shown as `¶` followed by `<br>`.
@@ -60,3 +89,5 @@ Console.WriteLine(html);
 ```
 
 The styles are inline, so the result shows the same anywhere. Wrap it in your own element, and use [`MakeHumanReadable`](CLEANUP.md) first for a readable result.
+
+`PrettyHtml` is the original's `diff_prettyHtml`, kept unchanged. To present a diff in your own UI, use [`UnifiedDiff`](RENDERING.md): hunks with context, line numbers and inline changes, which you render as you like.

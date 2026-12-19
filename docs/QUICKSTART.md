@@ -48,11 +48,37 @@ var patchText = patches.ToText();
 var applied = PatchList.Parse(patchText).Apply(original);
 Console.WriteLine(applied.Text == edited); // True
 Console.WriteLine(applied.Patches.Length); // 2
+Console.WriteLine(applied.Patches[0].Status); // Exact
+```
+
+## Compare words
+
+`Diff.Compute` compares characters by default. For text that people read, compare whole words:
+
+```csharp
+using Net.Code.DiffMatchPatch;
+
+var original = "Hello world. This is the first version of the text.";
+var edited = "Hello, world! This is the second version of the text.";
+
+var words = Diff.Compute(original, edited, new DiffOptions { Granularity = DiffGranularity.Word });
+foreach (var diff in words.Where(d => d.Operation != Operation.Equal))
+{
+    Console.WriteLine($"{diff.Operation}: '{diff.Text}'");
+}
+// Insert: ','
+// Delete: '.'
+// Insert: '!'
+// Delete: 'first'
+// Insert: 'second'
 ```
 
 ## What next
 
-- [Computing diffs](DIFFS.md): what a diff is, line mode, timeouts and cancellation.
+- [Computing diffs](DIFFS.md): what a diff is, character, word and line granularity, timeouts and cancellation.
 - [Cleaning up diffs](CLEANUP.md): readable diffs and compact diffs.
 - [Making and applying patches](PATCHES.md): the patch API and the patch text format.
-- [Patching text that has changed](FUZZY_PATCHING.md): how fuzzy matching applies a patch to a different text.
+- [Patching text that has changed](FUZZY_PATCHING.md): how fuzzy matching applies a patch to a different text, and what `Apply` reports per patch.
+- [Change sets](CHANGE_SETS.md): edits anchored to a base text, and mapping positions through them.
+- [Merging texts](MERGE.md): combine two edited versions of a text, with explicit conflicts.
+- [Rendering diffs](RENDERING.md): hunks, line numbers and inline changes for a UI, and unified diff text.

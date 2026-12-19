@@ -1,6 +1,6 @@
 # Cleaning up diffs
 
-`Diff.Compute` returns the shortest diff. On texts that have little in common, the shortest diff is full of coincidental matches: single letters that happen to be equal. It is correct, but hard to read and wasteful to store. A cleanup rewrites the diff into a longer one that is easier to use. Both cleanups return a new list; the input is not changed.
+`Diff.Compute` returns the shortest diff. On texts that have little in common, the shortest diff is full of coincidental matches: single letters that happen to be equal. It is correct, but hard to read and wasteful to store. A cleanup rewrites the diff into a longer one that is easier to use. Both cleanups return a new `DiffResult`; the input is not changed.
 
 ## For people: MakeHumanReadable
 
@@ -45,3 +45,7 @@ Console.WriteLine(diffs.OptimizeForMachineProcessing(diffEditCost: 5).Count); //
 ```
 
 [`Patch.Compute`](PATCHES.md) runs both cleanups for you before it makes patches.
+
+## Cleanups and granularity
+
+Both cleanups work on characters. On a [word or line diff](DIFFS.md#granularity) they can move an edit off a word or line boundary. To clean up such a diff on its words or lines, set `DiffOptions.Cleanup` to `Semantic` or `Efficiency` when you compute it; see [Cleanup at word and line granularity](DIFFS.md#cleanup-at-word-and-line-granularity).
