@@ -21,7 +21,9 @@ internal static class DiffListBuilder
 
         // Look for the first and last matches of pattern in text.  If two
         // different matches are found, increase the pattern length.
-        while ((pattern.Length == 0 || text.IndexOf(pattern) != text.LastIndexOf(pattern))
+        // With a margin of 0 the context can not grow (the original loops forever here), so the patch gets none.
+        while (patchMargin > 0
+               && (pattern.Length == 0 || text.IndexOf(pattern) != text.LastIndexOf(pattern))
                && pattern.Length < Constants.MatchMaxBits - patchMargin - patchMargin)
         {
             padding += patchMargin;

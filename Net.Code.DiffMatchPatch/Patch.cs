@@ -189,7 +189,10 @@ public sealed record Patch(int Start1, int Length1, int Start2, int Length2, Imm
     /// <param name="diffs">array of diff objects for text1 to text2</param>
     /// <returns>List of Patch objects</returns>
     public static PatchList FromDiffs(IEnumerable<Diff> diffs)
-        => FromDiffs(diffs.Text1(), diffs);
+    {
+        if (diffs is null) throw new ArgumentNullException(nameof(diffs));
+        return FromDiffs(diffs.Text1(), diffs);
+    }
 
     /// <summary>
     /// Compute a list of patches to turn text1 into text2.
@@ -201,6 +204,9 @@ public sealed record Patch(int Start1, int Length1, int Start2, int Length2, Imm
     /// <returns></returns>
     public static PatchList FromDiffs(string text1, IEnumerable<Diff> diffs, int patchMargin = 4)
     {
+        if (text1 is null) throw new ArgumentNullException(nameof(text1));
+        if (diffs is null) throw new ArgumentNullException(nameof(diffs));
+        if (patchMargin < 0) throw new ArgumentOutOfRangeException(nameof(patchMargin), patchMargin, "The patch margin must not be negative.");
         var list = diffs as IReadOnlyList<Diff> ?? diffs.ToList();
         if (list.Count == 0)
         {

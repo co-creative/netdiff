@@ -9,6 +9,7 @@ public static class DiffList
     /// </summary>
     public static string Text1(this IEnumerable<Diff> diffs)
     {
+        if (diffs is null) throw new ArgumentNullException(nameof(diffs));
         var sb = new StringBuilder();
         foreach (var diff in diffs)
         {
@@ -23,6 +24,7 @@ public static class DiffList
     /// </summary>
     public static string Text2(this IEnumerable<Diff> diffs)
     {
+        if (diffs is null) throw new ArgumentNullException(nameof(diffs));
         var sb = new StringBuilder();
         foreach (var diff in diffs)
         {
@@ -77,6 +79,7 @@ public static class DiffList
     /// <returns></returns>
     public static string PrettyHtml(this IEnumerable<Diff> diffs)
     {
+        if (diffs is null) throw new ArgumentNullException(nameof(diffs));
         var sb = new StringBuilder();
         foreach (var diff in diffs)
             sb.AppendHtml(diff.Operation, diff.Text.HtmlEncodeLight());
@@ -121,6 +124,7 @@ public static class DiffList
     /// <returns></returns>
     public static string ToDelta(this IEnumerable<Diff> diffs)
     {
+        if (diffs is null) throw new ArgumentNullException(nameof(diffs));
         var sb = new StringBuilder();
         var first = true;
         foreach (var aDiff in diffs)
@@ -146,6 +150,8 @@ public static class DiffList
     /// <returns></returns>
     public static DiffResult FromDelta(string text1, string delta)
     {
+        if (text1 is null) throw new ArgumentNullException(nameof(text1));
+        if (delta is null) throw new ArgumentNullException(nameof(delta));
         var pointer = 0;  // Cursor in text1
         var diffs = ImmutableArray.CreateBuilder<Diff>();
 
@@ -233,6 +239,7 @@ public static class DiffList
     /// <returns></returns>
     public static DiffResult MakeHumanReadable(this IEnumerable<Diff> input)
     {
+        if (input is null) throw new ArgumentNullException(nameof(input));
         using var engine = DiffEngine.FromDiffs(input);
         engine.CleanupSemantic();
         return engine.ToDiffResult();
@@ -252,6 +259,8 @@ public static class DiffList
     /// <returns></returns>
     public static DiffResult OptimizeForMachineProcessing(this IEnumerable<Diff> input, int diffEditCost = 4)
     {
+        if (input is null) throw new ArgumentNullException(nameof(input));
+        if (diffEditCost < 0) throw new ArgumentOutOfRangeException(nameof(diffEditCost), diffEditCost, "The edit cost must not be negative.");
         using var engine = DiffEngine.FromDiffs(input);
         engine.CleanupEfficiency(diffEditCost);
         return engine.ToDiffResult();

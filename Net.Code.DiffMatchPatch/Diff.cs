@@ -2,7 +2,15 @@ namespace Net.Code.DiffMatchPatch;
 
 public readonly record struct Diff(Operation Operation, string Text)
 {
-    public string Text { get => field ?? string.Empty; init => field = value; } = Text;
+    public Operation Operation { get; init => field = ValidateOperation(value); } = ValidateOperation(Operation);
+
+    public string Text { get => field ?? string.Empty; init => field = value ?? throw new ArgumentNullException(nameof(Text)); }
+        = Text ?? throw new ArgumentNullException(nameof(Text));
+
+    private static Operation ValidateOperation(Operation operation)
+        => operation is Operation.Delete or Operation.Insert or Operation.Equal
+        ? operation
+        : throw new ArgumentOutOfRangeException(nameof(Operation), operation, "Not a defined operation.");
 
     public ReadOnlySpan<char> TextSpan => Text.AsSpan();
 

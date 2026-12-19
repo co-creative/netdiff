@@ -80,7 +80,11 @@ public sealed class PatchList : IReadOnlyList<Patch>, IEquatable<PatchList>
     /// objects.</summary>
     /// <param name="text"></param>
     /// <returns></returns>
-    public static PatchList Parse(string text) => Create(ParseImpl(text));
+    public static PatchList Parse(string text)
+    {
+        if (text is null) throw new ArgumentNullException(nameof(text));
+        return Create(ParseImpl(text));
+    }
     static IEnumerable<Patch> ParseImpl(string text)
     {
         if (text.Length == 0)
@@ -163,8 +167,17 @@ public sealed class PatchList : IReadOnlyList<Patch>, IEquatable<PatchList>
     ///  bool values.</returns>
     public (string newText, bool[] results) Apply(string text, MatchSettings? matchSettings = null, PatchSettings? patchSettings = null)
     {
+        if (text is null) throw new ArgumentNullException(nameof(text));
         var settings = patchSettings ?? PatchSettings.Default;
         var match = matchSettings ?? MatchSettings.Default;
+        if (!(match.MatchThreshold >= 0 && match.MatchThreshold <= 1))
+            throw new ArgumentOutOfRangeException(nameof(matchSettings), match.MatchThreshold, $"{nameof(MatchSettings.MatchThreshold)} must be between 0 and 1.");
+        if (match.MatchDistance < 0)
+            throw new ArgumentOutOfRangeException(nameof(matchSettings), match.MatchDistance, $"{nameof(MatchSettings.MatchDistance)} must not be negative.");
+        if (!(settings.PatchDeleteThreshold >= 0 && settings.PatchDeleteThreshold <= 1))
+            throw new ArgumentOutOfRangeException(nameof(patchSettings), settings.PatchDeleteThreshold, $"{nameof(PatchSettings.PatchDeleteThreshold)} must be between 0 and 1.");
+        if (settings.PatchMargin < 0)
+            throw new ArgumentOutOfRangeException(nameof(patchSettings), settings.PatchMargin, $"{nameof(PatchSettings.PatchMargin)} must not be negative.");
         if (_patches.IsEmpty)
         {
             return (text, Array.Empty<bool>());
