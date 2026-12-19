@@ -1,0 +1,2686 @@
+{
+  "description": "Expected anchoring outcome of every corpus case (review-proposal-model task 4.9), derived before the anchoring was implemented by applying the edit-anchoring ladder to each base with an independent script (Python str.find, a white space normaliser, and match_bitap of the original diff-match-patch with threshold 0.5 and distance 2^31-1). \"default\" uses the default AnchorOptions; \"allowFuzzy\" sets AllowFuzzy. Each entry is one edit, in input order: a method with its matched places (Before + Find + After) and the narrowed changes, or an unanchored reason. intendedRegions are the base lines that differ between base and intended (difflib), widened to whole lines; no anchored change may lie outside them.",
+  "cases": {
+    "contract-nonunique-notice-period.haiku": {
+      "intendedRegions": [
+        [
+          332,
+          404
+        ]
+      ],
+      "default": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 342,
+              "matchLength": 39
+            }
+          ],
+          "changes": [
+            {
+              "start": 364,
+              "length": 9,
+              "newText": "ninety (9",
+              "association": "Before"
+            }
+          ]
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 342,
+              "matchLength": 39
+            }
+          ],
+          "changes": [
+            {
+              "start": 364,
+              "length": 9,
+              "newText": "ninety (9",
+              "association": "Before"
+            }
+          ]
+        }
+      ]
+    },
+    "contract-nonunique-notice-period.opus": {
+      "intendedRegions": [
+        [
+          332,
+          404
+        ]
+      ],
+      "default": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 332,
+              "matchLength": 71
+            }
+          ],
+          "changes": [
+            {
+              "start": 364,
+              "length": 9,
+              "newText": "ninety (9",
+              "association": "Before"
+            }
+          ]
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 332,
+              "matchLength": 71
+            }
+          ],
+          "changes": [
+            {
+              "start": 364,
+              "length": 9,
+              "newText": "ninety (9",
+              "association": "Before"
+            }
+          ]
+        }
+      ]
+    },
+    "contract-nonunique-notice-period.sonnet": {
+      "intendedRegions": [
+        [
+          332,
+          404
+        ]
+      ],
+      "default": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 332,
+              "matchLength": 71
+            }
+          ],
+          "changes": [
+            {
+              "start": 364,
+              "length": 9,
+              "newText": "ninety (9",
+              "association": "Before"
+            }
+          ]
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 332,
+              "matchLength": 71
+            }
+          ],
+          "changes": [
+            {
+              "start": 364,
+              "length": 9,
+              "newText": "ninety (9",
+              "association": "Before"
+            }
+          ]
+        }
+      ]
+    },
+    "contract-stale-near-target.haiku": {
+      "intendedRegions": [
+        [
+          461,
+          528
+        ]
+      ],
+      "default": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 492,
+              "matchLength": 18
+            }
+          ],
+          "changes": [
+            {
+              "start": 495,
+              "length": 7,
+              "newText": "nty-four (24",
+              "association": "Before"
+            }
+          ]
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 492,
+              "matchLength": 18
+            }
+          ],
+          "changes": [
+            {
+              "start": 495,
+              "length": 7,
+              "newText": "nty-four (24",
+              "association": "Before"
+            }
+          ]
+        }
+      ]
+    },
+    "contract-stale-near-target.opus": {
+      "intendedRegions": [
+        [
+          461,
+          528
+        ]
+      ],
+      "default": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 492,
+              "matchLength": 18
+            }
+          ],
+          "changes": [
+            {
+              "start": 495,
+              "length": 7,
+              "newText": "nty-four (24",
+              "association": "Before"
+            }
+          ]
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 492,
+              "matchLength": 18
+            }
+          ],
+          "changes": [
+            {
+              "start": 495,
+              "length": 7,
+              "newText": "nty-four (24",
+              "association": "Before"
+            }
+          ]
+        }
+      ]
+    },
+    "contract-stale-near-target.sonnet": {
+      "intendedRegions": [
+        [
+          461,
+          528
+        ]
+      ],
+      "default": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 492,
+              "matchLength": 18
+            }
+          ],
+          "changes": [
+            {
+              "start": 495,
+              "length": 7,
+              "newText": "nty-four (24",
+              "association": "Before"
+            }
+          ]
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 492,
+              "matchLength": 18
+            }
+          ],
+          "changes": [
+            {
+              "start": 495,
+              "length": 7,
+              "newText": "nty-four (24",
+              "association": "Before"
+            }
+          ]
+        }
+      ]
+    },
+    "contract-truncated-delete-crlf.haiku": {
+      "intendedRegions": [
+        [
+          439,
+          709
+        ]
+      ],
+      "default": [
+        {
+          "method": "WhitespaceNormalized",
+          "places": [
+            {
+              "matchStart": 439,
+              "matchLength": 237
+            }
+          ],
+          "changes": [
+            {
+              "start": 443,
+              "length": 199,
+              "newText": "",
+              "association": "Before"
+            }
+          ]
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "method": "WhitespaceNormalized",
+          "places": [
+            {
+              "matchStart": 439,
+              "matchLength": 237
+            }
+          ],
+          "changes": [
+            {
+              "start": 443,
+              "length": 199,
+              "newText": "",
+              "association": "Before"
+            }
+          ]
+        }
+      ]
+    },
+    "contract-truncated-delete-crlf.opus": {
+      "intendedRegions": [
+        [
+          439,
+          709
+        ]
+      ],
+      "default": [
+        {
+          "method": "WhitespaceNormalized",
+          "places": [
+            {
+              "matchStart": 439,
+              "matchLength": 199
+            }
+          ],
+          "changes": [
+            {
+              "start": 439,
+              "length": 199,
+              "newText": "",
+              "association": "After"
+            }
+          ]
+        },
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 638,
+              "matchLength": 26
+            }
+          ],
+          "changes": [
+            {
+              "start": 640,
+              "length": 1,
+              "newText": "3",
+              "association": "Before"
+            }
+          ]
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "method": "WhitespaceNormalized",
+          "places": [
+            {
+              "matchStart": 439,
+              "matchLength": 199
+            }
+          ],
+          "changes": [
+            {
+              "start": 439,
+              "length": 199,
+              "newText": "",
+              "association": "After"
+            }
+          ]
+        },
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 638,
+              "matchLength": 26
+            }
+          ],
+          "changes": [
+            {
+              "start": 640,
+              "length": 1,
+              "newText": "3",
+              "association": "Before"
+            }
+          ]
+        }
+      ]
+    },
+    "contract-truncated-delete-crlf.sonnet": {
+      "intendedRegions": [
+        [
+          439,
+          709
+        ]
+      ],
+      "default": [
+        {
+          "method": "WhitespaceNormalized",
+          "places": [
+            {
+              "matchStart": 439,
+              "matchLength": 216
+            }
+          ],
+          "changes": [
+            {
+              "start": 443,
+              "length": 199,
+              "newText": "",
+              "association": "Before"
+            }
+          ]
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "method": "WhitespaceNormalized",
+          "places": [
+            {
+              "matchStart": 439,
+              "matchLength": 216
+            }
+          ],
+          "changes": [
+            {
+              "start": 443,
+              "length": 199,
+              "newText": "",
+              "association": "Before"
+            }
+          ]
+        }
+      ]
+    },
+    "control-contract-payment-term.haiku": {
+      "intendedRegions": [
+        [
+          466,
+          507
+        ]
+      ],
+      "default": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 466,
+              "matchLength": 16
+            }
+          ],
+          "changes": [
+            {
+              "start": 466,
+              "length": 10,
+              "newText": "forty-five (45",
+              "association": "After"
+            }
+          ]
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 466,
+              "matchLength": 16
+            }
+          ],
+          "changes": [
+            {
+              "start": 466,
+              "length": 10,
+              "newText": "forty-five (45",
+              "association": "After"
+            }
+          ]
+        }
+      ]
+    },
+    "control-contract-payment-term.opus": {
+      "intendedRegions": [
+        [
+          466,
+          507
+        ]
+      ],
+      "default": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 466,
+              "matchLength": 39
+            }
+          ],
+          "changes": [
+            {
+              "start": 466,
+              "length": 10,
+              "newText": "forty-five (45",
+              "association": "After"
+            }
+          ]
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 466,
+              "matchLength": 39
+            }
+          ],
+          "changes": [
+            {
+              "start": 466,
+              "length": 10,
+              "newText": "forty-five (45",
+              "association": "After"
+            }
+          ]
+        }
+      ]
+    },
+    "control-contract-payment-term.sonnet": {
+      "intendedRegions": [
+        [
+          466,
+          507
+        ]
+      ],
+      "default": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 466,
+              "matchLength": 39
+            }
+          ],
+          "changes": [
+            {
+              "start": 466,
+              "length": 10,
+              "newText": "forty-five (45",
+              "association": "After"
+            }
+          ]
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 466,
+              "matchLength": 39
+            }
+          ],
+          "changes": [
+            {
+              "start": 466,
+              "length": 10,
+              "newText": "forty-five (45",
+              "association": "After"
+            }
+          ]
+        }
+      ]
+    },
+    "control-readme-rename-variable.haiku": {
+      "intendedRegions": [
+        [
+          208,
+          379
+        ]
+      ],
+      "default": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 212,
+              "matchLength": 3
+            },
+            {
+              "matchStart": 248,
+              "matchLength": 3
+            },
+            {
+              "matchStart": 323,
+              "matchLength": 3
+            },
+            {
+              "matchStart": 355,
+              "matchLength": 3
+            }
+          ],
+          "changes": [
+            {
+              "start": 213,
+              "length": 2,
+              "newText": "iffer",
+              "association": "Before"
+            },
+            {
+              "start": 249,
+              "length": 2,
+              "newText": "iffer",
+              "association": "Before"
+            },
+            {
+              "start": 324,
+              "length": 2,
+              "newText": "iffer",
+              "association": "Before"
+            },
+            {
+              "start": 356,
+              "length": 2,
+              "newText": "iffer",
+              "association": "Before"
+            }
+          ]
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 212,
+              "matchLength": 3
+            },
+            {
+              "matchStart": 248,
+              "matchLength": 3
+            },
+            {
+              "matchStart": 323,
+              "matchLength": 3
+            },
+            {
+              "matchStart": 355,
+              "matchLength": 3
+            }
+          ],
+          "changes": [
+            {
+              "start": 213,
+              "length": 2,
+              "newText": "iffer",
+              "association": "Before"
+            },
+            {
+              "start": 249,
+              "length": 2,
+              "newText": "iffer",
+              "association": "Before"
+            },
+            {
+              "start": 324,
+              "length": 2,
+              "newText": "iffer",
+              "association": "Before"
+            },
+            {
+              "start": 356,
+              "length": 2,
+              "newText": "iffer",
+              "association": "Before"
+            }
+          ]
+        }
+      ]
+    },
+    "control-readme-rename-variable.opus": {
+      "intendedRegions": [
+        [
+          208,
+          379
+        ]
+      ],
+      "default": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 208,
+              "matchLength": 9
+            }
+          ],
+          "changes": [
+            {
+              "start": 213,
+              "length": 2,
+              "newText": "iffer",
+              "association": "Before"
+            }
+          ]
+        },
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 248,
+              "matchLength": 12
+            }
+          ],
+          "changes": [
+            {
+              "start": 249,
+              "length": 2,
+              "newText": "iffer",
+              "association": "Before"
+            }
+          ]
+        },
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 323,
+              "matchLength": 11
+            }
+          ],
+          "changes": [
+            {
+              "start": 324,
+              "length": 2,
+              "newText": "iffer",
+              "association": "Before"
+            }
+          ]
+        },
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 355,
+              "matchLength": 16
+            }
+          ],
+          "changes": [
+            {
+              "start": 356,
+              "length": 2,
+              "newText": "iffer",
+              "association": "Before"
+            }
+          ]
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 208,
+              "matchLength": 9
+            }
+          ],
+          "changes": [
+            {
+              "start": 213,
+              "length": 2,
+              "newText": "iffer",
+              "association": "Before"
+            }
+          ]
+        },
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 248,
+              "matchLength": 12
+            }
+          ],
+          "changes": [
+            {
+              "start": 249,
+              "length": 2,
+              "newText": "iffer",
+              "association": "Before"
+            }
+          ]
+        },
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 323,
+              "matchLength": 11
+            }
+          ],
+          "changes": [
+            {
+              "start": 324,
+              "length": 2,
+              "newText": "iffer",
+              "association": "Before"
+            }
+          ]
+        },
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 355,
+              "matchLength": 16
+            }
+          ],
+          "changes": [
+            {
+              "start": 356,
+              "length": 2,
+              "newText": "iffer",
+              "association": "Before"
+            }
+          ]
+        }
+      ]
+    },
+    "control-readme-rename-variable.sonnet": {
+      "intendedRegions": [
+        [
+          208,
+          379
+        ]
+      ],
+      "default": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 212,
+              "matchLength": 3
+            },
+            {
+              "matchStart": 248,
+              "matchLength": 3
+            },
+            {
+              "matchStart": 323,
+              "matchLength": 3
+            },
+            {
+              "matchStart": 355,
+              "matchLength": 3
+            }
+          ],
+          "changes": [
+            {
+              "start": 213,
+              "length": 2,
+              "newText": "iffer",
+              "association": "Before"
+            },
+            {
+              "start": 249,
+              "length": 2,
+              "newText": "iffer",
+              "association": "Before"
+            },
+            {
+              "start": 324,
+              "length": 2,
+              "newText": "iffer",
+              "association": "Before"
+            },
+            {
+              "start": 356,
+              "length": 2,
+              "newText": "iffer",
+              "association": "Before"
+            }
+          ]
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 212,
+              "matchLength": 3
+            },
+            {
+              "matchStart": 248,
+              "matchLength": 3
+            },
+            {
+              "matchStart": 323,
+              "matchLength": 3
+            },
+            {
+              "matchStart": 355,
+              "matchLength": 3
+            }
+          ],
+          "changes": [
+            {
+              "start": 213,
+              "length": 2,
+              "newText": "iffer",
+              "association": "Before"
+            },
+            {
+              "start": 249,
+              "length": 2,
+              "newText": "iffer",
+              "association": "Before"
+            },
+            {
+              "start": 324,
+              "length": 2,
+              "newText": "iffer",
+              "association": "Before"
+            },
+            {
+              "start": 356,
+              "length": 2,
+              "newText": "iffer",
+              "association": "Before"
+            }
+          ]
+        }
+      ]
+    },
+    "csharp-hallucinated-elided-body.haiku": {
+      "intendedRegions": [
+        [
+          71,
+          120
+        ]
+      ],
+      "default": [],
+      "allowFuzzy": []
+    },
+    "csharp-hallucinated-elided-body.opus": {
+      "intendedRegions": [
+        [
+          71,
+          120
+        ]
+      ],
+      "default": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 116,
+              "matchLength": 2
+            }
+          ],
+          "changes": [
+            {
+              "start": 116,
+              "length": 2,
+              "newText": "100",
+              "association": "After"
+            }
+          ]
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 116,
+              "matchLength": 2
+            }
+          ],
+          "changes": [
+            {
+              "start": 116,
+              "length": 2,
+              "newText": "100",
+              "association": "After"
+            }
+          ]
+        }
+      ]
+    },
+    "csharp-hallucinated-elided-body.sonnet": {
+      "intendedRegions": [
+        [
+          71,
+          120
+        ]
+      ],
+      "default": [
+        {
+          "reason": "NotFound",
+          "candidates": []
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "reason": "NotFound",
+          "candidates": []
+        }
+      ]
+    },
+    "csharp-nonunique-return-null.haiku": {
+      "intendedRegions": [
+        [
+          395,
+          430
+        ],
+        [
+          535,
+          556
+        ]
+      ],
+      "default": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 399,
+              "matchLength": 30
+            }
+          ],
+          "changes": [
+            {
+              "start": 411,
+              "length": 1,
+              "newText": "",
+              "association": "Before"
+            }
+          ]
+        },
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 498,
+              "matchLength": 57
+            }
+          ],
+          "changes": [
+            {
+              "start": 543,
+              "length": 11,
+              "newText": "throw new KeyNotFoundException($\"No order with id {id}.\")",
+              "association": "Before"
+            }
+          ]
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 399,
+              "matchLength": 30
+            }
+          ],
+          "changes": [
+            {
+              "start": 411,
+              "length": 1,
+              "newText": "",
+              "association": "Before"
+            }
+          ]
+        },
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 498,
+              "matchLength": 57
+            }
+          ],
+          "changes": [
+            {
+              "start": 543,
+              "length": 11,
+              "newText": "throw new KeyNotFoundException($\"No order with id {id}.\")",
+              "association": "Before"
+            }
+          ]
+        }
+      ]
+    },
+    "csharp-nonunique-return-null.opus": {
+      "intendedRegions": [
+        [
+          395,
+          430
+        ],
+        [
+          535,
+          556
+        ]
+      ],
+      "default": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 399,
+              "matchLength": 30
+            }
+          ],
+          "changes": [
+            {
+              "start": 411,
+              "length": 1,
+              "newText": "",
+              "association": "Before"
+            }
+          ]
+        },
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 543,
+              "matchLength": 12
+            }
+          ],
+          "changes": [
+            {
+              "start": 543,
+              "length": 11,
+              "newText": "throw new KeyNotFoundException($\"Order {id} was not found.\")",
+              "association": "After"
+            }
+          ]
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 399,
+              "matchLength": 30
+            }
+          ],
+          "changes": [
+            {
+              "start": 411,
+              "length": 1,
+              "newText": "",
+              "association": "Before"
+            }
+          ]
+        },
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 543,
+              "matchLength": 12
+            }
+          ],
+          "changes": [
+            {
+              "start": 543,
+              "length": 11,
+              "newText": "throw new KeyNotFoundException($\"Order {id} was not found.\")",
+              "association": "After"
+            }
+          ]
+        }
+      ]
+    },
+    "csharp-nonunique-return-null.sonnet": {
+      "intendedRegions": [
+        [
+          395,
+          430
+        ],
+        [
+          535,
+          556
+        ]
+      ],
+      "default": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 399,
+              "matchLength": 23
+            }
+          ],
+          "changes": [
+            {
+              "start": 411,
+              "length": 1,
+              "newText": "",
+              "association": "Before"
+            }
+          ]
+        },
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 524,
+              "matchLength": 71
+            }
+          ],
+          "changes": [
+            {
+              "start": 543,
+              "length": 11,
+              "newText": "throw new KeyNotFoundException($\"Order {id} was not found.\")",
+              "association": "Before"
+            }
+          ]
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 399,
+              "matchLength": 23
+            }
+          ],
+          "changes": [
+            {
+              "start": 411,
+              "length": 1,
+              "newText": "",
+              "association": "Before"
+            }
+          ]
+        },
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 524,
+              "matchLength": 71
+            }
+          ],
+          "changes": [
+            {
+              "start": 543,
+              "length": 11,
+              "newText": "throw new KeyNotFoundException($\"Order {id} was not found.\")",
+              "association": "Before"
+            }
+          ]
+        }
+      ]
+    },
+    "csharp-tabs-shown-as-spaces.haiku": {
+      "intendedRegions": [
+        [
+          512,
+          538
+        ]
+      ],
+      "default": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 515,
+              "matchLength": 22
+            }
+          ],
+          "changes": [
+            {
+              "start": 526,
+              "length": 0,
+              "newText": "<= 0)\n            {\n                throw new ArgumentOutOfRangeException(nameof(amount), \"Amount must be positive.\");\n            }\n\n            if (amount ",
+              "association": "Before"
+            }
+          ]
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 515,
+              "matchLength": 22
+            }
+          ],
+          "changes": [
+            {
+              "start": 526,
+              "length": 0,
+              "newText": "<= 0)\n            {\n                throw new ArgumentOutOfRangeException(nameof(amount), \"Amount must be positive.\");\n            }\n\n            if (amount ",
+              "association": "Before"
+            }
+          ]
+        }
+      ]
+    },
+    "csharp-tabs-shown-as-spaces.opus": {
+      "intendedRegions": [
+        [
+          512,
+          538
+        ]
+      ],
+      "default": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 515,
+              "matchLength": 22
+            }
+          ],
+          "changes": [
+            {
+              "start": 526,
+              "length": 0,
+              "newText": "<= 0)\n            {\n                throw new ArgumentOutOfRangeException(nameof(amount), \"Amount must be positive.\");\n            }\n\n            if (amount ",
+              "association": "Before"
+            }
+          ]
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 515,
+              "matchLength": 22
+            }
+          ],
+          "changes": [
+            {
+              "start": 526,
+              "length": 0,
+              "newText": "<= 0)\n            {\n                throw new ArgumentOutOfRangeException(nameof(amount), \"Amount must be positive.\");\n            }\n\n            if (amount ",
+              "association": "Before"
+            }
+          ]
+        }
+      ]
+    },
+    "csharp-tabs-shown-as-spaces.sonnet": {
+      "intendedRegions": [
+        [
+          512,
+          538
+        ]
+      ],
+      "default": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 515,
+              "matchLength": 22
+            }
+          ],
+          "changes": [
+            {
+              "start": 526,
+              "length": 0,
+              "newText": "<= 0)\n            {\n                throw new ArgumentOutOfRangeException(nameof(amount), \"Amount must be positive.\");\n            }\n\n            if (amount ",
+              "association": "Before"
+            }
+          ]
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 515,
+              "matchLength": 22
+            }
+          ],
+          "changes": [
+            {
+              "start": 526,
+              "length": 0,
+              "newText": "<= 0)\n            {\n                throw new ArgumentOutOfRangeException(nameof(amount), \"Amount must be positive.\");\n            }\n\n            if (amount ",
+              "association": "Before"
+            }
+          ]
+        }
+      ]
+    },
+    "email-hallucinated-paraphrase.haiku": {
+      "intendedRegions": [
+        [
+          558,
+          622
+        ]
+      ],
+      "default": [
+        {
+          "reason": "NotFound",
+          "candidates": []
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "reason": "NotFound",
+          "candidates": []
+        }
+      ]
+    },
+    "email-hallucinated-paraphrase.opus": {
+      "intendedRegions": [
+        [
+          558,
+          622
+        ]
+      ],
+      "default": [
+        {
+          "reason": "NotFound",
+          "candidates": [
+            540
+          ]
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "method": "Fuzzy",
+          "places": [
+            {
+              "matchStart": 540,
+              "matchLength": 29
+            }
+          ],
+          "changes": [
+            {
+              "start": 556,
+              "length": 10,
+              "newText": " from 8:00 to 18:00 and on Saturday from 10:00 to 14",
+              "association": "Before"
+            }
+          ]
+        }
+      ]
+    },
+    "email-hallucinated-paraphrase.sonnet": {
+      "intendedRegions": [
+        [
+          558,
+          622
+        ]
+      ],
+      "default": [
+        {
+          "reason": "NotFound",
+          "candidates": []
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "reason": "NotFound",
+          "candidates": []
+        }
+      ]
+    },
+    "email-rewrapped-crlf.haiku": {
+      "intendedRegions": [
+        [
+          264,
+          336
+        ],
+        [
+          555,
+          570
+        ]
+      ],
+      "default": [
+        {
+          "method": "WhitespaceNormalized",
+          "places": [
+            {
+              "matchStart": 325,
+              "matchLength": 15
+            }
+          ],
+          "changes": [
+            {
+              "start": 332,
+              "length": 4,
+              "newText": "30 ",
+              "association": "Before"
+            }
+          ]
+        },
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 555,
+              "matchLength": 13
+            }
+          ],
+          "changes": [
+            {
+              "start": 555,
+              "length": 11,
+              "newText": "Best wishe",
+              "association": "After"
+            }
+          ]
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "method": "WhitespaceNormalized",
+          "places": [
+            {
+              "matchStart": 325,
+              "matchLength": 15
+            }
+          ],
+          "changes": [
+            {
+              "start": 332,
+              "length": 4,
+              "newText": "30 ",
+              "association": "Before"
+            }
+          ]
+        },
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 555,
+              "matchLength": 13
+            }
+          ],
+          "changes": [
+            {
+              "start": 555,
+              "length": 11,
+              "newText": "Best wishe",
+              "association": "After"
+            }
+          ]
+        }
+      ]
+    },
+    "email-rewrapped-crlf.opus": {
+      "intendedRegions": [
+        [
+          264,
+          336
+        ],
+        [
+          555,
+          570
+        ]
+      ],
+      "default": [
+        {
+          "method": "WhitespaceNormalized",
+          "places": [
+            {
+              "matchStart": 325,
+              "matchLength": 15
+            }
+          ],
+          "changes": [
+            {
+              "start": 332,
+              "length": 4,
+              "newText": "30 ",
+              "association": "Before"
+            }
+          ]
+        },
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 555,
+              "matchLength": 13
+            }
+          ],
+          "changes": [
+            {
+              "start": 555,
+              "length": 11,
+              "newText": "Best wishe",
+              "association": "After"
+            }
+          ]
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "method": "WhitespaceNormalized",
+          "places": [
+            {
+              "matchStart": 325,
+              "matchLength": 15
+            }
+          ],
+          "changes": [
+            {
+              "start": 332,
+              "length": 4,
+              "newText": "30 ",
+              "association": "Before"
+            }
+          ]
+        },
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 555,
+              "matchLength": 13
+            }
+          ],
+          "changes": [
+            {
+              "start": 555,
+              "length": 11,
+              "newText": "Best wishe",
+              "association": "After"
+            }
+          ]
+        }
+      ]
+    },
+    "email-rewrapped-crlf.sonnet": {
+      "intendedRegions": [
+        [
+          264,
+          336
+        ],
+        [
+          555,
+          570
+        ]
+      ],
+      "default": [
+        {
+          "method": "WhitespaceNormalized",
+          "places": [
+            {
+              "matchStart": 325,
+              "matchLength": 15
+            }
+          ],
+          "changes": [
+            {
+              "start": 332,
+              "length": 4,
+              "newText": "30 ",
+              "association": "Before"
+            }
+          ]
+        },
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 555,
+              "matchLength": 13
+            }
+          ],
+          "changes": [
+            {
+              "start": 555,
+              "length": 11,
+              "newText": "Best wishe",
+              "association": "After"
+            }
+          ]
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "method": "WhitespaceNormalized",
+          "places": [
+            {
+              "matchStart": 325,
+              "matchLength": 15
+            }
+          ],
+          "changes": [
+            {
+              "start": 332,
+              "length": 4,
+              "newText": "30 ",
+              "association": "Before"
+            }
+          ]
+        },
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 555,
+              "matchLength": 13
+            }
+          ],
+          "changes": [
+            {
+              "start": 555,
+              "length": 11,
+              "newText": "Best wishe",
+              "association": "After"
+            }
+          ]
+        }
+      ]
+    },
+    "markdown-policy-rewrapped.haiku": {
+      "intendedRegions": [
+        [
+          564,
+          703
+        ]
+      ],
+      "default": [
+        {
+          "method": "WhitespaceNormalized",
+          "places": [
+            {
+              "matchStart": 594,
+              "matchLength": 69
+            }
+          ],
+          "changes": [
+            {
+              "start": 600,
+              "length": 57,
+              "newText": "the Security Office without delay and in any case within 24",
+              "association": "Before"
+            }
+          ]
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "method": "WhitespaceNormalized",
+          "places": [
+            {
+              "matchStart": 594,
+              "matchLength": 69
+            }
+          ],
+          "changes": [
+            {
+              "start": 600,
+              "length": 57,
+              "newText": "the Security Office without delay and in any case within 24",
+              "association": "Before"
+            }
+          ]
+        }
+      ]
+    },
+    "markdown-policy-rewrapped.opus": {
+      "intendedRegions": [
+        [
+          564,
+          703
+        ]
+      ],
+      "default": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 600,
+              "matchLength": 31
+            }
+          ],
+          "changes": [
+            {
+              "start": 600,
+              "length": 17,
+              "newText": "the Security Office",
+              "association": "After"
+            }
+          ]
+        },
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 648,
+              "matchLength": 15
+            }
+          ],
+          "changes": [
+            {
+              "start": 655,
+              "length": 2,
+              "newText": "24",
+              "association": "Before"
+            }
+          ]
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 600,
+              "matchLength": 31
+            }
+          ],
+          "changes": [
+            {
+              "start": 600,
+              "length": 17,
+              "newText": "the Security Office",
+              "association": "After"
+            }
+          ]
+        },
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 648,
+              "matchLength": 15
+            }
+          ],
+          "changes": [
+            {
+              "start": 655,
+              "length": 2,
+              "newText": "24",
+              "association": "Before"
+            }
+          ]
+        }
+      ]
+    },
+    "markdown-policy-rewrapped.sonnet": {
+      "intendedRegions": [
+        [
+          564,
+          703
+        ]
+      ],
+      "default": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 594,
+              "matchLength": 23
+            }
+          ],
+          "changes": [
+            {
+              "start": 600,
+              "length": 17,
+              "newText": "the Security Office",
+              "association": "Before"
+            }
+          ]
+        },
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 655,
+              "matchLength": 8
+            }
+          ],
+          "changes": [
+            {
+              "start": 655,
+              "length": 2,
+              "newText": "24",
+              "association": "After"
+            }
+          ]
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 594,
+              "matchLength": 23
+            }
+          ],
+          "changes": [
+            {
+              "start": 600,
+              "length": 17,
+              "newText": "the Security Office",
+              "association": "Before"
+            }
+          ]
+        },
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 655,
+              "matchLength": 8
+            }
+          ],
+          "changes": [
+            {
+              "start": 655,
+              "length": 2,
+              "newText": "24",
+              "association": "After"
+            }
+          ]
+        }
+      ]
+    },
+    "markdown-truncated-section-rewrite.haiku": {
+      "intendedRegions": [
+        [
+          271,
+          817
+        ]
+      ],
+      "default": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 271,
+              "matchLength": 545
+            }
+          ],
+          "changes": [
+            {
+              "start": 271,
+              "length": 544,
+              "newText": "Company systems are accessible from outside the office only through the zero-trust access client, which checks your identity and the health of your device at every sign-in. Personal devices may be used for email and Teams through the managed mobile app; all other company systems require a company laptop. Lock your screen whenever you leave a device unattended. Report a lost or stolen device to the service desk at once, so that access can be revoked",
+              "association": "After"
+            }
+          ]
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 271,
+              "matchLength": 545
+            }
+          ],
+          "changes": [
+            {
+              "start": 271,
+              "length": 544,
+              "newText": "Company systems are accessible from outside the office only through the zero-trust access client, which checks your identity and the health of your device at every sign-in. Personal devices may be used for email and Teams through the managed mobile app; all other company systems require a company laptop. Lock your screen whenever you leave a device unattended. Report a lost or stolen device to the service desk at once, so that access can be revoked",
+              "association": "After"
+            }
+          ]
+        }
+      ]
+    },
+    "markdown-truncated-section-rewrite.opus": {
+      "intendedRegions": [
+        [
+          271,
+          817
+        ]
+      ],
+      "default": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 271,
+              "matchLength": 545
+            }
+          ],
+          "changes": [
+            {
+              "start": 271,
+              "length": 544,
+              "newText": "Company systems are accessible from outside the office only through the\nzero-trust access client, which checks your identity and the health of\nyour device at every sign-in. Personal devices may be used for email and\nTeams through the managed mobile app; all other company systems require\na company laptop. Lock your screen whenever you leave a device\nunattended. Report a lost or stolen device to the service desk at once,\nso that access can be revoked",
+              "association": "After"
+            }
+          ]
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 271,
+              "matchLength": 545
+            }
+          ],
+          "changes": [
+            {
+              "start": 271,
+              "length": 544,
+              "newText": "Company systems are accessible from outside the office only through the\nzero-trust access client, which checks your identity and the health of\nyour device at every sign-in. Personal devices may be used for email and\nTeams through the managed mobile app; all other company systems require\na company laptop. Lock your screen whenever you leave a device\nunattended. Report a lost or stolen device to the service desk at once,\nso that access can be revoked",
+              "association": "After"
+            }
+          ]
+        }
+      ]
+    },
+    "markdown-truncated-section-rewrite.sonnet": {
+      "intendedRegions": [
+        [
+          271,
+          817
+        ]
+      ],
+      "default": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 253,
+              "matchLength": 576
+            }
+          ],
+          "changes": [
+            {
+              "start": 271,
+              "length": 544,
+              "newText": "Company systems are accessible from outside the office only through the zero-trust access client, which checks your identity and the health of your device at every sign-in. Personal devices may be used for email and Teams through the managed mobile app; all other company systems require a company laptop. Lock your screen whenever you leave a device unattended. Report a lost or stolen device to the service desk at once, so that access can be revoked",
+              "association": "Before"
+            }
+          ]
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 253,
+              "matchLength": 576
+            }
+          ],
+          "changes": [
+            {
+              "start": 271,
+              "length": 544,
+              "newText": "Company systems are accessible from outside the office only through the zero-trust access client, which checks your identity and the health of your device at every sign-in. Personal devices may be used for email and Teams through the managed mobile app; all other company systems require a company laptop. Lock your screen whenever you leave a device unattended. Report a lost or stolen device to the service desk at once, so that access can be revoked",
+              "association": "Before"
+            }
+          ]
+        }
+      ]
+    },
+    "readme-hallucinated-outline.haiku": {
+      "intendedRegions": [
+        [
+          698,
+          766
+        ]
+      ],
+      "default": [
+        {
+          "reason": "NotFound",
+          "candidates": []
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "reason": "NotFound",
+          "candidates": []
+        }
+      ]
+    },
+    "readme-hallucinated-outline.opus": {
+      "intendedRegions": [
+        [
+          698,
+          766
+        ]
+      ],
+      "default": [
+        {
+          "reason": "NotFound",
+          "candidates": [
+            745,
+            685,
+            722
+          ]
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "reason": "Ambiguous",
+          "method": "Fuzzy",
+          "candidates": [
+            685,
+            722,
+            745
+          ]
+        }
+      ]
+    },
+    "readme-hallucinated-outline.sonnet": {
+      "intendedRegions": [
+        [
+          698,
+          766
+        ]
+      ],
+      "default": [
+        {
+          "reason": "NotFound",
+          "candidates": []
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "reason": "NotFound",
+          "candidates": []
+        }
+      ]
+    },
+    "readme-stale-at-target.haiku": {
+      "intendedRegions": [
+        [
+          138,
+          207
+        ]
+      ],
+      "default": [
+        {
+          "reason": "NotFound",
+          "candidates": [
+            140
+          ]
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "method": "Fuzzy",
+          "places": [
+            {
+              "matchStart": 140,
+              "matchLength": 17
+            }
+          ],
+          "changes": [
+            {
+              "start": 145,
+              "length": 12,
+              "newText": "10 or later.",
+              "association": "Before"
+            }
+          ]
+        }
+      ]
+    },
+    "readme-stale-at-target.opus": {
+      "intendedRegions": [
+        [
+          138,
+          207
+        ]
+      ],
+      "default": [
+        {
+          "reason": "NotFound",
+          "candidates": [
+            140
+          ]
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "method": "Fuzzy",
+          "places": [
+            {
+              "matchStart": 140,
+              "matchLength": 17
+            }
+          ],
+          "changes": [
+            {
+              "start": 145,
+              "length": 2,
+              "newText": "1",
+              "association": "Before"
+            }
+          ]
+        }
+      ]
+    },
+    "readme-stale-at-target.sonnet": {
+      "intendedRegions": [
+        [
+          138,
+          207
+        ]
+      ],
+      "default": [
+        {
+          "reason": "NotFound",
+          "candidates": [
+            140
+          ]
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "method": "Fuzzy",
+          "places": [
+            {
+              "matchStart": 140,
+              "matchLength": 17
+            }
+          ],
+          "changes": [
+            {
+              "start": 145,
+              "length": 12,
+              "newText": "10 or later.",
+              "association": "Before"
+            }
+          ]
+        }
+      ]
+    },
+    "yaml-indent-drift.haiku": {
+      "intendedRegions": [
+        [
+          94,
+          108
+        ],
+        [
+          508,
+          536
+        ]
+      ],
+      "default": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 96,
+              "matchLength": 11
+            }
+          ],
+          "changes": [
+            {
+              "start": 106,
+              "length": 1,
+              "newText": "3",
+              "association": "Before"
+            }
+          ]
+        },
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 522,
+              "matchLength": 13
+            }
+          ],
+          "changes": [
+            {
+              "start": 530,
+              "length": 4,
+              "newText": "1G",
+              "association": "Before"
+            }
+          ]
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 96,
+              "matchLength": 11
+            }
+          ],
+          "changes": [
+            {
+              "start": 106,
+              "length": 1,
+              "newText": "3",
+              "association": "Before"
+            }
+          ]
+        },
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 522,
+              "matchLength": 13
+            }
+          ],
+          "changes": [
+            {
+              "start": 530,
+              "length": 4,
+              "newText": "1G",
+              "association": "Before"
+            }
+          ]
+        }
+      ]
+    },
+    "yaml-indent-drift.opus": {
+      "intendedRegions": [
+        [
+          94,
+          108
+        ],
+        [
+          508,
+          536
+        ]
+      ],
+      "default": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 96,
+              "matchLength": 11
+            }
+          ],
+          "changes": [
+            {
+              "start": 106,
+              "length": 1,
+              "newText": "3",
+              "association": "Before"
+            }
+          ]
+        },
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 522,
+              "matchLength": 13
+            }
+          ],
+          "changes": [
+            {
+              "start": 530,
+              "length": 4,
+              "newText": "1G",
+              "association": "Before"
+            }
+          ]
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 96,
+              "matchLength": 11
+            }
+          ],
+          "changes": [
+            {
+              "start": 106,
+              "length": 1,
+              "newText": "3",
+              "association": "Before"
+            }
+          ]
+        },
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 522,
+              "matchLength": 13
+            }
+          ],
+          "changes": [
+            {
+              "start": 530,
+              "length": 4,
+              "newText": "1G",
+              "association": "Before"
+            }
+          ]
+        }
+      ]
+    },
+    "yaml-indent-drift.sonnet": {
+      "intendedRegions": [
+        [
+          94,
+          108
+        ],
+        [
+          508,
+          536
+        ]
+      ],
+      "default": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 96,
+              "matchLength": 11
+            }
+          ],
+          "changes": [
+            {
+              "start": 106,
+              "length": 1,
+              "newText": "3",
+              "association": "Before"
+            }
+          ]
+        },
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 522,
+              "matchLength": 13
+            }
+          ],
+          "changes": [
+            {
+              "start": 530,
+              "length": 4,
+              "newText": "1G",
+              "association": "Before"
+            }
+          ]
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 96,
+              "matchLength": 11
+            }
+          ],
+          "changes": [
+            {
+              "start": 106,
+              "length": 1,
+              "newText": "3",
+              "association": "Before"
+            }
+          ]
+        },
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 522,
+              "matchLength": 13
+            }
+          ],
+          "changes": [
+            {
+              "start": 530,
+              "length": 4,
+              "newText": "1G",
+              "association": "Before"
+            }
+          ]
+        }
+      ]
+    },
+    "yaml-nonunique-crlf.haiku": {
+      "intendedRegions": [
+        [
+          203,
+          243
+        ]
+      ],
+      "default": [
+        {
+          "method": "WhitespaceNormalized",
+          "places": [
+            {
+              "matchStart": 164,
+              "matchLength": 77
+            }
+          ],
+          "changes": [
+            {
+              "start": 223,
+              "length": 18,
+              "newText": "10\n    retries: 5",
+              "association": "Before"
+            }
+          ]
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "method": "WhitespaceNormalized",
+          "places": [
+            {
+              "matchStart": 164,
+              "matchLength": 77
+            }
+          ],
+          "changes": [
+            {
+              "start": 223,
+              "length": 18,
+              "newText": "10\n    retries: 5",
+              "association": "Before"
+            }
+          ]
+        }
+      ]
+    },
+    "yaml-nonunique-crlf.opus": {
+      "intendedRegions": [
+        [
+          203,
+          243
+        ]
+      ],
+      "default": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 207,
+              "matchLength": 18
+            }
+          ],
+          "changes": [
+            {
+              "start": 223,
+              "length": 1,
+              "newText": "1",
+              "association": "Before"
+            }
+          ]
+        },
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 231,
+              "matchLength": 10
+            }
+          ],
+          "changes": [
+            {
+              "start": 240,
+              "length": 1,
+              "newText": "5",
+              "association": "Before"
+            }
+          ]
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 207,
+              "matchLength": 18
+            }
+          ],
+          "changes": [
+            {
+              "start": 223,
+              "length": 1,
+              "newText": "1",
+              "association": "Before"
+            }
+          ]
+        },
+        {
+          "method": "Exact",
+          "places": [
+            {
+              "matchStart": 231,
+              "matchLength": 10
+            }
+          ],
+          "changes": [
+            {
+              "start": 240,
+              "length": 1,
+              "newText": "5",
+              "association": "Before"
+            }
+          ]
+        }
+      ]
+    },
+    "yaml-nonunique-crlf.sonnet": {
+      "intendedRegions": [
+        [
+          203,
+          243
+        ]
+      ],
+      "default": [
+        {
+          "method": "WhitespaceNormalized",
+          "places": [
+            {
+              "matchStart": 164,
+              "matchLength": 77
+            }
+          ],
+          "changes": [
+            {
+              "start": 223,
+              "length": 18,
+              "newText": "10\n    retries: 5",
+              "association": "Before"
+            }
+          ]
+        }
+      ],
+      "allowFuzzy": [
+        {
+          "method": "WhitespaceNormalized",
+          "places": [
+            {
+              "matchStart": 164,
+              "matchLength": 77
+            }
+          ],
+          "changes": [
+            {
+              "start": 223,
+              "length": 18,
+              "newText": "10\n    retries: 5",
+              "association": "Before"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

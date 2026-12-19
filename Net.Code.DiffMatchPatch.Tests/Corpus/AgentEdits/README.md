@@ -24,3 +24,11 @@ control scenarios where the agent sees the exact base.
 
 The scenario texts were written for this corpus and the answers were generated for it; both are
 distributed under the licence of this repository (Apache-2.0).
+
+## Expected outcomes
+
+`expected.json` holds the expected anchoring outcome of every case, with default options and with
+`AllowFuzzy`, and the intended regions (the base lines that differ between `base` and `intended`). It was
+written before the anchoring was implemented, by `tools/expected_ladder.py`, which applies the ladder of the
+edit-anchoring spec with Python and the original diff-match-patch's `match_bitap`
+(`pip install --target <dir> diff-match-patch`, then `python -I tools/expected_ladder.py <dir> .`).
