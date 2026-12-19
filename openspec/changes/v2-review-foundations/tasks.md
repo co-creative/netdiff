@@ -53,11 +53,11 @@
 
 ## 7. Three-way merge
 
-- [ ] 7.1 Write failing tests `MergeTests` for every three-way-merge scenario: regions cover the base, changes in different places, one side unchanged, both sides equal, same-line conflict, `Resolve`, identical changes (`Both`), adjacent changes with both option values, insertions at the same point (different and identical), deletion against change, word versus line granularity, swapped sides, cancellation
-- [ ] 7.2 Write property tests `MergePropertyTests` over generated texts: regions cover the base; `Merge(b, b, t)` gives `t`; `Merge(b, x, x)` gives `x`; swapping sides swaps regions; with `Resolve(r => r.OursText)`, a merge where theirs equals base gives ours
-- [ ] 7.3 Implement `MergeOptions`, `MergeRegion`, `MergeRegionKind`, `MergeResult` (`Regions`, `HasConflicts`, `Conflicts`, `TryGetText`, `Resolve`); test `MergeResultTests` (`TryGetText` false with conflicts, `Resolve` order, value equality)
-- [ ] 7.4 Implement `Merge.Compute`: untimed diffs (semantic cleanup at character level only), change sets per side, conflicts from `ChangeSet.MapThrough` (design D6, D7), region strings created once, `MergeResult.Ours` and `Theirs`; turns `MergeTests` (7.1) and `MergePropertyTests` (7.2) green
-- [ ] 7.5 Write property test `MergePropertyTests.AgreesWithMapThrough` (spec scenario "Merge and MapThrough agree") and make it pass
+- [x] 7.1 Write failing tests `MergeTests` for every three-way-merge scenario: regions cover the base, changes in different places, one side unchanged, both sides equal, same-line conflict, `Resolve`, identical changes (`Both`), adjacent changes with both option values, insertions at the same point (different and identical), deletion against change, word versus line granularity, swapped sides, cancellation
+- [x] 7.2 Write property tests `MergePropertyTests` over generated texts: regions cover the base; `Merge(b, b, t)` gives `t`; `Merge(b, x, x)` gives `x`; swapping sides swaps regions; with `Resolve(r => r.OursText)`, a merge where theirs equals base gives ours
+- [x] 7.3 Implement `MergeOptions`, `MergeRegion`, `MergeRegionKind`, `MergeResult` (`Regions`, `HasConflicts`, `Conflicts`, `TryGetText`, `Resolve`); test `MergeResultTests` (`TryGetText` false with conflicts, `Resolve` order, value equality)
+- [x] 7.4 Implement `Merge.Compute`: untimed diffs (semantic cleanup at character level only), change sets per side, conflicts from `ChangeSet.MapThrough` (design D6, D7), region strings created once, `MergeResult.Ours` and `Theirs`; turns `MergeTests` (7.1) and `MergePropertyTests` (7.2) green
+- [x] 7.5 Write property test `MergePropertyTests.AgreesWithMapThrough` (spec scenario "Merge and MapThrough agree") and make it pass
 
 ## 8. Diff render model
 

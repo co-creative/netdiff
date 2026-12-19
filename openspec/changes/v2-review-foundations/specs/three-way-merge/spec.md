@@ -90,7 +90,7 @@ Merge SHALL compute its diffs without a time limit, so its result depends only o
 - **THEN** it throws `OperationCanceledException`
 
 ### Requirement: Merge is built on change sets
-`Merge.Compute` SHALL decide conflicts with `ChangeSet.MapThrough` (change-set capability), with `BaseText` set to the base and `AdjacentEditsConflict` from `MergeOptions.AdjacentChangesConflict`, so that merge and the review Proposal's rebase follow one conflict rule. `MergeResult.Ours` and `MergeResult.Theirs` SHALL expose each side's change set over the base.
+`Merge.Compute` SHALL decide conflicts by the conflict rule of `ChangeSet.MapThrough` (change-set capability), with `BaseText` set to the base and `AdjacentEditsConflict` from `MergeOptions.AdjacentChangesConflict`, so that merge and the review Proposal's rebase follow one conflict rule. `MergeResult.Ours` and `MergeResult.Theirs` SHALL expose each side's change set over the base.
 
 #### Scenario: Merge and MapThrough agree
 - **WHEN** `Merge.Compute(b, ours, theirs)` is computed, and `result.Ours.MapThrough(result.Theirs)` is computed with `BaseText` `b` and the same adjacency option
