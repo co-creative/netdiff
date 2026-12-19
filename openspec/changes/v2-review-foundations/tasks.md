@@ -49,7 +49,7 @@
 - [x] 6.3 Write failing tests `ChangeSetMappingTests` for every `MapPosition` and `MapRange` scenario (association before and after, positions inside and at the end of deletions, unchanged, touched, modified and deleted ranges, out-of-range positions throw); then implement both with a binary search over the edits
 - [x] 6.4 Write failing tests `ChangeSetCompositionTests` (edits in different places, an edit inside an earlier insertion, length mismatch, invert) and property tests `ChangeSetPropertyTests` (composition law, `Invert` round trip, mapping a position through `a.Compose(b)` equals mapping it through `a` then `b` for positions that touch no edit of the composition, and lies between the composed `Before` and `After` results otherwise); then implement `Compose` and `Invert`
 - [x] 6.5 Write failing tests `ChangeSetMapThroughTests` for every `MapThrough` scenario (shifted, already applied, conflict, touching with both option values, base length mismatch); then implement `MapThrough` as one sweep
-- [ ] 6.6 Benchmark `MapRange` (many edits), `Compose` and `MapThrough` in `ChangeSetBenchmarks`
+- [x] 6.6 Benchmark `MapRange` (many edits), `Compose` and `MapThrough` in `ChangeSetBenchmarks`
 
 ## 7. Three-way merge
 
@@ -70,10 +70,10 @@
 
 ## 9. Benchmarks
 
-- [ ] 9.1 Benchmark `Diff.Compute` at `Word` and `Line` granularity against `Character` on the speed-test files and on a large prose corpus that exceeds the word-token cap
-- [ ] 9.2 Benchmark `Apply` 2.0 against the 1.0 baseline from 1.1 (exact, fuzzy and failing targets)
-- [ ] 9.3 Benchmark `Merge.Compute` at `Line` and `Word` granularity (few changes, many changes, many conflicts)
-- [ ] 9.4 Benchmark `UnifiedDiff.Create` with and without inline changes, including a fully rewritten file
+- [x] 9.1 Benchmark `Diff.Compute` at `Word` and `Line` granularity against `Character` on the speed-test files and on a large prose corpus that exceeds the word-token cap
+- [x] 9.2 Benchmark `Apply` 2.0 against the 1.0 baseline from 1.1 (exact, fuzzy and failing targets)
+- [x] 9.3 Benchmark `Merge.Compute` at `Line` and `Word` granularity (few changes, many changes, many conflicts)
+- [x] 9.4 Benchmark `UnifiedDiff.Create` with and without inline changes, including a fully rewritten file
 - [ ] 9.5 Publish the results that back any statement in the docs in `docs/PERFORMANCE.md`; make no speed or allocation claim elsewhere without one
 
 ## 10. Docs and release notes
