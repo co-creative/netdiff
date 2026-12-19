@@ -280,9 +280,9 @@ internal sealed class DiffEngine : IDisposable
     private void LineDiff(int s1, int n1, int s2, int n2)
     {
         // Scan the text on a line-by-line basis first.
-        var compressor = new LineToCharCompressor();
-        var chars1 = compressor.Compress(_text1, s1, n1, char.MaxValue * 2 / 3);
-        var chars2 = compressor.Compress(_text2, s2, n2, char.MaxValue);
+        var compressor = new TokenCompressor(DiffGranularity.Line);
+        var chars1 = compressor.Compress(_text1, s1, n1, TokenCompressor.MaxTokens1);
+        var chars2 = compressor.Compress(_text2, s2, n2, TokenCompressor.MaxTokens);
         using var lineEngine = new DiffEngine(chars1, chars2, _deadline, _token);
         lineEngine.Compute(false);
 
@@ -293,7 +293,7 @@ internal sealed class DiffEngine : IDisposable
         {
             var length = 0;
             foreach (var c in lineEngine.Text(d))
-                length += compressor.LineLength(c);
+                length += compressor.TokenLength(c);
             var range = new DiffRange(d.Op, p1, p2, length);
             _diffs.Add(range);
             p1 = range.End1;
