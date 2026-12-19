@@ -295,7 +295,7 @@ public static class DiffList
         var chars2 = 0;
         var lastChars1 = 0;
         var lastChars2 = 0;
-        Diff lastDiff = Diff.Empty;
+        Diff lastDiff = default;
         foreach (var aDiff in diffs)
         {
             if (aDiff.Operation != Insert)

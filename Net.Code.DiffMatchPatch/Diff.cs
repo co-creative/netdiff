@@ -2,9 +2,11 @@ namespace Net.Code.DiffMatchPatch;
 
 public readonly record struct Diff(Operation Operation, string Text)
 {
+    public string Text { get => field ?? string.Empty; init => field = value; } = Text;
+
     public ReadOnlySpan<char> TextSpan => Text.AsSpan();
 
-    public int TextLength => Text?.Length ?? 0;
+    public int TextLength => Text.Length;
 
     internal static Diff Create(Operation operation, string text) => new(operation, text);
 
@@ -15,8 +17,6 @@ public readonly record struct Diff(Operation Operation, string Text)
     public static Diff Equal(ReadOnlySpan<char> text) => Equal(text.ToString());
     public static Diff Insert(ReadOnlySpan<char> text) => Insert(text.ToString());
     public static Diff Delete(ReadOnlySpan<char> text) => Delete(text.ToString());
-
-    public static Diff Empty => Equal(string.Empty);
 
     internal Diff Replace(string text) => this with { Text = text };
 
@@ -55,5 +55,5 @@ public readonly record struct Diff(Operation Operation, string Text)
         return engine.ToDiffResult();
     }
 
-    public bool IsLargeDelete(int size) => Operation == Operation.Delete && TextLength > size;
+    internal bool IsLargeDelete(int size) => Operation == Operation.Delete && TextLength > size;
 }
