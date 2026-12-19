@@ -273,14 +273,6 @@ namespace Net.Code.DiffMatchPatch.Tests
             Assert.Equal(diffs.OptimizeForMachineProcessing(diffEditCost: 6), Diff.Compute(a, b, new DiffOptions { Cleanup = DiffCleanup.Efficiency, EditCost = 6 }));
         }
 
-        [Theory]
-        [InlineData(DiffGranularity.Word)]
-        [InlineData(DiffGranularity.Line)]
-        public void WordAndLineGranularityAreNotSupportedYet(DiffGranularity granularity)
-        {
-            Assert.Throws<NotSupportedException>(() => Diff.Compute("a", "b", new DiffOptions { Granularity = granularity }));
-        }
-
         private static (string, string) LargeUnrelatedTexts()
         {
             var a =

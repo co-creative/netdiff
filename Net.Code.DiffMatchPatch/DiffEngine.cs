@@ -288,17 +288,7 @@ internal sealed class DiffEngine : IDisposable
 
         // Map the line-level diff back onto the original text.
         var start = _diffs.Count;
-        int p1 = s1, p2 = s2;
-        foreach (var d in lineEngine._diffs.AsSpan())
-        {
-            var length = 0;
-            foreach (var c in lineEngine.Text(d))
-                length += compressor.TokenLength(c);
-            var range = new DiffRange(d.Op, p1, p2, length);
-            _diffs.Add(range);
-            p1 = range.End1;
-            p2 = range.End2;
-        }
+        AddDecoded(lineEngine, compressor, s1, s2);
 
         // Eliminate freak matches (e.g. blank lines)
         CleanupSemantic(start);
@@ -332,6 +322,40 @@ internal sealed class DiffEngine : IDisposable
 
             Add(Equal, d.Start1, d.Start2, d.Length);
             deleteLength = insertLength = 0;
+        }
+    }
+
+    /// <summary>
+    /// Find the differences between the two texts token by token (<see cref="DiffGranularity.Line"/> or
+    /// <see cref="DiffGranularity.Word"/>): encode every token as one character, diff the encoded texts
+    /// without the line speed-up, and map the result back onto the texts. Every diff starts and ends on a token boundary.
+    /// </summary>
+    public void ComputeTokens(DiffGranularity granularity)
+    {
+        var compressor = new TokenCompressor(granularity);
+        var chars1 = compressor.Compress(_text1, TokenCompressor.MaxTokens1);
+        var chars2 = compressor.Compress(_text2, TokenCompressor.MaxTokens);
+        using var tokenEngine = new DiffEngine(chars1, chars2, _deadline, _token);
+        tokenEngine.Compute(false);
+        AddDecoded(tokenEngine, compressor, 0, 0);
+    }
+
+    /// <summary>
+    /// Append the diffs of <paramref name="encoded"/>, a diff of texts encoded by <paramref name="compressor"/>,
+    /// as ranges of this engine's texts, starting at <paramref name="s1"/> and <paramref name="s2"/>.
+    /// </summary>
+    private void AddDecoded(DiffEngine encoded, TokenCompressor compressor, int s1, int s2)
+    {
+        int p1 = s1, p2 = s2;
+        foreach (var d in encoded._diffs.AsSpan())
+        {
+            var length = 0;
+            foreach (var c in encoded.Text(d))
+                length += compressor.TokenLength(c);
+            var range = new DiffRange(d.Op, p1, p2, length);
+            _diffs.Add(range);
+            p1 = range.End1;
+            p2 = range.End2;
         }
     }
 

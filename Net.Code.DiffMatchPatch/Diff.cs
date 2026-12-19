@@ -84,7 +84,6 @@ public readonly record struct Diff(Operation Operation, string Text)
     /// <returns>The diffs that turn <paramref name="text1"/> into <paramref name="text2"/>.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="text1"/> or <paramref name="text2"/> is null.</exception>
     /// <exception cref="ArgumentOutOfRangeException">An option is out of range, such as a timeout that is not positive.</exception>
-    /// <exception cref="NotSupportedException">The granularity is <see cref="DiffGranularity.Word"/> or <see cref="DiffGranularity.Line"/>, which are not implemented yet.</exception>
     /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
     public static DiffResult Compute(string text1, string text2, DiffOptions? options = null, CancellationToken cancellationToken = default)
     {
@@ -92,12 +91,13 @@ public readonly record struct Diff(Operation Operation, string Text)
         if (text2 is null) throw new ArgumentNullException(nameof(text2));
         options ??= DefaultOptions;
         options.Validate(nameof(options));
-        if (options.Granularity != DiffGranularity.Character)
-            throw new NotSupportedException($"{options.Granularity} granularity is not supported yet.");
         cancellationToken.ThrowIfCancellationRequested();
 
         using var engine = new DiffEngine(text1, text2, DiffEngine.Deadline(options.Timeout), cancellationToken);
-        engine.Compute(options.LineSpeedup);
+        if (options.Granularity == DiffGranularity.Character)
+            engine.Compute(options.LineSpeedup);
+        else
+            engine.ComputeTokens(options.Granularity);
         switch (options.Cleanup)
         {
             case DiffCleanup.Semantic:
