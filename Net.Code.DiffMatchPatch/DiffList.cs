@@ -250,6 +250,11 @@ public static class DiffList
     /// example would become: `[(-1, "mouse"), (1, "sofas")]`.
     /// This is the original's <c>diff_cleanupSemantic</c>.
     /// </summary>
+    /// <remarks>
+    /// This cleanup works on characters. Applied to a <see cref="DiffGranularity.Word"/> or <see cref="DiffGranularity.Line"/>
+    /// diff, it may move edits off word or line boundaries; use <see cref="DiffOptions.Cleanup"/> to clean up
+    /// such a diff on its tokens instead.
+    /// </remarks>
     /// <param name="input">The diffs.</param>
     /// <returns>The cleaned-up diffs; <paramref name="input"/> is not changed.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="input"/> is null.</exception>
@@ -269,6 +274,11 @@ public static class DiffList
     /// to store or transmit than a smaller number of larger diffs.
     /// This is the original's <c>diff_cleanupEfficiency</c>.
     /// </summary>
+    /// <remarks>
+    /// This cleanup works on characters. Applied to a <see cref="DiffGranularity.Word"/> or <see cref="DiffGranularity.Line"/>
+    /// diff, it may move edits off word or line boundaries; use <see cref="DiffOptions.Cleanup"/> to clean up
+    /// such a diff on its tokens instead.
+    /// </remarks>
     /// <param name="input">The diffs.</param>
     /// <param name="diffEditCost">The cost of handling a new edit in terms of handling extra characters in an existing edit. 
     /// The default value is 4, which means if expanding the length of a diff by three characters can eliminate one edit, 
