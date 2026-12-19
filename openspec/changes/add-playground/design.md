@@ -80,6 +80,10 @@ Alternatives considered:
   and `js/playground.js` for the few browser calls (editor bridge, clipboard, address).
 - Logic in plain classes, tested in `Net.Code.DiffMatchPatch.Tests/Playground/` (the test project references the
   playground; `InternalsVisibleTo`). Razor components only bind and render.
+- The test project also runs against the library's `netstandard2.1` build (`-p:LibraryTargetFramework=netstandard2.1`
+  in `buildandtest.yml` and `release.yml`). The playground always uses the `net10.0` build, so with that property set
+  the test project neither references the playground nor compiles `Playground/**` (two builds of one assembly in one
+  test run would clash). The Playground tests run in the default run and in `pages.yml`.
 
 **D3. Roslyn loaded only when the Code mode opens (to verify in the spike).** Roslyn and the reference assemblies are
 most of the download, and a reader who opens the Visual mode from the Playground tab does not need them. Plan: the
@@ -106,6 +110,8 @@ requests, and `.dll` downloads are blocked on some networks (yadal's reason for 
   spike settles the exact list; a test compiles every sample with it.
 - Compile after a pause in typing (600 ms, as yadal), run on Run or Ctrl+Enter and once when a sample opens.
   Diagnostics as editor markers and as a list.
+- The Code mode is not the default: the playground opens in the Visual mode's Diff tab, so the Playground tab of the
+  site does not load Roslyn (D3); "Try it" links and `mode=code` open the Code mode.
 
 **D5. Samples are exactly the examples the tests run, with one predicate.** A sample is a C# block of `docs/*.md` that
 is not marked `fragment` and states its output: the blocks `DocumentationSnippetTests` compiles *and runs*. There is
@@ -115,8 +121,10 @@ test. It moves into one source file, `Net.Code.DiffMatchPatch.Playground/Documen
 `fragment` check, output comments), compiled into the playground and linked into the site project with
 `<Compile Include Link>`; `DocumentationSnippetTests.ExpectedOutput` calls it. A test checks that the playground's
 samples, the site's linked blocks and the blocks the snippet test runs are the same set. The playground embeds
-`docs/*.md` as resources (`LogicalName="docs/..."`), so samples are what the pages show. A sample's name is the page
-and the heading above it (`merge/conflicts`), so links survive examples added elsewhere.
+`docs/**/*.md` as resources (the snippet test reads `docs/` recursively) (`LogicalName="docs/..."`), so samples are what the pages show. A sample's name is the page
+and the heading above it (`merge/conflicts`), with `-2`, `-3` for further examples under one heading (yadal's rule), so links survive examples
+added elsewhere. Code is compared and encoded with line endings normalised to `\n`, as the site renders it, because
+the embedded pages have CRLF on a Windows checkout.
 Alternative: duplicate the predicate in the site, as yadal duplicates its encoder. Rejected: the output-comment rules
 are three regular expressions and a loop, and a drift would silently drop "Try it" links.
 
@@ -125,10 +133,13 @@ inputs to a view model built from the library's immutable results; nothing is ca
 result.
 - *Diff*: `Diff.Compute` with the chosen `DiffGranularity` and `DiffCleanup`; shown as marked text (insertions and
   deletions inline), as `UnifiedDiff.Create` with `UnifiedDiffOptions.InlineGranularity` set to the chosen
-  granularity (hunks, line numbers, inline changes), and as text: the delta (`ToDelta`), the patch text (patches made
+  granularity (hunks, line numbers, inline changes; Word when the granularity is Line, because
+  `InlineGranularity` rejects `Line`), and as text: the delta (`ToDelta`), the patch text (patches made
   from the diff, `ToText`) and the unified diff text (`UnifiedDiff.ToText`). Counts of equal, inserted and deleted
-  characters or tokens.
-- *Patch*: patches made from text 1 and text 2 (`Patch.FromDiffs`, granularity as in Diff), applied with
+  characters or tokens. A word or line diff past the token count limit is shown as the library returns it (the
+  rest of the text as one token); the page links the docs section on that limit.
+- *Patch*: patches made from text 1 and text 2, with `Patch.Compute` at Character granularity (the default, the
+  original's behaviour) or with `Patch.FromDiffs(text1, diffs)` from a Word or Line diff, applied with
   `PatchList.Apply` to text 3, which starts as a copy of text 1 for the reader to edit; match threshold and delete
   threshold editable. Shows the result text with the result range of each patch marked, and per patch the status,
   expected and actual start, drift, match score and edit distance, as `PatchApplyResult` gives them.
@@ -156,7 +167,7 @@ Code mode and the Diff, Patch and Merge tabs can ship first.
   preserve patterns as a list of name and regular expression.
 - Output: the parse errors with their JSON path; the review report, attention items first, each selecting its change;
   the changes grouped by intent, each with its state, anchor method and score, and buttons Accept, Reject, Modify and
-  Reopen per change and per intent, enabled by the `Can...` checks, with the refusal reason as their tooltip; choice
+  Reopen per change and per intent, and Split per atomic intent, enabled by the `Can...` checks, with the refusal reason as their tooltip; choice
   groups as alternatives with Choose; the rendered text (`Preview` or `Apply`) with every span coloured by origin
   (base, or change and intent) and the origin shown on hover; the feedback text `AnchorReport.ToFeedback()` would
   send back to the agent.
@@ -172,8 +183,9 @@ licence is MIT (as yadal's `PlaygroundEditorBundleTests`). No CDN: the playgroun
 
 **D10. Share links like the siblings.** `PlaygroundLink` parses and writes the query string. Texts are UTF-8, raw
 deflate, base64url (the siblings' encoding); options are plain values.
-- Code: `?sample=<name>` while the code is an unchanged sample, else `?code=<text>`.
-- Visual: `?tab=diff|patch|merge|review`, then `sample=<name>` for an unchanged visual sample, else the tab's texts
+- Code: `?mode=code`, then `sample=<name>` while the code is an unchanged sample, else `code=<text>`. A link with
+  `code=` and no `mode` opens the Code mode too (the site's "Try it" links).
+- Visual (the default mode): `?tab=diff|patch|merge|review` (default `diff`), then `sample=<name>` for an unchanged visual sample, else the tab's texts
   (`a`, `b` for Diff; `a`, `b`, `t` for Patch; `base`, `ours`, `theirs` for Merge; `base`, `edits` for Review) and
   its options that differ from the defaults (granularity, cleanup, thresholds, anchor options, brief). Merge
   resolutions and Review decisions are in the link (`r`, `d`: compact lists of conflict index or change id and
@@ -184,8 +196,8 @@ Alternative: keep state in the fragment (`#`) so it never reaches the server. Re
 siblings and because GitHub Pages logs nothing the reader can see either way; the texts are in the address only when
 the reader copies a link.
 
-**D11. "Try it" links built by the site.** `SiteCodeBlockRenderer` gets the site root (it is constructed per page and
-needs the relative path to the root, which `SiteBuilder` knows) and adds a "Try it" link to each block that D5's
+**D11. "Try it" links built by the site.** `SiteCodeBlockRenderer` gets the site root (`SiteBuilder.RenderBody` constructs it per
+page and knows the page's relative path to the root) and adds a "Try it" link to each block that D5's
 predicate accepts, with `?code=` in the playground's share-link format; the playground selects the sample whose code
 it is and shows it by name. The 15-line encoder is duplicated in the site (as yadal) rather than shared: it is
 stable and a test checks both agree. `docs/site.json` gets a Playground tab (`url: playground/`) and

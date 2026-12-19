@@ -15,8 +15,8 @@ SHALL keep working when the network goes away after it has loaded.
 
 ### Requirement: Two modes
 The playground SHALL have a Code mode and a Visual mode, switched in its header. The Visual mode SHALL have the tabs
-Diff, Patch, Merge and Review. Opening the playground without parameters SHALL show the Code mode with the default
-sample. When the Code mode needs assemblies that are not yet loaded, the page SHALL say what is loading.
+Diff, Patch, Merge and Review. Opening the playground without parameters SHALL show the Visual mode's Diff tab with
+its sample. When the Code mode needs assemblies that are not yet loaded, the page SHALL say what is loading.
 
 #### Scenario: Switch modes
 - **WHEN** the reader switches from the Code mode to the Visual mode and back
@@ -30,12 +30,12 @@ the invariant culture, showing what it printed. When the program throws, the pla
 before and the exception's type and message, and keep the page usable.
 
 #### Scenario: Run the quick start
-- **WHEN** the reader opens the Code mode without a sample in the address
+- **WHEN** the reader switches to the Code mode without a sample in the address
 - **THEN** the editor shows the quick start example, and after it ran the output is the output its page states
 
 #### Scenario: Run an edit
-- **WHEN** the reader changes `"second"` to `"third"` in the quick start and presses Ctrl+Enter
-- **THEN** the output shows `Insert: 'third'` where it showed `Insert: 'second'`
+- **WHEN** the reader changes the edited text in the quick start and presses Ctrl+Enter
+- **THEN** the output shows what the changed program printed, and the address holds the changed code
 
 #### Scenario: The program throws
 - **WHEN** the program prints a line and then calls `DiffList.FromDelta("abc", "not a delta")`
@@ -57,7 +57,7 @@ cursor to it. Errors SHALL prevent running; warnings SHALL NOT.
 ### Requirement: Samples from the documentation
 The Code mode SHALL offer as samples exactly the C# examples of `docs/*.md` that are not marked `fragment` and state
 what they print, which are the examples `DocumentationSnippetTests` runs, named after their page and the heading above
-them. Every sample SHALL compile without errors with the playground's references and print what its page states.
+them (with `-2`, `-3` for further examples under the same heading). Every sample SHALL compile without errors with the playground's references and print what its page states.
 
 #### Scenario: Pick a sample
 - **WHEN** the reader picks the conflict example of the merge page from the sample list
@@ -70,7 +70,8 @@ them. Every sample SHALL compile without errors with the playground's references
 ### Requirement: Diff tab
 The Diff tab SHALL compute the diff of two texts with `Diff.Compute` at the granularity (Character, Word or Line) and
 cleanup the reader chooses, and SHALL show it as text with insertions and deletions marked, as the `UnifiedDiff` model
-with hunks, line numbers and inline changes at the chosen granularity, and as the delta, the patch text and the
+with hunks, line numbers and inline changes at the chosen granularity (Word when the granularity is Line, which the
+model does not take for inline changes), and as the delta, the patch text and the
 unified diff text the library writes. It SHALL recompute after a pause in typing.
 
 #### Scenario: Word granularity
@@ -87,13 +88,14 @@ unified diff text the library writes. It SHALL recompute after a pause in typing
 - **THEN** the tab says so and does not compute
 
 ### Requirement: Patch tab
-The Patch tab SHALL make patches from text 1 to text 2 and apply them with `PatchList.Apply` to text 3, which starts as
+The Patch tab SHALL make patches from text 1 to text 2 (with `Patch.Compute` at Character granularity, and from a
+diff at the chosen granularity with `Patch.FromDiffs` for Word and Line) and apply them with `PatchList.Apply` to text 3, which starts as
 a copy of text 1 for the reader to edit, with the match and delete thresholds the reader sets. It SHALL show the
 resulting text with the result range of each patch marked, and per patch its status, failure reason, expected and
 actual start, drift, match score and edit distance as `PatchApplyResult` reports them.
 
 #### Scenario: The original's fuzzy example
-- **WHEN** text 1 is `The quick brown fox jumps over the lazy dog.`, text 2 is `That quick brown fox jumped over a lazy dog.`
+- **WHEN** the granularity is Character, text 1 is `The quick brown fox jumps over the lazy dog.`, text 2 is `That quick brown fox jumped over a lazy dog.`
   and text 3 is `The quick red rabbit jumps over the tired tiger.`
 - **THEN** the result is `That quick red rabbit jumped over a tired tiger.` and both patches show status `Fuzzy`
 
@@ -120,18 +122,19 @@ The Review tab SHALL read a base text and an agent edit document in JSON with `A
 with `Proposal.FromEdits` and the anchor options the reader sets, and show: the parse errors with their JSON path; the
 review report of `Proposal.Review()` with the items that need attention first; the changes grouped by intent with
 their state and anchor method; the feedback text for the unanchored edits; and the rendered text with each span marked
-by its origin. The reader SHALL be able to accept, reject, modify and reopen changes and intents and choose in choice
-groups; an action SHALL be enabled only when the library's corresponding check allows it, and a refused action SHALL
+by its origin. The reader SHALL be able to accept, reject, modify and reopen changes and intents, split an atomic intent,
+and choose in choice groups; an action SHALL be enabled only when the library's corresponding check allows it, and a refused action SHALL
 show the library's reason. The Review tab SHALL offer the agent-edit corpus cases as samples.
 
 #### Scenario: Unanchored edit
 - **WHEN** the agent document has an edit whose `Find` occurs twice in the base and has no `Occurrence`
-- **THEN** the report lists it as unanchored with reason `Ambiguous` before the other items, and the feedback text
-  names its id and both places
+- **THEN** the report lists it as unanchored with reason `Ambiguous` among the items that need attention, ahead of the
+  pending changes, and the feedback text names its id and both places
 
 #### Scenario: Accept an atomic intent
 - **WHEN** an intent is `Atomic` and the reader tries to accept one of its changes alone
-- **THEN** the action is disabled with the library's reason, and accepting the intent accepts all its changes
+- **THEN** the action is disabled with the library's reason, accepting the intent accepts all its changes, and after
+  Split the change can be accepted alone
 
 #### Scenario: Provenance
 - **WHEN** the reader accepts change `c1` and shows the applied text
@@ -142,7 +145,7 @@ show the library's reason. The Review tab SHALL offer the agent-edit corpus case
 - **THEN** the tab shows the parse error and no proposal, and the page stays usable
 
 ### Requirement: Share links
-The playground SHALL keep its state in the address: the mode and tab; the sample's name while the input is an
+The playground SHALL keep its state in the address: the mode (`mode=code` for the Code mode) and the tab; the sample's name while the input is an
 unchanged sample; else the texts, each UTF-8, deflated and base64url-encoded, and the options that differ from their
 defaults, including merge resolutions and review decisions. Opening such an address SHALL restore that state. Unknown
 parameters SHALL be ignored, and a sample that does not exist or a text that cannot be decoded SHALL open the default

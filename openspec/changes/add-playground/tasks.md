@@ -14,8 +14,11 @@
 
 - [ ] 2.1 Tests first (`DocumentationExampleTests`): fence reading, `fragment` skipped, output comments as
       `DocumentationSnippetTests.The_output_comments_are_found`; then `DocumentationExample.cs` in the playground,
-      and `DocumentationSnippetTests.ExpectedOutput` calling it (design D5)
-- [ ] 2.2 Tests first (`SamplesTests`): sample names from page and heading, unique; Code samples equal to the blocks
+      and `DocumentationSnippetTests.ExpectedOutput` calling it (design D5); the test project references the playground
+      and compiles `Playground/**` only when `LibraryTargetFramework` is not set (design D2), checked by running both
+      `dotnet test` commands of `buildandtest.yml`
+- [ ] 2.2 Tests first (`SamplesTests`): sample names from page and heading, unique with `-2` for a second example under
+      one heading; CRLF and LF pages give the same code; Code samples equal to the blocks
       `DocumentationSnippetTests` runs; one visual sample per tab; Review samples are the agent-edit corpus cases;
       then `Samples` with `docs/*.md` and the corpus embedded as resources
 - [ ] 2.3 Tests first (`SnippetCompilerTests`): every Code sample compiles without errors with the embedded references
@@ -24,7 +27,8 @@
       and trimmer roots (design D4)
 - [ ] 2.4 Tests first (`DiffViewTests`): the spec scenarios of the Diff tab (word granularity, delta, patch and unified
       diff text equal to the library's, input limit, time limit set); then `DiffView`
-- [ ] 2.5 Tests first (`PatchViewTests`): the original's fuzzy example, a failed patch without result range, drift and
+- [ ] 2.5 Tests first (`PatchViewTests`): the original's fuzzy example at Character granularity, a Word granularity
+      patch from `Patch.FromDiffs`, a failed patch without result range, drift and
       score per patch; then `PatchView`
 - [ ] 2.6 Tests first (`MergeViewTests`): the conflict scenario, each resolution choice, no final text while a conflict
       is open, typed resolution; then `MergeView`
@@ -32,7 +36,7 @@
       default, merge resolutions, unknown parameters ignored, broken base64url and deflate open the default, the
       length warning; then `PlaygroundLink`
 
-## 3. UI
+## 3. UI (logic tested in section 2; the pages checked in a browser in 6.1)
 
 - [ ] 3.1 Editor bundle: `tools/playground-editor/` (CodeMirror 6, C# legacy mode, JSON mode, pinned, esbuild, bundle
       and `LICENSES.txt` under `wwwroot/lib/`); `PlaygroundEditorBundleTests` for versions and MIT licences
@@ -41,7 +45,8 @@
 - [ ] 3.3 Visual mode: Diff tab (inputs, granularity, cleanup, marked text, unified view with inline changes, text
       views), Patch tab (three inputs, thresholds, result with marked ranges, outcome table), Merge tab (three inputs,
       options, regions, conflict resolution, merged text)
-- [ ] 3.4 Share links in the address on every change; copy link; length warning; site theme and header
+- [ ] 3.4 Share links in the address on every change; copy link; length warning; site theme and header; the Visual
+      mode's Diff tab as the default page
 
 ## 4. Publish
 
@@ -71,7 +76,7 @@
 - [ ] 5.2 `PlaygroundLinkTests` for the Review tab: base, edits, anchor options, brief and decisions round trip;
       unknown change ids in decisions ignored; then extend `PlaygroundLink`
 - [ ] 5.3 Review tab UI: base and JSON editors, anchor options, brief, report, changes by intent with actions enabled
-      by the `Can...` checks, choice groups, rendered text with provenance on hover, feedback text
+      by the `Can...` checks, Split for atomic intents, choice groups, rendered text with provenance on hover, feedback text
 - [ ] 5.4 `docs/PLAYGROUND.md` section on the Review tab; release notes line
 - [ ] 5.5 If review-proposal-model is not done when sections 1 to 4 are, move this section and the Review tab
       requirement to a change `add-playground-review` and archive this change without them (design, Open Questions)

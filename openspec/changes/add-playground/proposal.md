@@ -12,7 +12,8 @@ can have one too, in the same style.
 - A **playground**: a Blazor WebAssembly app, `Net.Code.DiffMatchPatch.Playground` (not packed), published with the
   docs site at `https://jhgbrt.github.io/diff-match-patch/playground/`. It runs entirely in the browser: no text the
   reader types leaves the machine.
-- Two **modes** (design D1):
+- Two **modes** (design D1); the playground opens in the Visual mode's Diff tab, and "Try it" links open the Code
+  mode:
   - **Code**: as in yadal, the reader edits a C# console program; the playground compiles it in the browser with
     Roslyn against the library, shows errors and warnings at their lines after a pause in typing, and on Run (or
     Ctrl+Enter) runs it and shows what it printed. The samples are the runnable C# examples of the documentation: the
