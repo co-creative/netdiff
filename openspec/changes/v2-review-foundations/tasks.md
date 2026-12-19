@@ -34,13 +34,13 @@
 
 ## 5. Structured patch apply
 
-- [ ] 5.1 Write failing tests `PatchApplyTests` for every structured-patch-apply scenario: empty list, one outcome per patch, the original's fuzzy example, exact, shifted exact (drift 9), padded patch near the start reported `Exact` with drift 9, fuzzy, failed (`NoMatch`), partial large deletion, result range of a shifted patch, result range shifted by a later patch, equal results on repeat, invalid settings
-- [ ] 5.2 Extend `DifferentialTests` so that for every case `Apply(...).Text` equals the original's `patch_apply` text and the fragment flags, in order, equal the original's boolean array
-- [ ] 5.3 Change `BitapAlgorithm.Match` to return an internal `(Index, Score)` (the final `scoreThreshold` when a match is found); keep `BitapAlgorithmTests` green and add `BitapAlgorithmTests.ExactAtLocationScoresZero` and `BitapAlgorithmTests.ScoreIsWithinThreshold`
-- [ ] 5.4 Carry the source patch index through `AddPadding` and `SplitMax`; record per-fragment padding lengths, status, failure reason, expected and actual start (padding excluded, design D5), score and edit distance; turns the status, location and score cases of `PatchApplyTests` (5.1) green
-- [ ] 5.5 Aggregate fragments into `PatchOutcome` (status rules, `FailureReason` of the first failed fragment, highest score, summed edit distance) and add `PatchApplyResult` with `AllApplied` and value equality; turns the partial, failed and repeat cases of `PatchApplyTests` green
-- [ ] 5.6 Track result ranges in the final text and adjust them after each later edit (shift, resize, extend per insertion or deletion; design D5); turns the result-range cases of `PatchApplyTests` green
-- [ ] 5.7 Replace the `Apply` overloads with `PatchList.Apply(text, MatchSettings?, PatchSettings?)` returning `PatchApplyResult`; update `PatchTests`, `OriginalTests` and the documentation snippets
+- [x] 5.1 Write failing tests `PatchApplyTests` for every structured-patch-apply scenario: empty list, one outcome per patch, the original's fuzzy example, exact, shifted exact (drift 9), padded patch near the start reported `Exact` with drift 9, fuzzy, failed (`NoMatch`), partial large deletion, result range of a shifted patch, result range shifted by a later patch, equal results on repeat, invalid settings
+- [x] 5.2 Extend `DifferentialTests` so that for every case `Apply(...).Text` equals the original's `patch_apply` text and the fragment flags, in order, equal the original's boolean array
+- [x] 5.3 Change `BitapAlgorithm.Match` to return an internal `(Index, Score)` (the final `scoreThreshold` when a match is found); keep `BitapAlgorithmTests` green and add `BitapAlgorithmTests.ExactAtLocationScoresZero` and `BitapAlgorithmTests.ScoreIsWithinThreshold`
+- [x] 5.4 Carry the source patch index through `AddPadding` and `SplitMax`; record per-fragment padding lengths, status, failure reason, expected and actual start (padding excluded, design D5), score and edit distance; turns the status, location and score cases of `PatchApplyTests` (5.1) green
+- [x] 5.5 Aggregate fragments into `PatchOutcome` (status rules, `FailureReason` of the first failed fragment, highest score, summed edit distance) and add `PatchApplyResult` with `AllApplied` and value equality; turns the partial, failed and repeat cases of `PatchApplyTests` green
+- [x] 5.6 Track result ranges in the final text and adjust them after each later edit (shift, resize, extend per insertion or deletion; design D5); turns the result-range cases of `PatchApplyTests` green
+- [x] 5.7 Replace the `Apply` overloads with `PatchList.Apply(text, MatchSettings?, PatchSettings?)` returning `PatchApplyResult`; update `PatchTests`, `OriginalTests` and the documentation snippets
 
 ## 6. Base-anchored edits
 
