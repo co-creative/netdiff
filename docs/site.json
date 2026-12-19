@@ -9,9 +9,7 @@
   "tabs": [
     { "title": "Get started", "section": "start" },
     { "title": "Guide", "section": "guide" },
-    { "title": "Reference", "section": "reference" },
-    { "title": "NuGet", "url": "https://www.nuget.org/packages/Net.Code.DiffMatchPatch" },
-    { "title": "GitHub", "url": "https://github.com/jhgbrt/diff-match-patch" }
+    { "title": "Reference", "section": "reference" }
   ],
   "sections": [
     {
