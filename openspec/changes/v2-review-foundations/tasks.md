@@ -44,11 +44,11 @@
 
 ## 6. Base-anchored edits
 
-- [ ] 6.1 Write failing tests `ChangeSetTests` for the canonical-form, `ToChangeSet` and `Apply` scenarios of the change-set spec (overlap and out-of-range rejected, touching edits combined, insertion at 6, word replacement at 4/3, round trip over the differential corpus at every granularity, wrong base length)
-- [ ] 6.2 Implement `TextEdit`, `ChangeSet` (`Create`, `Empty`, equality, `Apply`) and `DiffResult.ToChangeSet()`; turns the 6.1 tests green
-- [ ] 6.3 Write failing tests `ChangeSetMappingTests` for every `MapPosition` and `MapRange` scenario (association before and after, positions inside and at the end of deletions, unchanged, touched, modified and deleted ranges, out-of-range positions throw); then implement both with a binary search over the edits
-- [ ] 6.4 Write failing tests `ChangeSetCompositionTests` (edits in different places, an edit inside an earlier insertion, length mismatch, invert) and property tests `ChangeSetPropertyTests` (composition law, `Invert` round trip, mapping a position through `a.Compose(b)` equals mapping it through `a` then `b`); then implement `Compose` and `Invert`
-- [ ] 6.5 Write failing tests `ChangeSetMapThroughTests` for every `MapThrough` scenario (shifted, already applied, conflict, touching with both option values, base length mismatch); then implement `MapThrough` as one sweep
+- [x] 6.1 Write failing tests `ChangeSetTests` for the canonical-form, `ToChangeSet` and `Apply` scenarios of the change-set spec (overlap and out-of-range rejected, touching edits combined, insertion at 6, word replacement at 4/3, round trip over the differential corpus at every granularity, wrong base length)
+- [x] 6.2 Implement `TextEdit`, `ChangeSet` (`Create`, `Empty`, equality, `Apply`) and `DiffResult.ToChangeSet()`; turns the 6.1 tests green
+- [x] 6.3 Write failing tests `ChangeSetMappingTests` for every `MapPosition` and `MapRange` scenario (association before and after, positions inside and at the end of deletions, unchanged, touched, modified and deleted ranges, out-of-range positions throw); then implement both with a binary search over the edits
+- [x] 6.4 Write failing tests `ChangeSetCompositionTests` (edits in different places, an edit inside an earlier insertion, length mismatch, invert) and property tests `ChangeSetPropertyTests` (composition law, `Invert` round trip, mapping a position through `a.Compose(b)` equals mapping it through `a` then `b` for positions that touch no edit of the composition, and lies between the composed `Before` and `After` results otherwise); then implement `Compose` and `Invert`
+- [x] 6.5 Write failing tests `ChangeSetMapThroughTests` for every `MapThrough` scenario (shifted, already applied, conflict, touching with both option values, base length mismatch); then implement `MapThrough` as one sweep
 - [ ] 6.6 Benchmark `MapRange` (many edits), `Compose` and `MapThrough` in `ChangeSetBenchmarks`
 
 ## 7. Three-way merge
