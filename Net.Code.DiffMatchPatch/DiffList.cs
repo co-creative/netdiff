@@ -85,6 +85,10 @@ public static class DiffList
     /// Convert a diff list into an HTML report, as the original's <c>diff_prettyHtml</c>: deletions in <c>del</c>,
     /// insertions in <c>ins</c> and equalities in <c>span</c> elements, with inline styles.
     /// </summary>
+    /// <remarks>
+    /// Kept unchanged as the original's rendering. To present a diff, use <see cref="UnifiedDiff"/>: hunks with context,
+    /// line numbers and inline changes, which any UI can render.
+    /// </remarks>
     /// <param name="diffs">The diffs.</param>
     /// <returns>The HTML.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="diffs"/> is null.</exception>

@@ -39,6 +39,16 @@ namespace Net.Code.DiffMatchPatch.Tests
         }
 
         [Fact]
+        public void PrettyHtmlUnchanged()
+        {
+            var diffs = new[] { Diff.Equal("a\n"), Diff.Delete("<B>b</B>"), Diff.Insert("c&d") };
+
+            Assert.Equal(
+                "<span>a&para;<br></span><del style=\"background:#ffe6e6;\">&lt;B&gt;b&lt;/B&gt;</del><ins style=\"background:#e6ffe6;\">c&amp;d</ins>",
+                diffs.PrettyHtml());
+        }
+
+        [Fact]
         public void Text1_ReturnsText1()
         {
             var diffs = new List<Diff>
