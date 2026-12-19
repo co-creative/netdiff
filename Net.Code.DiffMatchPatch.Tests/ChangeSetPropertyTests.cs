@@ -137,5 +137,95 @@ namespace Net.Code.DiffMatchPatch.Tests
                 }
             }
         }
+
+        static bool Conflicts(TextEdit x, TextEdit y, bool adjacent)
+        {
+            if (x.Length == 0 && y.Length == 0) return x.Start == y.Start;
+            if (x.Start < y.End && y.Start < x.End) return true;
+            return adjacent && (x.End == y.Start || y.End == x.Start);
+        }
+
+        /// <summary><c>MapThrough</c> agrees with a brute-force grouping of conflicting edits.</summary>
+        [Theory]
+        [InlineData(true, true)]
+        [InlineData(true, false)]
+        [InlineData(false, true)]
+        [InlineData(false, false)]
+        public void MapThroughAgreesWithBruteForce(bool adjacent, bool withText)
+        {
+            var rnd = new Random(adjacent ? 6 : 7);
+            for (var iteration = 0; iteration < Iterations; iteration++)
+            {
+                var text = RandomText(rnd, rnd.Next(20));
+                var ours = RandomChangeSet(rnd, text.Length);
+                var theirs = RandomChangeSet(rnd, text.Length);
+                var association = rnd.Next(2) == 0 ? Association.Before : Association.After;
+                var mappings = ours.MapThrough(theirs, new MapThroughOptions { AdjacentEditsConflict = adjacent, BaseText = withText ? text : null, InsertionAssociation = association });
+                Assert.Equal(ours.Edits.Length, mappings.Length);
+
+                // Union-find over ours (0..n-1) and theirs (n..n+m-1).
+                int n = ours.Edits.Length, m = theirs.Edits.Length;
+                var parent = Enumerable.Range(0, n + m).ToArray();
+                int Find(int i) => parent[i] == i ? i : parent[i] = Find(parent[i]);
+                for (var i = 0; i < n; i++)
+                    for (var j = 0; j < m; j++)
+                        if (Conflicts(ours.Edits[i], theirs.Edits[j], adjacent))
+                            parent[Find(i)] = Find(n + j);
+
+                var theirText = theirs.Apply(text);
+                for (var i = 0; i < n; i++)
+                {
+                    var edit = ours.Edits[i];
+                    var mapping = mappings[i];
+                    Assert.Equal(edit, mapping.Edit);
+                    var direct = theirs.Edits.Where(t => Conflicts(edit, t, adjacent)).ToArray();
+                    Assert.Equal<TextEdit>(direct, mapping.ConflictingEdits);
+                    if (direct.Length == 0)
+                    {
+                        Assert.Equal(EditMappingOutcome.Mapped, mapping.Outcome);
+                        var mapped = mapping.MappedEdit!.Value;
+                        Assert.Equal(edit.NewText, mapped.NewText);
+                        Assert.Equal(text.Substring(edit.Start, edit.Length), theirText.Substring(mapped.Start, mapped.Length));
+                        continue;
+                    }
+                    Assert.Null(mapping.MappedEdit);
+                    var root = Find(i);
+                    var groupOurs = Enumerable.Range(0, n).Where(k => Find(k) == root).Select(k => ours.Edits[k]).ToList();
+                    var groupTheirs = Enumerable.Range(0, m).Where(k => Find(n + k) == root).Select(k => theirs.Edits[k]).ToList();
+                    bool same;
+                    if (withText)
+                    {
+                        var start = Math.Min(groupOurs.Min(e => e.Start), groupTheirs.Min(e => e.Start));
+                        var end = Math.Max(groupOurs.Max(e => e.End), groupTheirs.Max(e => e.End));
+                        var union = text.Substring(start, end - start);
+                        string Apply(List<TextEdit> edits) => ChangeSet.Create(union.Length, edits.Select(e => new TextEdit(e.Start - start, e.Length, e.NewText))).Apply(union);
+                        same = Apply(groupOurs) == Apply(groupTheirs);
+                    }
+                    else
+                    {
+                        same = groupOurs.Count == 1 && groupTheirs.Count == 1 && groupOurs[0] == groupTheirs[0];
+                    }
+                    Assert.Equal(same ? EditMappingOutcome.AlreadyApplied : EditMappingOutcome.Conflict, mapping.Outcome);
+                }
+            }
+        }
+        [Fact]
+        public void SharedBetweenThreads()
+        {
+            var rnd = new Random(8);
+            var text = RandomText(rnd, 2000);
+            var a = RandomChangeSet(rnd, text.Length);
+            var b = RandomChangeSet(rnd, a.NewLength);
+            var other = RandomChangeSet(rnd, text.Length);
+            string Run() => string.Join("|",
+                a.Apply(text), a.Compose(b).Apply(text), a.Invert(text).Apply(a.Apply(text)),
+                string.Join(",", Enumerable.Range(0, text.Length + 1).Select(p => a.MapPosition(p, Association.After))),
+                string.Join(",", Enumerable.Range(0, text.Length).Select(p => a.MapRange(p, Math.Min(5, text.Length - p)))),
+                string.Join(",", a.MapThrough(other, new MapThroughOptions { BaseText = text }).Select(m => m.ToString())));
+            var expected = Run();
+            var results = new string[16];
+            System.Threading.Tasks.Parallel.For(0, results.Length, i => results[i] = Run());
+            Assert.All(results, r => Assert.Equal(expected, r));
+        }
     }
 }

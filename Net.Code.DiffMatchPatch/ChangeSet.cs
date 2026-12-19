@@ -361,6 +361,164 @@ public sealed record ChangeSet
         return new ChangeSet(NewLength, edits.MoveToImmutable());
     }
 
+    /// <summary>
+    /// Map each edit of this change set through <paramref name="other"/>, a change set over the same base: find where
+    /// it goes in <paramref name="other"/>'s new text, or whether it conflicts with <paramref name="other"/>'s edits.
+    /// </summary>
+    /// <remarks>
+    /// <para>
+    /// Two edits conflict when their ranges overlap, when one is an insertion strictly inside the other's range, or when
+    /// both are insertions at the same offset. Edits that only touch (one ends where the other starts, or an insertion at
+    /// the start or end of the other's range) conflict when <see cref="MapThroughOptions.AdjacentEditsConflict"/> is
+    /// <see langword="true"/>. Edits of both sets that conflict, directly or through a chain, form a group over the union
+    /// of their ranges. A group produces the same text when this set's edits of the group and <paramref name="other"/>'s
+    /// edits of the group give the same string for that union; this is decided on the text when
+    /// <see cref="MapThroughOptions.BaseText"/> is given, and otherwise only a group of one edit on each side with equal
+    /// edits counts. Every edit of a group that produces the same text is <see cref="EditMappingOutcome.AlreadyApplied"/>;
+    /// every edit of another group is a <see cref="EditMappingOutcome.Conflict"/>.
+    /// </para>
+    /// <para>
+    /// The start of a mapped edit with a range is mapped with <see cref="Association.After"/> and its end with
+    /// <see cref="Association.Before"/> (see <see cref="MapPosition"/>), so text <paramref name="other"/> inserts at its
+    /// boundary stays outside it; an insertion is mapped with <see cref="MapThroughOptions.InsertionAssociation"/>.
+    /// </para>
+    /// </remarks>
+    /// <param name="other">A change set over the same base.</param>
+    /// <param name="options">The options, or <see langword="null"/> for the defaults.</param>
+    /// <returns>One mapping per edit of this set, in order.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="other"/> is null.</exception>
+    /// <exception cref="ArgumentException">
+    /// The base lengths differ, or <see cref="MapThroughOptions.BaseText"/> is given and its length is not the base length.
+    /// </exception>
+    /// <exception cref="ArgumentOutOfRangeException"><see cref="MapThroughOptions.InsertionAssociation"/> is not a defined value.</exception>
+    public ImmutableArray<EditMapping> MapThrough(ChangeSet other, MapThroughOptions? options = null)
+    {
+        if (other is null) throw new ArgumentNullException(nameof(other));
+        options ??= new MapThroughOptions();
+        if (other.BaseLength != BaseLength)
+            throw new ArgumentException($"The change set's base length is {other.BaseLength}; this set's base length is {BaseLength}.", nameof(other));
+        if (options.BaseText is not null && options.BaseText.Length != BaseLength)
+            throw new ArgumentException($"{nameof(MapThroughOptions.BaseText)} has length {options.BaseText.Length}; the base length is {BaseLength}.", nameof(options));
+        CheckAssociation(options.InsertionAssociation, nameof(options));
+
+        var conflicts = new (int Start, int End)[Edits.Length];
+        var groups = FindConflicts(other, options.AdjacentEditsConflict, options.BaseText, conflicts);
+
+        var result = ImmutableArray.CreateBuilder<EditMapping>(Edits.Length);
+        var group = 0;
+        var index = 0; // the first edit of other that ends at or after the current edit's start
+        for (var i = 0; i < Edits.Length; i++)
+        {
+            var edit = Edits[i];
+            while (group < groups.Count && groups[group].ThisEnd <= i) group++;
+            if (group < groups.Count && groups[group].ThisStart <= i)
+            {
+                var (start, end) = conflicts[i];
+                var outcome = groups[group].ProducesSameText ? EditMappingOutcome.AlreadyApplied : EditMappingOutcome.Conflict;
+                result.Add(new EditMapping(edit, outcome, null, ImmutableArray.Create(other.Edits, start, end - start)));
+                continue;
+            }
+
+            while (index < other.Edits.Length && other.Edits[index].End < edit.Start) index++;
+            TextEdit mapped;
+            if (edit.Length == 0)
+            {
+                mapped = edit with { Start = other.MapPosition(edit.Start, options.InsertionAssociation, index).Position };
+            }
+            else
+            {
+                var endIndex = index;
+                while (endIndex < other.Edits.Length && other.Edits[endIndex].End < edit.End) endIndex++;
+                var mappedStart = other.MapPosition(edit.Start, Association.After, index).Position;
+                var mappedEnd = other.MapPosition(edit.End, Association.Before, endIndex).Position;
+                mapped = new TextEdit(mappedStart, mappedEnd - mappedStart, edit.NewText);
+            }
+            result.Add(new EditMapping(edit, EditMappingOutcome.Mapped, mapped, ImmutableArray<TextEdit>.Empty));
+        }
+        return result.MoveToImmutable();
+    }
+
+    /// <summary>
+    /// The groups of conflicting edits of this set and <paramref name="other"/> (same base), in base order, in one sweep
+    /// over both edit lists. For each edit of this set, <paramref name="conflicts"/> receives the index range of the edits
+    /// of <paramref name="other"/> it conflicts with directly (empty when none).
+    /// </summary>
+    internal List<ConflictGroup> FindConflicts(ChangeSet other, bool adjacentEditsConflict, string? baseText, (int Start, int End)[] conflicts)
+    {
+        var groups = new List<ConflictGroup>();
+        var theirs = other.Edits;
+        var candidate = 0; // the first edit of other that ends at or after the current edit's start
+        int groupStart = -1, otherStart = 0, otherEnd = 0;
+        StringBuilder? text = null;
+        for (var i = 0; i < Edits.Length; i++)
+        {
+            var edit = Edits[i];
+            while (candidate < theirs.Length && theirs[candidate].End < edit.Start) candidate++;
+            int first = candidate, last = candidate;
+            var found = false;
+            for (var k = candidate; k < theirs.Length && theirs[k].Start <= edit.End; k++)
+            {
+                if (!Conflict(edit, theirs[k], adjacentEditsConflict)) continue;
+                if (!found) first = k;
+                found = true;
+                last = k + 1;
+            }
+            conflicts[i] = found ? (first, last) : (candidate, candidate);
+
+            if (found && groupStart >= 0 && first < otherEnd)
+            {
+                otherEnd = Math.Max(otherEnd, last);
+                continue;
+            }
+            CloseGroup(i);
+            if (found)
+                (groupStart, otherStart, otherEnd) = (i, first, last);
+        }
+        CloseGroup(Edits.Length);
+        return groups;
+
+        void CloseGroup(int thisEnd)
+        {
+            if (groupStart < 0) return;
+            var start = Math.Min(Edits[groupStart].Start, theirs[otherStart].Start);
+            var end = Math.Max(Edits[thisEnd - 1].End, theirs[otherEnd - 1].End);
+            bool same;
+            if (thisEnd - groupStart == 1 && otherEnd - otherStart == 1 && Edits[groupStart] == theirs[otherStart])
+                same = true;
+            else if (baseText is null)
+                same = false;
+            else
+            {
+                text ??= new StringBuilder();
+                same = GroupText(Edits, groupStart, thisEnd, baseText, start, end, text)
+                    == GroupText(theirs, otherStart, otherEnd, baseText, start, end, text);
+            }
+            groups.Add(new ConflictGroup(groupStart, thisEnd, otherStart, otherEnd, start, end, same));
+            groupStart = -1;
+        }
+    }
+
+    /// <summary>Whether two edits of different change sets over the same base conflict.</summary>
+    private static bool Conflict(TextEdit x, TextEdit y, bool adjacentEditsConflict)
+    {
+        if (x.Length == 0 && y.Length == 0) return x.Start == y.Start;
+        if (x.Start < y.End && y.Start < x.End) return true;
+        return adjacentEditsConflict && (x.End == y.Start || y.End == x.Start);
+    }
+
+    /// <summary>The text from <paramref name="start"/> to <paramref name="end"/> of the base with the edits from <paramref name="from"/> to <paramref name="to"/> applied.</summary>
+    private static string GroupText(ImmutableArray<TextEdit> edits, int from, int to, string baseText, int start, int end, StringBuilder text)
+    {
+        text.Clear();
+        var position = start;
+        for (var i = from; i < to; i++)
+        {
+            text.Append(baseText, position, edits[i].Start - position).Append(edits[i].NewText);
+            position = edits[i].End;
+        }
+        return text.Append(baseText, position, end - position).ToString();
+    }
+
     private void CheckBaseText(string baseText, string paramName)
     {
         if (baseText is null) throw new ArgumentNullException(paramName);
