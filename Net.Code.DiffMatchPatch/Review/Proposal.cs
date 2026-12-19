@@ -8,7 +8,7 @@ namespace Net.Code.DiffMatchPatch.Review;
 /// alternatives, and the decisions made on them. Every decision returns a new proposal and leaves this one unchanged.
 /// Changes are ordered by <see cref="ProposedChange.Start"/> (an insertion before a non-empty change at the same start) and
 /// never overlap, except changes of one choice group.
-/// Two proposals are equal when their ids, bases, intents and changes (with their states) are equal.
+/// Two proposals are equal when their ids, bases (with the origins of their characters), intents and changes (with their states) are equal.
 /// </summary>
 [Experimental("DMP0001")]
 public sealed partial record Proposal
@@ -18,11 +18,13 @@ public sealed partial record Proposal
     private readonly ImmutableArray<ProposedChange> _proposed;
     private readonly ImmutableDictionary<string, ChangeDecision> _decisions;
     private readonly ProposalIndex _index;
+    // The base with the origins of its characters: from an earlier round, or one base span for a string base.
+    private readonly AttributedText _attributedBase;
     private readonly Lazy<ImmutableArray<ProposedChange>> _changes;
 
     private Proposal(
         string id,
-        string baseText,
+        AttributedText attributedBase,
         string baseHash,
         ImmutableArray<Intent> intents,
         ImmutableArray<ProposedChange> proposed,
@@ -31,7 +33,8 @@ public sealed partial record Proposal
         ImmutableDictionary<string, ChangeDecision> decisions)
     {
         Id = id;
-        Base = baseText;
+        _attributedBase = attributedBase;
+        Base = attributedBase.Text;
         BaseHash = baseHash;
         Intents = intents;
         ChoiceGroups = choiceGroups;
@@ -61,7 +64,8 @@ public sealed partial record Proposal
 
     /// <summary>
     /// Create a proposal from changes that are already placed in the base. Every change is <see cref="ChangeState.Pending"/>;
-    /// the state, proposed text and decision metadata of the given changes are ignored.
+    /// the state, proposed text and decision metadata of the given changes are ignored. Every character of the base has
+    /// <see cref="BaseOrigin"/> when the proposal is rendered.
     /// </summary>
     /// <param name="baseText">The base text.</param>
     /// <param name="intents">The intents; their ids are unique, and their <see cref="Intent.Requires"/> name intents of this list without a cycle.</param>
@@ -77,8 +81,36 @@ public sealed partial record Proposal
     public static Proposal FromChanges(string baseText, IEnumerable<Intent> intents, IEnumerable<ProposedChange> changes, ProposalOptions? options = null)
     {
         if (baseText is null) throw new ArgumentNullException(nameof(baseText));
+        return Create(AttributedText.FromBase(baseText), intents, changes, options);
+    }
+
+    /// <summary>
+    /// Create a proposal from changes that are already placed in an attributed base, such as the result of an earlier
+    /// round of review. Every change is <see cref="ChangeState.Pending"/>; the state, proposed text and decision metadata of
+    /// the given changes are ignored. When the proposal is rendered, the characters of the base keep their origins.
+    /// </summary>
+    /// <param name="baseText">The attributed base text.</param>
+    /// <param name="intents">The intents; their ids are unique, and their <see cref="Intent.Requires"/> name intents of this list without a cycle.</param>
+    /// <param name="changes">The changes, in any order; their ids are unique, and their intent ids name intents of <paramref name="intents"/> or are <see langword="null"/>.</param>
+    /// <param name="options">The options, or <see langword="null"/> for the defaults.</param>
+    /// <returns>The proposal.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="baseText"/>, <paramref name="intents"/> or <paramref name="changes"/> is null.</exception>
+    /// <exception cref="ArgumentException">
+    /// An intent or change is null; two intents or two changes have the same id; a change names an unknown intent or
+    /// falls outside the base; an intent requires an unknown intent or the requirements form a cycle; two changes
+    /// overlap without a common choice key, or two insertions at one offset have none; or a choice key has only one change.
+    /// </exception>
+    public static Proposal FromChanges(AttributedText baseText, IEnumerable<Intent> intents, IEnumerable<ProposedChange> changes, ProposalOptions? options = null)
+    {
+        if (baseText is null) throw new ArgumentNullException(nameof(baseText));
+        return Create(baseText, intents, changes, options);
+    }
+
+    private static Proposal Create(AttributedText attributedBase, IEnumerable<Intent> intents, IEnumerable<ProposedChange> changes, ProposalOptions? options)
+    {
         if (intents is null) throw new ArgumentNullException(nameof(intents));
         if (changes is null) throw new ArgumentNullException(nameof(changes));
+        var baseText = attributedBase.Text;
 
         var intentArray = intents.ToImmutableArray();
         if (intentArray.Any(intent => intent is null))
@@ -112,7 +144,7 @@ public sealed partial record Proposal
 
         return new Proposal(
             options?.Id ?? Guid.NewGuid().ToString("N"),
-            baseText,
+            attributedBase,
             ComputeBaseHash(baseText),
             intentArray,
             sorted,
@@ -135,13 +167,15 @@ public sealed partial record Proposal
     /// <exception cref="ArgumentException">The proposal has no intent with that id.</exception>
     public Intent GetIntent(string intentId) => Intents[IntentIndexOf(intentId)];
 
-    /// <summary>Whether <paramref name="other"/> has the same id, base, intents and changes, with the same states.</summary>
+    /// <summary>
+    /// Whether <paramref name="other"/> has the same id, base (with the same origins), intents and changes, with the same states.
+    /// </summary>
     /// <param name="other">The proposal to compare with.</param>
     public bool Equals(Proposal? other)
         => other is not null
             && (ReferenceEquals(this, other)
                 || (Id == other.Id
-                    && Base == other.Base
+                    && _attributedBase.Equals(other._attributedBase)
                     && Intents.SequenceEqual(other.Intents)
                     && Changes.SequenceEqual(other.Changes)));
 

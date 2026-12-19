@@ -67,7 +67,7 @@ public class ProposalTests
     [Fact]
     public void NullArgumentsAreRejected()
     {
-        Assert.Throws<ArgumentNullException>(() => Proposal.FromChanges(null!, [I1], [C1]));
+        Assert.Throws<ArgumentNullException>(() => Proposal.FromChanges((string)null!, [I1], [C1]));
         Assert.Throws<ArgumentNullException>(() => Proposal.FromChanges(Base, null!, [C1]));
         Assert.Throws<ArgumentNullException>(() => Proposal.FromChanges(Base, [I1], null!));
         Assert.Throws<ArgumentException>(() => Proposal.FromChanges(Base, [I1, null!], [C1]));

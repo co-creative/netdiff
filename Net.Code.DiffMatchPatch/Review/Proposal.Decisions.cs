@@ -263,7 +263,7 @@ public sealed partial record Proposal
     }
 
     private Proposal WithDecisions(ImmutableDictionary<string, ChangeDecision> decisions)
-        => new(Id, Base, BaseHash, Intents, _proposed, ChoiceGroups, _index, decisions);
+        => new(Id, _attributedBase, BaseHash, Intents, _proposed, ChoiceGroups, _index, decisions);
 
     private Outcome Unchanged => new(null, this);
 

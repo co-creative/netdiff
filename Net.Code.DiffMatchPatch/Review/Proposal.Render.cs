@@ -8,7 +8,10 @@ public sealed partial record Proposal
     /// superseded, stale and already applied changes never.
     /// </summary>
     /// <param name="policy">How pending changes are rendered.</param>
-    /// <returns>The rendered text.</returns>
+    /// <returns>
+    /// The rendered text with the origin of every character: <see cref="ChangeOrigin"/> for the text of a rendered change,
+    /// and for the rest the origin the base gives it (<see cref="BaseOrigin"/> for a base given as a string).
+    /// </returns>
     /// <exception cref="ArgumentOutOfRangeException"><paramref name="policy"/> is not a defined <see cref="PendingPolicy"/>.</exception>
     public AttributedText Render(PendingPolicy policy)
     {
@@ -37,16 +40,17 @@ public sealed partial record Proposal
             length += change.NewText.Length - change.Length;
         }
 
-        var text = new StringBuilder(length);
+        // One pass builds the text and its spans: a span per rendered change, and the base's spans between them.
+        var text = new AttributedTextBuilder(_attributedBase, length, 2 * rendered.Count + _attributedBase.Spans.Length);
         var position = 0;
         foreach (var change in rendered)
         {
-            text.Append(Base, position, change.Start - position);
-            text.Append(change.NewText);
+            text.AppendBase(position, change.Start - position);
+            text.Append(change.NewText, new ChangeOrigin(Id, change.Id, change.IntentId, change.State, change.Decision));
             position = change.End;
         }
-        text.Append(Base, position, Base.Length - position);
-        return new AttributedText(text.ToString());
+        text.AppendBase(position, Base.Length - position);
+        return text.ToAttributedText();
     }
 
     /// <summary>The text the decisions so far give: <see cref="Render"/> with <see cref="PendingPolicy.AsBase"/>.</summary>
