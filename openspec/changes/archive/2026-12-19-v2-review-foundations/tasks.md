@@ -74,17 +74,17 @@
 - [x] 9.2 Benchmark `Apply` 2.0 against the 1.0 baseline from 1.1 (exact, fuzzy and failing targets)
 - [x] 9.3 Benchmark `Merge.Compute` at `Line` and `Word` granularity (few changes, many changes, many conflicts)
 - [x] 9.4 Benchmark `UnifiedDiff.Create` with and without inline changes, including a fully rewritten file
-- [ ] 9.5 Publish the results that back any statement in the docs in `docs/PERFORMANCE.md`; make no speed or allocation claim elsewhere without one
+- [x] 9.5 Publish the results that back any statement in the docs in `docs/PERFORMANCE.md`; make no speed or allocation claim elsewhere without one
 
 ## 10. Docs and release notes
 
-- [ ] 10.1 Update `docs/DIFFS.md` (options, granularity, token rules and limits, timeout versus cancellation), `docs/PATCHES.md`, `docs/FUZZY_PATCHING.md` (structured results, statuses, drift, score, edit distance), `docs/FORMATS.md` (unified diff text versus patch text; `PrettyHtml` kept), `docs/QUICKSTART.md`, `docs/index.md` and `README.md` to the 2.0 API
-- [ ] 10.2 Add a `## 2.0.0` section to `docs/RELEASE_NOTES.md`: every break from proposal.md with its migration, the new features, and divergences V1 to V9 from design.md with their reasons
-- [ ] 10.3 Update `docs/COMING_FROM_GOOGLE.md`: the function table for the 2.0 API, the line and word mode recipes now built in, `patch_apply`'s result mapping, and divergences V1 to V9
-- [ ] 10.4 Add `docs/CHANGE_SETS.md` (edits, canonical form, mapping and association, compose, invert, `MapThrough`), `docs/MERGE.md` (merge, regions, conflict rules, `Resolve`), and `docs/RENDERING.md` (`UnifiedDiff`, hunks, inline changes, `ToText`); list all three in `docs/site.json` under the Guide section
-- [ ] 10.5 Check every new ```` ```csharp ```` block compiles and its output comments hold (`DocumentationSnippetTests`), and the site builds without broken links
+- [x] 10.1 Update `docs/DIFFS.md` (options, granularity, token rules and limits, timeout versus cancellation), `docs/PATCHES.md`, `docs/FUZZY_PATCHING.md` (structured results, statuses, drift, score, edit distance), `docs/FORMATS.md` (unified diff text versus patch text; `PrettyHtml` kept), `docs/QUICKSTART.md`, `docs/index.md` and `README.md` to the 2.0 API
+- [x] 10.2 Add a `## 2.0.0` section to `docs/RELEASE_NOTES.md`: every break from proposal.md with its migration, the new features, and divergences V1 to V9 from design.md with their reasons
+- [x] 10.3 Update `docs/COMING_FROM_GOOGLE.md`: the function table for the 2.0 API, the line and word mode recipes now built in, `patch_apply`'s result mapping, and divergences V1 to V9
+- [x] 10.4 Add `docs/CHANGE_SETS.md` (edits, canonical form, mapping and association, compose, invert, `MapThrough`), `docs/MERGE.md` (merge, regions, conflict rules, `Resolve`), and `docs/RENDERING.md` (`UnifiedDiff`, hunks, inline changes, `ToText`); list all three in `docs/site.json` under the Guide section
+- [x] 10.5 Check every new ```` ```csharp ```` block compiles and its output comments hold (`DocumentationSnippetTests`), and the site builds without broken links
 
 ## 11. Finish
 
-- [ ] 11.1 Run `openspec validate --all`
-- [ ] 11.2 Run `dotnet test Net.Code.DiffMatchPatch.slnx -c Release` and make it pass
+- [x] 11.1 Run `openspec validate --all`
+- [x] 11.2 Run `dotnet test Net.Code.DiffMatchPatch.slnx -c Release` and make it pass
