@@ -155,7 +155,7 @@ public sealed record ChangeSet
         if (position < 0 || position > BaseLength)
             throw new ArgumentOutOfRangeException(nameof(position), position, $"Must be in [0, {BaseLength}].");
         CheckAssociation(association, nameof(association));
-        return MapPosition(position, association, FirstEndingAtOrAfter(position));
+        return MapPositionAt(position, association, FirstEndingAtOrAfter(position));
     }
 
     /// <summary>
@@ -185,7 +185,7 @@ public sealed record ChangeSet
         var first = FirstEndingAtOrAfter(start);
         if (length == 0)
         {
-            var mapped = MapPosition(start, emptyRangeAssociation, first);
+            var mapped = MapPositionAt(start, emptyRangeAssociation, first);
             var kind = first == Edits.Length || Edits[first].Start > start ? MappedRangeKind.Unchanged
                 : mapped.IsDeleted ? MappedRangeKind.Modified
                 : MappedRangeKind.Touched;
@@ -202,9 +202,9 @@ public sealed record ChangeSet
 
         var firstEnters = Enters(Edits[first], start, end);
         var lastEnters = Enters(Edits[last], start, end);
-        var mappedStart = MapPosition(start, firstEnters ? Association.Before : Association.After, first).Position;
+        var mappedStart = MapPositionAt(start, firstEnters ? Association.Before : Association.After, first).Position;
         var endIndex = Edits[last].End >= end ? last : last + 1;
-        var mappedEnd = MapPosition(end, lastEnters ? Association.After : Association.Before, endIndex).Position;
+        var mappedEnd = MapPositionAt(end, lastEnters ? Association.After : Association.Before, endIndex).Position;
 
         MappedRangeKind rangeKind;
         if (first == last && firstEnters && Edits[first].NewText.Length == 0 && Edits[first].Start <= start && Edits[first].End >= end)
@@ -219,7 +219,7 @@ public sealed record ChangeSet
     }
 
     /// <summary>Map <paramref name="position"/>, given the index of the first edit that ends at or after it.</summary>
-    internal MappedPosition MapPosition(int position, Association association, int index)
+    internal MappedPosition MapPositionAt(int position, Association association, int index)
     {
         if (index == Edits.Length || Edits[index].Start > position)
             return new MappedPosition(position + DeltaBefore(index), false);
@@ -423,14 +423,14 @@ public sealed record ChangeSet
             TextEdit mapped;
             if (edit.Length == 0)
             {
-                mapped = edit with { Start = other.MapPosition(edit.Start, options.InsertionAssociation, index).Position };
+                mapped = edit with { Start = other.MapPositionAt(edit.Start, options.InsertionAssociation, index).Position };
             }
             else
             {
                 var endIndex = index;
                 while (endIndex < other.Edits.Length && other.Edits[endIndex].End < edit.End) endIndex++;
-                var mappedStart = other.MapPosition(edit.Start, Association.After, index).Position;
-                var mappedEnd = other.MapPosition(edit.End, Association.Before, endIndex).Position;
+                var mappedStart = other.MapPositionAt(edit.Start, Association.After, index).Position;
+                var mappedEnd = other.MapPositionAt(edit.End, Association.Before, endIndex).Position;
                 mapped = new TextEdit(mappedStart, mappedEnd - mappedStart, edit.NewText);
             }
             result.Add(new EditMapping(edit, EditMappingOutcome.Mapped, mapped, ImmutableArray<TextEdit>.Empty));
