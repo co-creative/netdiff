@@ -64,7 +64,7 @@ namespace Net.Code.DiffMatchPatch.Tests
         public void ComplexMatch()
         {
             var input = "I am the very model of a modern major general.";
-            var match = input.FindBestMatchIndex(" that berry ", 5, new MatchSettings(0.7f, 1000));
+            var match = input.FindBestMatch(" that berry ", 5, new MatchSettings(0.7f, 1000)).Index;
             Assert.Equal(4, match);
         }
     }

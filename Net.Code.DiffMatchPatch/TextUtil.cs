@@ -285,30 +285,36 @@ internal static class TextUtil
     /// <param name="loc">location to search around</param>
     /// <returns>Best match index, -1 if not found</returns>
     internal static int FindBestMatchIndex(this string text, string pattern, int loc)
-        => FindBestMatchIndex(text, pattern, loc, MatchSettings.Default);
+        => FindBestMatch(text, pattern, loc, MatchSettings.Default).Index;
 
-    internal static int FindBestMatchIndex(this string text, string pattern, int loc, MatchSettings settings)
+    /// <summary>
+    /// Locate the best instance of 'pattern' in 'text' near 'loc', with the Bitap score of that location.
+    /// </summary>
+    /// <param name="text">Text to search</param>
+    /// <param name="pattern">pattern to search for</param>
+    /// <param name="loc">location to search around</param>
+    /// <param name="settings">The match threshold and distance.</param>
+    /// <returns>Best match index, -1 if not found, and its score (0.0 for an exact match at <paramref name="loc"/>).</returns>
+    internal static (int Index, double Score) FindBestMatch(this string text, string pattern, int loc, MatchSettings settings)
     {
         loc = Math.Max(0, Math.Min(loc, text.Length));
-
-
 
         if (text == pattern)
         {
             // Shortcut (potentially not guaranteed by the algorithm)
-            return 0;
+            return (0, loc == 0 ? 0.0 : new BitapAlgorithm(settings).MatchBitapScore(0, 0, loc, pattern));
         }
-        
+
         if (text.Length == 0)
         {
             // Nothing to match.
-            return -1;
+            return (-1, 0.0);
         }
         if (loc + pattern.Length <= text.Length
             && text.AsSpan(loc, pattern.Length).SequenceEqual(pattern))
         {
             // Perfect match at the perfect spot!  (Includes case of null pattern)
-            return loc;
+            return (loc, 0.0);
         }
 
         // Do a fuzzy compare.

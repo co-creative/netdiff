@@ -243,13 +243,13 @@ public sealed class PatchList : IReadOnlyList<Patch>, IEquatable<PatchList>
             {
                 // patch_splitMax will only provide an oversized pattern
                 // in the case of a monster delete.
-                startLoc = text.FindBestMatchIndex(text1[..Constants.MatchMaxBits], expectedLoc, match);
+                startLoc = text.FindBestMatch(text1[..Constants.MatchMaxBits], expectedLoc, match).Index;
 
                 if (startLoc != -1)
                 {
-                    endLoc = text.FindBestMatchIndex(
+                    endLoc = text.FindBestMatch(
                         text1[^Constants.MatchMaxBits..], expectedLoc + text1.Length - Constants.MatchMaxBits, match
-                        );
+                        ).Index;
 
                     if (endLoc == -1 || startLoc >= endLoc)
                     {
@@ -260,7 +260,7 @@ public sealed class PatchList : IReadOnlyList<Patch>, IEquatable<PatchList>
             }
             else
             {
-                startLoc = text.FindBestMatchIndex(text1, expectedLoc, match);
+                startLoc = text.FindBestMatch(text1, expectedLoc, match).Index;
             }
             if (startLoc == -1)
             {

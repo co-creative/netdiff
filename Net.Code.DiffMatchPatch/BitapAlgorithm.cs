@@ -24,13 +24,15 @@ internal class BitapAlgorithm(MatchSettings settings)
 
     /// <summary>
     /// Locate the best instance of 'pattern' in 'text' near 'loc' using the
-    /// Bitap algorithm.  Returns -1 if no match found.
+    /// Bitap algorithm.
     /// </summary>
     /// <param name="text">The text to search.</param>
     /// <param name="pattern">The pattern to search for.</param>
     /// <param name="startIndex">The location to search around.</param>
-    /// <returns>Best match index or -1.</returns>
-    public int Match(string text, string pattern, int startIndex)
+    /// <returns>The index of the best match, or -1 if there is none, and the score of that match
+    /// (0.0 is an exact match at <paramref name="startIndex"/>; never above the match threshold).
+    /// The score is meaningless when the index is -1.</returns>
+    public (int Index, double Score) Match(string text, string pattern, int startIndex)
     {
         // Highest score beyond which we give up.
         double scoreThreshold = _matchThreshold;
@@ -138,7 +140,7 @@ internal class BitapAlgorithm(MatchSettings settings)
             if (lastComputedRow.Length > 0)
                 rd.Return(lastComputedRow);
         }
-        return bestMatchIndex;
+        return (bestMatchIndex, scoreThreshold);
     }
 
     /// <summary>
@@ -165,7 +167,7 @@ internal class BitapAlgorithm(MatchSettings settings)
     /// <param name="expectedLocation">Expected location of match.</param>
     /// <param name="pattern">Pattern being sought.</param>
     /// <returns>Overall score for match (0.0 = good, 1.0 = bad).</returns>
-    private double MatchBitapScore(int errors, int location, int expectedLocation, string pattern)
+    internal double MatchBitapScore(int errors, int location, int expectedLocation, string pattern)
     {
         var accuracy = (float)errors / pattern.Length;
         var proximity = Math.Abs(expectedLocation - location);

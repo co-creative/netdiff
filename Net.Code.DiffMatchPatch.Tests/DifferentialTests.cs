@@ -233,7 +233,7 @@ namespace Net.Code.DiffMatchPatch.Tests
                     : RandomText(rnd, Constants.MatchMaxBits, alphabet);
                 if (pattern.Length == 0 || pattern.Length > Constants.MatchMaxBits) continue;
                 var loc = Math.Max(0, Math.Min(text.Length, start + rnd.Next(-20, 20)));
-                Assert.Equal(original.Bitap(text, pattern, loc), bitap.Match(text, pattern, loc));
+                Assert.Equal(original.Bitap(text, pattern, loc), bitap.Match(text, pattern, loc).Index);
             }
         }
 
