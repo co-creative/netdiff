@@ -153,6 +153,21 @@ namespace Net.Code.DiffMatchPatch.Tests
                 }
         }
 
+        [Fact]
+        public void TokenOverflowStaysValid()
+        {
+            // 70,000 distinct words: more than the 43,690 tokens text1 can encode, so its tail is one token.
+            var text1 = string.Join(" ", Enumerable.Range(0, 70000).Select(i => "w" + i));
+            var text2 = text1.Replace("w5 ", "x5 ");
+            Assert.Equal(text1.Length, text2.Length);
+
+            var result = Diff.Compute(text1, text2, Words);
+
+            Assert.Equal(text1, result.Text1());
+            Assert.Equal(text2, result.Text2());
+            Assert.Equal(new[] { Equal("w0 w1 w2 w3 w4 "), Delete("w5"), Insert("x5") }, result.Take(3).ToArray());
+        }
+
         private sealed class OriginalLineMode : Orig.diff_match_patch
         {
             public List<Orig.Diff> LineDiff(string text1, string text2)
