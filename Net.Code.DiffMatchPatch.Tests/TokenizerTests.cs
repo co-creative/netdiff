@@ -1,0 +1,99 @@
+using System;
+using System.Collections.Generic;
+using Xunit;
+
+namespace Net.Code.DiffMatchPatch.Tests
+{
+    public class TokenizerTests
+    {
+        private static string[] Tokens(string text, DiffGranularity granularity)
+        {
+            var tokens = new List<string>();
+            var position = 0;
+            while (position < text.Length)
+            {
+                var end = Tokenizer.TokenEnd(granularity, text, position, text.Length);
+                Assert.True(end > position, $"no progress at {position}");
+                tokens.Add(text.Substring(position, end - position));
+                position = end;
+            }
+            return tokens.ToArray();
+        }
+
+        [Theory]
+        // Spec scenario "Last line without a line feed".
+        [InlineData("a\nb", new[] { "a\n", "b" })]
+        // Spec scenario "A changed line ending is a changed line": \r is an ordinary character of its line.
+        [InlineData("a\r\nb\n", new[] { "a\r\n", "b\n" })]
+        [InlineData("\n\n", new[] { "\n", "\n" })]
+        [InlineData("a\rb", new[] { "a\rb" })]
+        [InlineData("single", new[] { "single" })]
+        public void Lines(string text, string[] expected)
+        {
+            Assert.Equal(expected, Tokens(text, DiffGranularity.Line));
+        }
+
+        [Theory]
+        // Punctuation is a token of its own.
+        [InlineData("Hello, world!", new[] { "Hello", ",", " ", "world", "!" })]
+        // Combining marks stay inside the word (e + U+0301).
+        [InlineData("cafe\u0301 cre\u0300me", new[] { "cafe\u0301", " ", "cre\u0300me" })]
+        // Numbers and connector punctuation are word code points.
+        [InlineData("snake_case 42x", new[] { "snake_case", " ", "42x" })]
+        // Limits documented in design D3.
+        [InlineData("don't 3.14", new[] { "don", "'", "t", " ", "3", ".", "14" })]
+        // Ideographs and kana are tokens one by one.
+        [InlineData("我爱猫", new[] { "我", "爱", "猫" })]
+        [InlineData("ひらがなカタカナ", new[] { "ひ", "ら", "が", "な", "カ", "タ", "カ", "ナ" })]
+        // Ideographic iteration mark (Lm) and ideographic zero (Nl) are single tokens, not word runs.
+        [InlineData("人々\u3007", new[] { "人", "々", "\u3007" })]
+        // Halfwidth katakana (U+FF66-U+FF9F), including the prolonged sound mark U+FF70 (Lm).
+        [InlineData("ｶｰﾄ", new[] { "ｶ", "ｰ", "ﾄ" })]
+        // An ideograph next to Latin letters ends the word.
+        [InlineData("abc猫def", new[] { "abc", "猫", "def" })]
+        // Hangul is written with spaces and stays in word runs.
+        [InlineData("한국어 문장", new[] { "한국어", " ", "문장" })]
+        // Line breaks are tokens of their own: \r\n, \n and \r.
+        [InlineData("one\r\ntwo\nthree\rfour", new[] { "one", "\r\n", "two", "\n", "three", "\r", "four" })]
+        [InlineData("\r\r\n\n", new[] { "\r", "\r\n", "\n" })]
+        // White-space runs: Zs, \t, \v and \f.
+        [InlineData("a \t\u00A0\v\f b", new[] { "a", " \t\u00A0\v\f ", "b" })]
+        // A white-space run stops at a line break.
+        [InlineData("a  \n  b", new[] { "a", "  ", "\n", "  ", "b" })]
+        // Other separators and controls are single code points.
+        [InlineData("a\u2028\u2028b\u0085", new[] { "a", "\u2028", "\u2028", "b", "\u0085" })]
+        // A surrogate pair (emoji) is one code point, one token.
+        [InlineData("I \U0001F600\U0001F600 it", new[] { "I", " ", "\U0001F600", "\U0001F600", " ", "it" })]
+        // A supplementary letter (U+10400, Lu) is a word code point.
+        [InlineData("a\U00010400b c", new[] { "a\U00010400b", " ", "c" })]
+        // A supplementary ideograph (U+20000) is a token of its own.
+        [InlineData("a\U00020000b", new[] { "a", "\U00020000", "b" })]
+        public void Words(string text, string[] expected)
+        {
+            Assert.Equal(expected, Tokens(text, DiffGranularity.Word));
+        }
+
+        [Fact]
+        public void LoneSurrogatesAreCodePointsOfTheirOwn()
+        {
+            // Not in [InlineData]: attribute strings can not hold lone surrogates.
+            Assert.Equal(new[] { "a", "\uD800", "b", "\uDC00", "\uDC00" }, Tokens("a\uD800b\uDC00\uDC00", DiffGranularity.Word));
+            Assert.Equal(new[] { "x", "\uD83D" }, Tokens("x\uD83D", DiffGranularity.Word));
+        }
+
+        [Fact]
+        public void WordEndStopsAtTheEndOfTheRange()
+        {
+            Assert.Equal(3, Tokenizer.TokenEnd(DiffGranularity.Word, "abcdef", 0, 3));
+            // A surrogate pair cut by the end of the range is a lone surrogate.
+            Assert.Equal(1, Tokenizer.TokenEnd(DiffGranularity.Word, "\U0001F600", 0, 1));
+            Assert.Equal(1, Tokenizer.TokenEnd(DiffGranularity.Word, "\r\n", 0, 1));
+        }
+
+        [Fact]
+        public void LineEndStopsAtTheEndOfTheRange()
+        {
+            Assert.Equal(2, Tokenizer.TokenEnd(DiffGranularity.Line, "abc\n", 0, 2));
+        }
+    }
+}
