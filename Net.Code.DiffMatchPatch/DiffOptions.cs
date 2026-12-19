@@ -9,12 +9,16 @@ public sealed record DiffOptions
     /// <summary>The unit of comparison. The default is <see cref="DiffGranularity.Character"/>.</summary>
     public DiffGranularity Granularity { get; init; } = DiffGranularity.Character;
 
-    /// <summary>The cleanup to run on the result. The default is <see cref="DiffCleanup.None"/>.</summary>
+    /// <summary>
+    /// The cleanup to run on the result. The default is <see cref="DiffCleanup.None"/>. For <see cref="DiffGranularity.Word"/>
+    /// and <see cref="DiffGranularity.Line"/> it runs on the tokens, so the result keeps its token boundaries.
+    /// </summary>
     public DiffCleanup Cleanup { get; init; } = DiffCleanup.None;
 
     /// <summary>
-    /// The cost of an edit, in characters, for <see cref="DiffCleanup.Efficiency"/>: an equality shorter than this
-    /// between edits is merged into them when that removes edits. The default is 4. Must not be negative.
+    /// The cost of an edit for <see cref="DiffCleanup.Efficiency"/>: an equality shorter than this between edits is
+    /// merged into them when that removes edits. Counted in characters, or in tokens for <see cref="DiffGranularity.Word"/>
+    /// and <see cref="DiffGranularity.Line"/>. The default is 4. Must not be negative.
     /// </summary>
     public int EditCost { get; init; } = 4;
 

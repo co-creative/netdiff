@@ -328,16 +328,43 @@ internal sealed class DiffEngine : IDisposable
     /// <summary>
     /// Find the differences between the two texts token by token (<see cref="DiffGranularity.Line"/> or
     /// <see cref="DiffGranularity.Word"/>): encode every token as one character, diff the encoded texts
-    /// without the line speed-up, and map the result back onto the texts. Every diff starts and ends on a token boundary.
+    /// without the line speed-up, clean up, and map the result back onto the texts.
+    /// Every diff starts and ends on a token boundary.
     /// </summary>
-    public void ComputeTokens(DiffGranularity granularity)
+    /// <param name="granularity"><see cref="DiffGranularity.Line"/> or <see cref="DiffGranularity.Word"/>.</param>
+    /// <param name="cleanup">
+    /// The cleanup, run on the encoded diff so that it can only move boundaries between tokens. The semantic cleanup
+    /// skips <see cref="CleanupSemanticLossless"/>, whose scores mean nothing on encoded tokens.
+    /// </param>
+    /// <param name="editCost">The edit cost, in tokens, for <see cref="DiffCleanup.Efficiency"/>.</param>
+    public void ComputeTokens(DiffGranularity granularity, DiffCleanup cleanup, int editCost)
     {
         var compressor = new TokenCompressor(granularity);
         var chars1 = compressor.Compress(_text1, TokenCompressor.MaxTokens1);
         var chars2 = compressor.Compress(_text2, TokenCompressor.MaxTokens);
         using var tokenEngine = new DiffEngine(chars1, chars2, _deadline, _token);
         tokenEngine.Compute(false);
+        tokenEngine.Cleanup(cleanup, editCost, semanticLossless: false);
         AddDecoded(tokenEngine, compressor, 0, 0);
+    }
+
+    /// <summary>
+    /// Run <paramref name="cleanup"/> on the diffs.
+    /// </summary>
+    /// <param name="cleanup">The cleanup to run.</param>
+    /// <param name="editCost">The edit cost for <see cref="DiffCleanup.Efficiency"/>.</param>
+    /// <param name="semanticLossless">Whether <see cref="DiffCleanup.Semantic"/> runs <see cref="CleanupSemanticLossless"/>.</param>
+    public void Cleanup(DiffCleanup cleanup, int editCost, bool semanticLossless = true)
+    {
+        switch (cleanup)
+        {
+            case DiffCleanup.Semantic:
+                CleanupSemantic(semanticLossless: semanticLossless);
+                break;
+            case DiffCleanup.Efficiency:
+                CleanupEfficiency(editCost);
+                break;
+        }
     }
 
     /// <summary>
@@ -660,7 +687,12 @@ internal sealed class DiffEngine : IDisposable
     /// <summary>
     /// Reduce the number of edits by eliminating semantically trivial equalities.
     /// </summary>
-    public void CleanupSemantic(int start = 0)
+    /// <param name="start">The index of the first diff to clean up.</param>
+    /// <param name="semanticLossless">
+    /// Whether to shift edits to word boundaries with <see cref="CleanupSemanticLossless"/>; <see langword="false"/>
+    /// for diffs of encoded tokens, whose characters carry no meaning.
+    /// </param>
+    public void CleanupSemantic(int start = 0, bool semanticLossless = true)
     {
         var equalities = _stack;
         equalities.Clear();
@@ -714,7 +746,8 @@ internal sealed class DiffEngine : IDisposable
         }
 
         CleanupMerge(start);
-        CleanupSemanticLossless(start);
+        if (semanticLossless)
+            CleanupSemanticLossless(start);
         EliminateOverlaps(start);
     }
 

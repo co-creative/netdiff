@@ -108,6 +108,51 @@ namespace Net.Code.DiffMatchPatch.Tests
             }
         }
 
+        [Theory]
+        [InlineData("The quick brown fox", "The slow brown dog")]
+        [InlineData("one two three four", "uno dos three cuatro")]
+        [InlineData("a\nb\nc\nd\n", "x\nb\ny\nd\n")]
+        public void CleanupKeepsTokenBoundariesInExamples(string text1, string text2)
+        {
+            foreach (var granularity in new[] { DiffGranularity.Word, DiffGranularity.Line })
+                foreach (var cleanup in new[] { DiffCleanup.Semantic, DiffCleanup.Efficiency })
+                {
+                    var result = Diff.Compute(text1, text2, new DiffOptions { Granularity = granularity, Cleanup = cleanup });
+                    Assert.Equal(text1, result.Text1());
+                    Assert.Equal(text2, result.Text2());
+                    AssertOnTokenBoundaries(text1, text2, granularity, result);
+                }
+        }
+
+        [Fact]
+        public void SemanticCleanupEliminatesWordEqualities()
+        {
+            var result = Diff.Compute("one two three four", "uno dos three cuatro", Words with { Cleanup = DiffCleanup.Semantic });
+            Assert.Equal(new[] { Delete("one two"), Insert("uno dos"), Equal(" three "), Delete("four"), Insert("cuatro") }, result.ToArray());
+        }
+
+        [Fact]
+        public void EditCostCountsTokens()
+        {
+            // " same " is 3 word tokens, fewer than the edit cost of 4, but 6 characters.
+            var result = Diff.Compute("x1 same x2", "y1 same y2", Words with { Cleanup = DiffCleanup.Efficiency, EditCost = 4 });
+            Assert.Equal(new[] { Delete("x1 same x2"), Insert("y1 same y2") }, result.ToArray());
+        }
+
+        [Theory]
+        [MemberData(nameof(Corpus))]
+        public void CleanupKeepsTokenBoundaries(string alphabet, int maxLength, DiffGranularity granularity)
+        {
+            foreach (var (a, b) in DifferentialTests.Pairs(alphabet.Length * 53 + maxLength, maxLength, alphabet))
+                foreach (var cleanup in new[] { DiffCleanup.Semantic, DiffCleanup.Efficiency })
+                {
+                    var result = Diff.Compute(a, b, new DiffOptions { Granularity = granularity, Cleanup = cleanup });
+                    Assert.Equal(a, result.Text1());
+                    Assert.Equal(b, result.Text2());
+                    AssertOnTokenBoundaries(a, b, granularity, result);
+                }
+        }
+
         private sealed class OriginalLineMode : Orig.diff_match_patch
         {
             public List<Orig.Diff> LineDiff(string text1, string text2)

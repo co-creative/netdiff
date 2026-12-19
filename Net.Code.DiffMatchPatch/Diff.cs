@@ -95,17 +95,13 @@ public readonly record struct Diff(Operation Operation, string Text)
 
         using var engine = new DiffEngine(text1, text2, DiffEngine.Deadline(options.Timeout), cancellationToken);
         if (options.Granularity == DiffGranularity.Character)
-            engine.Compute(options.LineSpeedup);
-        else
-            engine.ComputeTokens(options.Granularity);
-        switch (options.Cleanup)
         {
-            case DiffCleanup.Semantic:
-                engine.CleanupSemantic();
-                break;
-            case DiffCleanup.Efficiency:
-                engine.CleanupEfficiency(options.EditCost);
-                break;
+            engine.Compute(options.LineSpeedup);
+            engine.Cleanup(options.Cleanup, options.EditCost);
+        }
+        else
+        {
+            engine.ComputeTokens(options.Granularity, options.Cleanup, options.EditCost);
         }
         return engine.ToDiffResult();
     }
