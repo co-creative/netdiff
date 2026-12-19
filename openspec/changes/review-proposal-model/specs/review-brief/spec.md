@@ -51,9 +51,9 @@ Examples use the base text `"The Buyer shall pay within 30 days."` and the chang
 ### Requirement: The review report puts what needs attention first
 `Proposal.Review()` SHALL return a `ReviewReport` with `Items` in this order, and within each group in base order:
 1. violations (`Protected`, `OutOfScope`, `PatternChanged`, `Invariant`, `CheckFailed`);
-2. unclaimed changes (edit-anchoring);
+2. changes the agent did not account for: unclaimed changes and `OutsideIntentRegion` changes (edit-anchoring);
 3. unrealised claims;
-4. unanchored edits;
+4. unanchored edits and `UnanchoredRegion` items;
 5. stale changes;
 6. changes anchored `Fuzzy`, then `WhitespaceNormalized`;
 7. every other pending change, grouped by intent.

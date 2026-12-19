@@ -5,7 +5,7 @@ Examples in this capability use the base text `"The Buyer shall pay within 30 da
 ### Requirement: The agent edit language
 `AgentEdit` SHALL be an immutable record with `Id` (optional; `"e1"`, `"e2"`, ... in input order when absent), `IntentId`, `Find` (non-empty), `Replace`, optional `Before` and `After` context, `Occurrence` and optional `ChoiceKey`. `Occurrence` SHALL be `One` (the default: `Find` must identify exactly one place), `All` (every place) or `Nth(int n)` (the n-th place, 1-based, in base order). `Before` SHALL have to end immediately before the found text and `After` SHALL have to start immediately after it. Edits SHALL contain no line numbers or offsets.
 
-`Proposal.FromEdits(string baseText, IEnumerable<Intent> intents, IEnumerable<AgentEdit> edits, AnchorOptions? options = null, ProposalOptions? proposalOptions = null)` SHALL anchor the edits in input order and create a proposal. Each anchored place SHALL become one change of the edit's intent, with `Origin` set to an `AnchorOrigin` (edit id, method, score, matched range, occurrence). A change SHALL be narrowed to the part that differs: the common prefix and suffix of the matched text and `Replace` are removed from the change's range and replacement; the matched range stays in the origin.
+`Proposal.FromEdits(string baseText, IEnumerable<Intent> intents, IEnumerable<AgentEdit> edits, AnchorOptions? options = null, ProposalOptions? proposalOptions = null)` SHALL anchor the edits in input order and create a proposal. Each anchored place SHALL become one change of the edit's intent, with `Origin` set to an `AnchorOrigin` (edit id, method, score, matched range, occurrence). A change SHALL be narrowed to the part that differs: the common prefix and suffix of the matched text and `Replace` are removed from the change's range and replacement; the matched range stays in the origin. When the narrowed change is an insertion, its `Association` SHALL follow the anchor: `Before` (attached to the text before it) when at least one character of the matched text `Before + Find + After` precedes the insertion point, and `After` when the insertion point is the start of the matched text.
 
 #### Scenario: A unique exact edit
 - **WHEN** an edit with `Find` `"30 days"` and `Replace` `"45 days"` is anchored
@@ -18,6 +18,14 @@ Examples in this capability use the base text `"The Buyer shall pay within 30 da
 #### Scenario: The n-th occurrence
 - **WHEN** the same edit with `Occurrence` `Nth(2)` is anchored
 - **THEN** the proposal has one change, at 40
+
+#### Scenario: An insertion anchored on the text before it
+- **WHEN** an edit with `Find` `"30 days"` and `Replace` `"30 calendar days"` is anchored
+- **THEN** the change inserts `"calendar "` at 30 with `Association` `Before`
+
+#### Scenario: An insertion at the start of its anchor
+- **WHEN** an edit with `Find` `"days."` and `Replace` `"calendar days."` is anchored
+- **THEN** the change inserts `"calendar "` at 30 with `Association` `After`
 
 #### Scenario: Context selects the place
 - **WHEN** an edit with `Find` `"Buyer"`, `Before` `"The "`, `After` `" may"` and `Replace` `"Purchaser"` is anchored
@@ -84,6 +92,21 @@ A later method SHALL NOT be tried when an earlier one finds any place, so an exa
 #### Scenario: An unrealised claim
 - **WHEN** the same texts are used with the claim `"30"` → `"60"` for `i2`
 - **THEN** that claim is in `UnrealisedClaims`, and the change of `"30"` to `"45"` is in `Unclaimed`
+
+### Requirement: Intents claim the regions they touch
+`Intent.Within` SHALL be an optional list of `RegionAnchor`s (`Find`, optional `Before` and `After`, `Occurrence`), anchored in the base by the same ladder as edits. The anchored ranges SHALL be the intent's *claimed regions*, available from `Proposal.GetIntentRegions(intentId)`. When an intent has claimed regions, every change of the intent SHALL lie inside one of them (an insertion at a region's start or end counts as inside); a change that does not SHALL be reported as `OutsideIntentRegion` in the review report (review-brief). A region anchor that does not anchor SHALL be reported as `UnanchoredRegion`, with its reason and candidates as for edits, and SHALL claim nothing. An intent without `Within` claims no regions and is not checked.
+
+#### Scenario: A change inside its intent's region
+- **WHEN** intent `i2` has `Within` `[ "within 30 days" ]` and its edit replaces `"30"` with `"45"`
+- **THEN** the region of `i2` is (20, 14), and the review report has no `OutsideIntentRegion` item
+
+#### Scenario: A change outside its intent's region
+- **WHEN** the same intent `i2` also has an edit with `Find` `"Buyer may"` and `Replace` `"Purchaser may"`
+- **THEN** the review report has an `OutsideIntentRegion` item for the change at 40
+
+#### Scenario: A region that does not anchor
+- **WHEN** an intent has `Within` `[ "Section 4" ]`
+- **THEN** the review report has an `UnanchoredRegion` item for that intent, and its changes are not checked against a region
 
 ### Requirement: Public fuzzy match
 `Match.Find(string text, string pattern, int expectedLocation, MatchSettings? settings = null)` SHALL return the original's `match_main` location as a `MatchResult?` with `Index` and `Score`, or `null` when there is no match. `Score` SHALL be the Bitap score of the chosen location (0 for an exact match at the expected location). Patterns longer than 32 characters SHALL throw `ArgumentException`, as in the original.

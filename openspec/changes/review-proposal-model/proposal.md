@@ -54,3 +54,12 @@ None. The capabilities of `v2-review-foundations` (`change-set`, `three-way-merg
 - Real-time collaborative editing (CRDT, OT servers). Rebase is a step the application calls, not a sync protocol.
 - UI. The library provides the model, the report and attributed text; rendering is the application's.
 - Storage, users and permissions. Decision metadata is an opaque slot.
+
+## Deferred
+
+Discussed while designing this change and left for later changes of their own. Each needs an OpenSpec change before work starts.
+
+- **Move detection.** Diffs and the render model show moved text as a deletion and an insertion. A reviewer should see "this paragraph moved" (and what changed inside it). This is an algorithm of its own, with no counterpart in the original diff-match-patch; rebase already recovers moved changes by re-anchoring (proposal-rebase), but diffs and the review UI do not show moves.
+- **Formatting changes shown apart from content changes.** A view or diff option that separates whitespace and line-wrapping changes from changes to the words, so a reviewer can hide or batch-accept reformatting. Whitespace-normalised anchoring (edit-anchoring) covers only the anchoring side.
+- **Re-wrapping the agent's replacement to the base's layout** when an edit anchored with whitespace normalisation (design, Open Questions).
+- **Structural diffs for code** (syntax trees, e.g. Roslyn for C#). A non-goal for this library as long as it diffs plain text; recorded here because it came up as the natural next step for code review.

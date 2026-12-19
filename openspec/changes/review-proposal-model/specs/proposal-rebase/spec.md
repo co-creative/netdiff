@@ -43,7 +43,7 @@ When a change in conflict has an `AnchorOrigin` and `RebaseOptions.Reanchor` is 
 - **THEN** the change is `Stale`
 
 ### Requirement: Brief ranges move with the base
-Every range in the brief (`Scope`, `Protect`) SHALL be mapped with `ChangeSet.MapRange`. A range that is `Modified` SHALL grow to cover the base's replacement text; a range that is `Deleted` SHALL be removed and reported in `RebaseResult.RemovedBriefRanges`.
+Every range in the brief (`Scope`, `Protect`) and every claimed region of an intent SHALL be mapped with `ChangeSet.MapRange`. A range that is `Modified` SHALL grow to cover the base's replacement text; a range that is `Deleted` SHALL be removed and reported in `RebaseResult.RemovedBriefRanges`.
 
 #### Scenario: Scope moves
 - **WHEN** a proposal with `Scope` (20, 14) (`"within 30 days"`) is rebased onto `"Today, The Buyer shall pay within 30 days."`

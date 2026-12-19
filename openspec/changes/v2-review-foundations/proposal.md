@@ -67,5 +67,6 @@ None. `openspec/specs/` is empty; the 1.0 surface is not specified there, so the
 - Full UAX #29 word segmentation and dictionary-based segmentation for scripts written without spaces (Thai, Lao, Khmer, Burmese).
 - Side-by-side rows, HTML or any UI rendering beyond the model and the unified diff text.
 - Reading unified diffs back in, or applying them.
+- Move detection in diffs and the render model, and showing formatting changes apart from content changes: deferred to later changes (listed under "Deferred" in `review-proposal-model`).
 - A public fuzzy-match API (`match_main`). The match score is reported through `Apply`; the public `Match` API is added by `review-proposal-model`, which needs it for anchoring edits.
 - Changing the diff, match or patch algorithms, or the patch and delta text formats.
