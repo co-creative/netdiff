@@ -7,11 +7,11 @@
 
 ## 2. Proposal model
 
-- [ ] 2.1 Write failing tests `ProposalTests` for the review-proposal scenarios on creation, immutability, unique ids, overlap rejection, same-offset insertions, choice groups, insertion next to a replacement, and deterministic ids
-- [ ] 2.2 Implement `Proposal`, `ProposedChange`, `ChangeState`, `ChoiceGroup`, `ProposalOptions`, the base hash, the sorted change array and the decision dictionary (design R3, R4, R5, R17); turns 2.1 green
-- [ ] 2.3 Write failing tests `ProposalDecisionTests` for accept, reject, modify (`ProposedText`), reopen, choose, accept-in-group refused, stale and already-applied refusals, and the `Can...` methods returning the same reasons as the exceptions; then implement the decisions (design R6)
-- [ ] 2.4 Write failing tests `IntentTests` for atomic intents, split, `Requires` (accept order, blocked, withdrawal refused), cycles and unknown ids rejected, and derived status for every case of the requirement; then implement `Intent`, cohesion and status (design R7)
-- [ ] 2.5 Write failing tests `ProposalRenderTests` for `Apply`, `Preview`, nothing decided and an undecided choice group; then implement `Render(PendingPolicy)` as one pass with a `StringBuilder` sized to the result
+- [x] 2.1 Write failing tests `ProposalTests` for the review-proposal scenarios on creation, immutability, unique ids, overlap rejection, same-offset insertions, choice groups, insertion next to a replacement, and deterministic ids
+- [x] 2.2 Implement `Proposal`, `ProposedChange`, `ChangeState`, `ChoiceGroup`, `ProposalOptions`, the base hash, the sorted change array and the decision dictionary (design R3, R4, R5, R17); turns 2.1 green
+- [x] 2.3 Write failing tests `ProposalDecisionTests` for accept, reject, modify (`ProposedText`), reopen, choose, accept-in-group refused, stale and already-applied refusals, and the `Can...` methods returning the same reasons as the exceptions; then implement the decisions (design R6)
+- [x] 2.4 Write failing tests `IntentTests` for atomic intents, split, `Requires` (accept order, blocked, withdrawal refused), cycles and unknown ids rejected, and derived status for every case of the requirement; then implement `Intent`, cohesion and status (design R7)
+- [x] 2.5 Write failing tests `ProposalRenderTests` for `Apply`, `Preview`, nothing decided and an undecided choice group; then implement `Render(PendingPolicy)` as one pass with a `StringBuilder` sized to the result
 
 ## 3. Provenance
 
