@@ -1,0 +1,16 @@
+one-change 3
+one-change 1
+several-hunks 2
+merge-2n 2
+split-2n-plus-1 2
+insert-start 3
+delete-end 3
+no-eol-old 3
+no-eol-new 3
+no-eol-both 3
+crlf 3
+crlf 0
+identical 3
+zero-context 0
+zero-context 1
+empty-old 3

@@ -1,0 +1,10 @@
+--- old
++++ new
+@@ -2,4 +2,4 @@
+ line 2
+ line 3
+ line 4
+-last
+\ No newline at end of file
++LAST
+\ No newline at end of file

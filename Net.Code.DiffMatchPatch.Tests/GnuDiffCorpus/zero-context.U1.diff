@@ -1,0 +1,10 @@
+--- old
++++ new
+@@ -3,2 +3,3 @@
+ line 3
++inserted
+ line 4
+@@ -6,3 +7,2 @@
+ line 6
+-line 7
+ line 8

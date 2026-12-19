@@ -1,0 +1,22 @@
+--- old
++++ new
+@@ -1,4 +1,4 @@
+ line 1
+-line 2
++two
+ line 3
+ line 4
+@@ -8,5 +8,5 @@
+ line 8
+ line 9
+-line 10
++ten
+ line 11
+ line 12
+@@ -16,5 +16,5 @@
+ line 16
+ line 17
+-line 18
++eighteen
+ line 19
+ line 20

@@ -1,0 +1,9 @@
+--- old
++++ new
+@@ -1,4 +1,5 @@
+ one
+-two
++TWO
+ three
+ four
++five
