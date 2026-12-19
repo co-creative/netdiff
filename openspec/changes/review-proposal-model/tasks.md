@@ -15,9 +15,9 @@
 
 ## 3. Provenance
 
-- [ ] 3.1 Write failing tests `AttributedTextTests` for the review-provenance scenarios (accepted change, preview spans, spans cover the text as a property over generated proposals, decision metadata on origins)
-- [ ] 3.2 Implement `AttributedText`, `AttributedSpan`, `SpanOrigin` (`BaseOrigin`, `ChangeOrigin`, `ExternalOrigin`) and `DecisionMetadata`, recording spans in the render pass (design R15); turns 3.1 green
-- [ ] 3.3 Write failing test `AttributedTextTests.RoundTwoKeepsRoundOneOrigins`; then accept `AttributedText` as base in every factory and carry base spans through rendering
+- [x] 3.1 Write failing tests `AttributedTextTests` for the review-provenance scenarios (accepted change, preview spans, spans cover the text as a property over generated proposals, decision metadata on origins)
+- [x] 3.2 Implement `AttributedText`, `AttributedSpan`, `SpanOrigin` (`BaseOrigin`, `ChangeOrigin`, `ExternalOrigin`) and `DecisionMetadata`, recording spans in the render pass (design R15); turns 3.1 green
+- [x] 3.3 Write failing test `AttributedTextTests.RoundTwoKeepsRoundOneOrigins`; then accept `AttributedText` as base in every factory and carry base spans through rendering
 
 ## 4. Edit anchoring
 

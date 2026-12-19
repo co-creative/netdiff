@@ -4,7 +4,7 @@ Examples use the base text `"The Buyer shall pay within 30 days."` and the chang
 
 ### Requirement: Rendered text says where every character came from
 `AttributedText` SHALL be an immutable type with `Text` and `Spans`, an `ImmutableArray<AttributedSpan>` of `Start`, `Length` and `Origin`. The spans SHALL be ordered, SHALL not overlap, SHALL cover `Text` exactly and SHALL not be empty; adjacent spans with equal origins SHALL be combined (base spans only when their base offsets are contiguous). `SpanOrigin` SHALL be one of:
-- `BaseOrigin(int BaseStart)`: text of the proposal's base at that offset;
+- `BaseOrigin(int BaseStart)`: text of the base the attribution started from (the first round's base, or this proposal's base when it is a plain string), at that offset;
 - `ChangeOrigin(string ProposalId, string ChangeId, string? IntentId, ChangeState State, DecisionMetadata? Decision)`: text a change produced;
 - `ExternalOrigin`: text that entered through a rebase (the person's own edits) into a base that was attributed.
 
