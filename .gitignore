@@ -194,3 +194,6 @@ benchmark/
 # Documentation site output
 _site/
 artifacts/
+
+# APM dependencies
+apm_modules/
