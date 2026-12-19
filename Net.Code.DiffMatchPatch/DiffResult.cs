@@ -53,6 +53,50 @@ public readonly struct DiffResult : IReadOnlyList<Diff>, IEquatable<DiffResult>
     /// <param name="index">The zero-based index.</param>
     public Diff this[int index] => Diffs[index];
 
+    /// <summary>
+    /// The change set whose edits are the changes of this diff: each run of deletions and insertions between two
+    /// equalities becomes one edit over the diff's source text. A run whose deleted and inserted texts are equal
+    /// changes nothing and is left out.
+    /// </summary>
+    /// <returns>A change set over the source text that gives the destination text.</returns>
+    public ChangeSet ToChangeSet()
+    {
+        var edits = new List<TextEdit>();
+        var position = 0;
+        var runStart = 0;
+        var deleted = new StringBuilder();
+        var inserted = new StringBuilder();
+        foreach (var diff in Diffs)
+        {
+            switch (diff.Operation)
+            {
+                case Operation.Delete:
+                    deleted.Append(diff.Text);
+                    position += diff.TextLength;
+                    break;
+                case Operation.Insert:
+                    inserted.Append(diff.Text);
+                    break;
+                default:
+                    if (diff.TextLength == 0) break;
+                    AddRun();
+                    position += diff.TextLength;
+                    runStart = position;
+                    break;
+            }
+        }
+        AddRun();
+        return ChangeSet.Canonical(position, edits);
+
+        void AddRun()
+        {
+            if (deleted.Length != inserted.Length || !deleted.Equals(inserted))
+                edits.Add(new TextEdit(runStart, deleted.Length, inserted.ToString()));
+            deleted.Clear();
+            inserted.Clear();
+        }
+    }
+
     /// <summary>The diffs as an <see cref="ImmutableList{T}"/>.</summary>
     public ImmutableList<Diff> ToImmutableList() => Diffs.ToImmutableList();
 
