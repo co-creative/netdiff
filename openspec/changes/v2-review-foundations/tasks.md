@@ -1,6 +1,6 @@
 ## 1. Baseline
 
-- [ ] 1.1 Add BenchmarkDotNet benchmarks for the 1.0 `Diff.Compute` (character, with and without `checklines`), `Patch.Compute` and `Apply` (exact, fuzzy and failing targets) on `Speedtest1.txt`/`Speedtest2.txt`, run them on 1.0.0 and keep the results as the baseline for tasks 9.x
+- [x] 1.1 Add BenchmarkDotNet benchmarks for the 1.0 `Diff.Compute` (character, with and without `checklines`), `Patch.Compute` and `Apply` (exact, fuzzy and failing targets) on `Speedtest1.txt`/`Speedtest2.txt`, run them on 1.0.0 and keep the results as the baseline for tasks 9.x
 - [ ] 1.2 Set `<Version>` in `Net.Code.DiffMatchPatch.csproj` to `2.0.0` (no test; checked by the pack step of `release.yml`)
 
 ## 2. API clean-up (tests first)
