@@ -1,0 +1,35 @@
+{
+  "id": "yaml-nonunique-crlf.haiku",
+  "scenario": "yaml-nonunique-crlf",
+  "patterns": [
+    "non-unique",
+    "line-endings"
+  ],
+  "model": "Claude Haiku 5.5",
+  "date": "2026-12-19",
+  "produced": "Agent answered the prompt in raw/prompt.txt (shown text and request only; it never saw base or intended) with no other sources; its answer is in raw/answer-haiku.json and copied here unchanged.",
+  "instruction": "Payments calls should fail faster but retry more: give the payments client a 10 second timeout and 5 retries. Leave the other clients alone.",
+  "shown": "# Outbound HTTP clients\nclients:\n  catalog:\n    baseUrl: https://catalog.internal.example.com\n    timeoutSeconds: 30\n    retries: 3\n  payments:\n    baseUrl: https://payments.internal.example.com\n    timeoutSeconds: 30\n    retries: 3\n    circuitBreaker:\n      failureThreshold: 5\n      breakSeconds: 60\n  shipping:\n    baseUrl: https://shipping.internal.example.com\n    timeoutSeconds: 30\n    retries: 3\n\nlogging:\n  level: Information\n  includeScopes: true\n",
+  "base": "# Outbound HTTP clients\r\nclients:\r\n  catalog:\r\n    baseUrl: https://catalog.internal.example.com\r\n    timeoutSeconds: 30\r\n    retries: 3\r\n  payments:\r\n    baseUrl: https://payments.internal.example.com\r\n    timeoutSeconds: 30\r\n    retries: 3\r\n    circuitBreaker:\r\n      failureThreshold: 5\r\n      breakSeconds: 60\r\n  shipping:\r\n    baseUrl: https://shipping.internal.example.com\r\n    timeoutSeconds: 30\r\n    retries: 3\r\n\r\nlogging:\r\n  level: Information\r\n  includeScopes: true\r\n",
+  "intended": "# Outbound HTTP clients\r\nclients:\r\n  catalog:\r\n    baseUrl: https://catalog.internal.example.com\r\n    timeoutSeconds: 30\r\n    retries: 3\r\n  payments:\r\n    baseUrl: https://payments.internal.example.com\r\n    timeoutSeconds: 10\r\n    retries: 5\r\n    circuitBreaker:\r\n      failureThreshold: 5\r\n      breakSeconds: 60\r\n  shipping:\r\n    baseUrl: https://shipping.internal.example.com\r\n    timeoutSeconds: 30\r\n    retries: 3\r\n\r\nlogging:\r\n  level: Information\r\n  includeScopes: true\r\n",
+  "notes": "Base uses CRLF; the agent is shown LF. 'timeoutSeconds: 30' and 'retries: 3' occur three times each (catalog, payments, shipping); the payments ones are the 2nd occurrences. A single-line find needs occurrence 2 or context, and context that spans a line break only anchors by whitespace normalisation (LF vs CRLF). A multi-line find from 'payments:' through 'retries: 3' likewise anchors only by whitespace normalisation. 'retries: 5' must not land in circuitBreaker (failureThreshold: 5). Intended places: payments timeoutSeconds 30 -> 10 and retries 3 -> 5.",
+  "agentEdits": {
+    "intents": [
+      {
+        "id": "i1",
+        "description": "Set the payments client timeout to 10 seconds and retries to 5",
+        "rationale": "Requested values for the payments client only; catalog and shipping are unchanged",
+        "cohesion": "atomic"
+      }
+    ],
+    "edits": [
+      {
+        "intentId": "i1",
+        "find": "timeoutSeconds: 30\n    retries: 3",
+        "before": "https://payments.internal.example.com\n    ",
+        "replace": "timeoutSeconds: 10\n    retries: 5",
+        "occurrence": "one"
+      }
+    ]
+  }
+}

@@ -1,0 +1,33 @@
+{
+  "id": "contract-stale-near-target.haiku",
+  "scenario": "contract-stale-near-target",
+  "patterns": [
+    "stale-base"
+  ],
+  "model": "Claude Haiku 5.5",
+  "date": "2026-12-19",
+  "produced": "Agent answered the prompt in raw/prompt.txt (shown text and request only; it never saw base or intended) with no other sources; its answer is in raw/answer-haiku.json and copied here unchanged.",
+  "instruction": "Double the liability cap period in 10.2 to twenty-four months.",
+  "shown": "10. LIMITATION OF LIABILITY\n\n10.1 Nothing in this Agreement limits either party's liability for death\nor personal injury caused by its negligence, for fraud or fraudulent\nmisrepresentation, or for any other liability that cannot be limited by\nlaw.\n\n10.2 Subject to clause 10.1, the total liability of each party arising\nunder or in connection with this Agreement, whether in contract, tort\n(including negligence) or otherwise, shall not exceed the fees paid by\nthe Customer in the twelve (12) months before the event\ngiving rise to the claim.\n\n10.3 Subject to clause 10.1, neither party shall be liable for any loss\nof profit, loss of goodwill or any indirect or\nconsequential loss.\n",
+  "base": "10. LIMITATION OF LIABILITY\n\n10.1 Nothing in this Agreement limits either party's liability for death\nor personal injury caused by its negligence, for fraud or fraudulent\nmisrepresentation, or for any other liability that cannot be limited by\nlaw.\n\n10.2 Subject to clause 10.1, the total liability of each party arising\nunder or in connection with this Agreement, whether in contract, tort\n(including negligence) or otherwise, shall not exceed the fees paid or\npayable by the Customer in the twelve (12) months before the event\ngiving rise to the claim.\n\n10.3 Subject to clause 10.1, neither party shall be liable for any loss\nof profit, loss of revenue, loss of goodwill or any indirect or\nconsequential loss.\n",
+  "intended": "10. LIMITATION OF LIABILITY\n\n10.1 Nothing in this Agreement limits either party's liability for death\nor personal injury caused by its negligence, for fraud or fraudulent\nmisrepresentation, or for any other liability that cannot be limited by\nlaw.\n\n10.2 Subject to clause 10.1, the total liability of each party arising\nunder or in connection with this Agreement, whether in contract, tort\n(including negligence) or otherwise, shall not exceed the fees paid or\npayable by the Customer in the twenty-four (24) months before the event\ngiving rise to the claim.\n\n10.3 Subject to clause 10.1, neither party shall be liable for any loss\nof profit, loss of revenue, loss of goodwill or any indirect or\nconsequential loss.\n",
+  "notes": "The agent sees an older draft: since then 'fees paid by the Customer' became 'fees paid or payable by the Customer' (right before the target) and 10.3 gained 'loss of revenue'. A find with context such as 'fees paid by the Customer in the twelve (12) months' is not in the base (neither exact nor whitespace-normalised; fuzzy may find it); a find of just 'twelve (12) months' anchors exactly. Intended place: 'twelve (12)' in 10.2.",
+  "agentEdits": {
+    "intents": [
+      {
+        "id": "i1",
+        "description": "Double the liability cap period in clause 10.2 from twelve (12) to twenty-four (24) months",
+        "rationale": "Requested period; number kept in words and in brackets",
+        "cohesion": "atomic"
+      }
+    ],
+    "edits": [
+      {
+        "intentId": "i1",
+        "find": "twelve (12) months",
+        "replace": "twenty-four (24) months",
+        "occurrence": "one"
+      }
+    ]
+  }
+}

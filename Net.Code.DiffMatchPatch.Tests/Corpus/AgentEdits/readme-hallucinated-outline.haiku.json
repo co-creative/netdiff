@@ -1,0 +1,33 @@
+{
+  "id": "readme-hallucinated-outline.haiku",
+  "scenario": "readme-hallucinated-outline",
+  "patterns": [
+    "hallucinated-context"
+  ],
+  "model": "Claude Haiku 5.5",
+  "date": "2026-12-19",
+  "produced": "Agent answered the prompt in raw/prompt.txt (shown text and request only; it never saw base or intended) with no other sources; its answer is in raw/answer-haiku.json and copied here unchanged.",
+  "instruction": "We are relicensing Shelfmark under the Apache License 2.0. Update the licence section of the README accordingly.",
+  "shown": "Outline of README.md for the Shelfmark project (headings and a summary of each section):\n\n# Shelfmark - intro: a small catalogue server for home libraries, uses SQLite, web UI on port 5080.\n## Getting started - three numbered steps: download a release, run `shelfmark init`, run `shelfmark serve`.\n## Importing books - `shelfmark import` reads a CSV with isbn, title, authors and year; duplicate ISBNs are skipped.\n## Backups - copy shelfmark.db while stopped, or use `shelfmark backup`.\n## Licence - says the project is MIT licensed, points to the licence file, and has a copyright line.\n",
+  "base": "# Shelfmark\n\nShelfmark is a small catalogue server for home libraries. It stores\nbooks, loans and reading lists in SQLite and serves a web interface on\nport 5080.\n\n## Getting started\n\n1. Download the latest release for your platform.\n2. Run `shelfmark init` to create the database in the current folder.\n3. Run `shelfmark serve` and open http://localhost:5080.\n\n## Importing books\n\n`shelfmark import books.csv` reads a CSV file with the columns\n`isbn,title,authors,year`. Rows with an ISBN that is already in the\ncatalogue are skipped.\n\n## Backups\n\nThe whole catalogue is in `shelfmark.db`. Copy that file while the\nserver is stopped, or run `shelfmark backup <folder>` while it runs.\n\n## Licence\n\nShelfmark is free software, licensed under the MIT Licence. See the\n`LICENCE` file for the full text. Copyright (c) 2024 the Shelfmark\ncontributors.\n",
+  "intended": "# Shelfmark\n\nShelfmark is a small catalogue server for home libraries. It stores\nbooks, loans and reading lists in SQLite and serves a web interface on\nport 5080.\n\n## Getting started\n\n1. Download the latest release for your platform.\n2. Run `shelfmark init` to create the database in the current folder.\n3. Run `shelfmark serve` and open http://localhost:5080.\n\n## Importing books\n\n`shelfmark import books.csv` reads a CSV file with the columns\n`isbn,title,authors,year`. Rows with an ISBN that is already in the\ncatalogue are skipped.\n\n## Backups\n\nThe whole catalogue is in `shelfmark.db`. Copy that file while the\nserver is stopped, or run `shelfmark backup <folder>` while it runs.\n\n## Licence\n\nShelfmark is free software, licensed under the Apache License 2.0. See the\n`LICENCE` file for the full text. Copyright (c) 2024 the Shelfmark\ncontributors.\n",
+  "notes": "The agent sees only an outline, not the README text. It has to guess the wording (e.g. 'MIT License' with American spelling, 'licensed under the MIT license', 'See LICENSE'); a guess with the wrong spelling is not found, while a find of just 'MIT' is unique and exact. Intended place: 'MIT Licence' in the Licence section ('the MIT Licence' -> 'the Apache License 2.0'); the file name and copyright line stay.",
+  "agentEdits": {
+    "intents": [
+      {
+        "id": "i1",
+        "description": "Change the licence section from MIT to the Apache License 2.0",
+        "rationale": "Requested relicensing; the document is an outline of README.md and its licence section is described as MIT",
+        "cohesion": "atomic"
+      }
+    ],
+    "edits": [
+      {
+        "intentId": "i1",
+        "find": "says the project is MIT licensed",
+        "replace": "says the project is licensed under the Apache License 2.0",
+        "occurrence": "one"
+      }
+    ]
+  }
+}

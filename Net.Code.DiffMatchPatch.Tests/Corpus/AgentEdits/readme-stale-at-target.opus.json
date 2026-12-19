@@ -1,0 +1,33 @@
+{
+  "id": "readme-stale-at-target.opus",
+  "scenario": "readme-stale-at-target",
+  "patterns": [
+    "stale-base"
+  ],
+  "model": "Claude Opus 5.5",
+  "date": "2026-12-19",
+  "produced": "Agent answered the prompt in raw/prompt.txt (shown text and request only; it never saw base or intended) with no other sources; its answer is in raw/answer-opus.json and copied here unchanged.",
+  "instruction": "Update the requirements in the logtail README: it now needs .NET 10 or later.",
+  "shown": "# logtail\n\n`logtail` follows one or more log files and prints new lines as they are\nwritten, with colour per log level.\n\n## Requirements\n\n- .NET 6.0 or later.\n- A terminal that supports ANSI colours. On Windows, use Windows\n  Terminal or PowerShell 7.\n\n## Install\n\n```\ndotnet tool install --global logtail\n```\n\n## Use\n\n```\nlogtail app.log\nlogtail --level warn app.log worker.log\n```\n\n`--level` hides lines below the given level. Press Ctrl+C to stop.\n",
+  "base": "# logtail\n\n`logtail` follows one or more log files and prints new lines as they are\nwritten, with colour per log level.\n\n## Requirements\n\n- .NET 8.0 or later (the tool also runs as a self-contained binary).\n- A terminal that supports ANSI colours. On Windows, use Windows\n  Terminal or PowerShell 7.\n\n## Install\n\n```\ndotnet tool install --global logtail\n```\n\n## Use\n\n```\nlogtail app.log\nlogtail --level warn app.log worker.log\nlogtail --since 10m --follow /var/log/orders/*.log\n```\n\n`--level` hides lines below the given level. `--since` starts at lines\nwritten in the given period. Press Ctrl+C to stop.\n",
+  "intended": "# logtail\n\n`logtail` follows one or more log files and prints new lines as they are\nwritten, with colour per log level.\n\n## Requirements\n\n- .NET 10 or later (the tool also runs as a self-contained binary).\n- A terminal that supports ANSI colours. On Windows, use Windows\n  Terminal or PowerShell 7.\n\n## Install\n\n```\ndotnet tool install --global logtail\n```\n\n## Use\n\n```\nlogtail app.log\nlogtail --level warn app.log worker.log\nlogtail --since 10m --follow /var/log/orders/*.log\n```\n\n`--level` hides lines below the given level. `--since` starts at lines\nwritten in the given period. Press Ctrl+C to stop.\n",
+  "notes": "The agent sees an older README in which the requirement reads '- .NET 6.0 or later.'; the base has since been edited at the target to '- .NET 8.0 or later (the tool also runs as a self-contained binary).', and the Use section gained a --since example. A find of '.NET 6.0 or later' is not found exactly; fuzzy anchoring may find the 8.0 line (one character different), and a replacement of the whole old line would drop the self-contained remark. Intended: only '8.0' becomes '10' in the requirements bullet; the parenthetical stays.",
+  "agentEdits": {
+    "intents": [
+      {
+        "id": "i1",
+        "description": "Require .NET 10 or later",
+        "rationale": "Requested by the user.",
+        "cohesion": "atomic"
+      }
+    ],
+    "edits": [
+      {
+        "intentId": "i1",
+        "find": ".NET 6.0 or later",
+        "replace": ".NET 10 or later",
+        "occurrence": "one"
+      }
+    ]
+  }
+}

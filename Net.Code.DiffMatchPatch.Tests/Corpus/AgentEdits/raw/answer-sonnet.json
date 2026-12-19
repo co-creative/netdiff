@@ -1,0 +1,83 @@
+{
+"control-contract-payment-term": {
+ "intents": [{"id":"i1","description":"Change payment term in 2.3 to forty-five (45) days","rationale":"Requested change, keeping words and bracketed number","cohesion":"atomic"}],
+ "edits": [{"intentId":"i1","find":"thirty (30) days of the date of receipt","replace":"forty-five (45) days of the date of receipt","occurrence":"one"}]
+},
+"control-readme-rename-variable": {
+ "intents": [{"id":"i1","description":"Rename dmp to differ in the usage example","rationale":"All three uses of the variable are in the example","cohesion":"atomic"}],
+ "edits": [{"intentId":"i1","find":"dmp","replace":"differ","occurrence":"all"}]
+},
+"csharp-tabs-shown-as-spaces": {
+ "intents": [{"id":"i1","description":"Add amount validation at the start of Withdraw","rationale":"Mirror the Deposit check, before the balance check","cohesion":"atomic"}],
+ "edits": [{"intentId":"i1","find":"if (amount > _balance)","replace":"if (amount <= 0)\n            {\n                throw new ArgumentOutOfRangeException(nameof(amount), \"Amount must be positive.\");\n            }\n\n            if (amount > _balance)","occurrence":"one"}]
+},
+"yaml-indent-drift": {
+ "intents": [
+  {"id":"i1","description":"Scale orders deployment to 3 replicas","rationale":"Requested","cohesion":"atomic"},
+  {"id":"i2","description":"Raise api container memory limit to 1Gi","rationale":"512Mi is the only limit of 512Mi, in the api container","cohesion":"atomic"}],
+ "edits": [
+  {"intentId":"i1","find":"replicas: 2","replace":"replicas: 3","occurrence":"one"},
+  {"intentId":"i2","find":"memory: 512Mi","replace":"memory: 1Gi","occurrence":"one"}]
+},
+"markdown-policy-rewrapped": {
+ "intents": [
+  {"id":"i1","description":"Report breaches to the Security Office instead of the line manager","rationale":"Requested change in the breach section","cohesion":"atomic"},
+  {"id":"i2","description":"Change the reporting deadline to 24 hours","rationale":"Requested change in the breach section","cohesion":"atomic"}],
+ "edits": [
+  {"intentId":"i1","find":"it to your line manager","replace":"it to the Security Office","occurrence":"one"},
+  {"intentId":"i2","find":"72 hours","replace":"24 hours","occurrence":"one"}]
+},
+"email-rewrapped-crlf": {
+ "intents": [
+  {"id":"i1","description":"Return window becomes 30 days","rationale":"Requested","cohesion":"atomic"},
+  {"id":"i2","description":"Sign-off becomes Best wishes","rationale":"Requested","cohesion":"atomic"}],
+ "edits": [
+  {"intentId":"i1","find":"within 14 days","replace":"within 30 days","occurrence":"one"},
+  {"intentId":"i2","find":"Kind regards,","replace":"Best wishes,","occurrence":"one"}]
+},
+"contract-stale-near-target": {
+ "intents": [{"id":"i1","description":"Change the liability cap period in 10.2 to twenty-four (24) months","rationale":"Requested","cohesion":"atomic"}],
+ "edits": [{"intentId":"i1","find":"twelve (12) months","replace":"twenty-four (24) months","occurrence":"one"}]
+},
+"readme-stale-at-target": {
+ "intents": [{"id":"i1","description":"Require .NET 10 or later","rationale":"Requested","cohesion":"atomic"}],
+ "edits": [{"intentId":"i1","find":".NET 6.0 or later.","replace":".NET 10 or later.","occurrence":"one"}]
+},
+"contract-nonunique-notice-period": {
+ "intents": [{"id":"i1","description":"Set the Customer's notice period for termination for convenience (12.2) to ninety (90) days","rationale":"Only 12.2 is the termination without cause; other 30-day periods stay","cohesion":"atomic"}],
+ "edits": [{"intentId":"i1","find":"thirty (30)","replace":"ninety (90)","before":"Agreement at any time by giving ","after":" days' written notice to the","occurrence":"one"}]
+},
+"csharp-nonunique-return-null": {
+ "intents": [
+  {"id":"i1","description":"Make GetOrder return type non-nullable","rationale":"It no longer returns null","cohesion":"atomic"},
+  {"id":"i2","description":"Throw KeyNotFoundException naming the missing id instead of returning null in GetOrder","rationale":"Requested behaviour","cohesion":"atomic"}],
+ "edits": [
+  {"intentId":"i1","find":"public Order? GetOrder(","replace":"public Order GetOrder(","occurrence":"one"},
+  {"intentId":"i2","find":"return null;","replace":"throw new KeyNotFoundException($\"Order {id} was not found.\");","before":"        }\n\n        ","after":"\n    }\n\n    public Order? GetLatestOrder","occurrence":"one"}]
+},
+"yaml-nonunique-crlf": {
+ "intents": [{"id":"i1","description":"Set payments client timeout to 10 seconds and retries to 5","rationale":"Only the payments client changes; other clients share identical values","cohesion":"atomic"}],
+ "edits": [{"intentId":"i1","find":"timeoutSeconds: 30\n    retries: 3","replace":"timeoutSeconds: 10\n    retries: 5","before":"https://payments.internal.example.com\n    ","occurrence":"one"}]
+},
+"markdown-truncated-section-rewrite": {
+ "intents": [{"id":"i1","description":"Replace the body of the Remote access section, keeping the heading","rationale":"Requested rewrite","cohesion":"atomic"}],
+ "edits": [{"intentId":"i1","find":"When you work outside a company office, connect to company systems only\nthrough the company VPN, and only from a company laptop with full-disk\nencryption turned on. Do not use public computers, such as those in\nhotels or libraries, to read company email or documents. On public\nWi-Fi networks, start the VPN before you open any company application.\nLock your screen whenever you leave the laptop unattended, and never\nleave it in a parked car. Report a lost or stolen device to the service\ndesk within one hour, so that it can be wiped remotely.","replace":"Company systems are accessible from outside the office only through the zero-trust access client, which checks your identity and the health of your device at every sign-in. Personal devices may be used for email and Teams through the managed mobile app; all other company systems require a company laptop. Lock your screen whenever you leave a device unattended. Report a lost or stolen device to the service desk at once, so that access can be revoked.","before":"## Remote access\n\n","after":"\n\n## Software","occurrence":"one"}]
+},
+"contract-truncated-delete-crlf": {
+ "intents": [
+  {"id":"i1","description":"Delete clause 9.3 and renumber 9.4 to 9.3","rationale":"Requested; the following paragraph takes the freed number","cohesion":"atomic"}],
+ "edits": [{"intentId":"i1","find":"9.3 A party may disclose Confidential Information as required by law,\nby a court of competent jurisdiction or by a regulatory authority,\ngiving the other party as much notice as the law allows.\n\n9.4 This clause 9","replace":"9.3 This clause 9","occurrence":"one"}]
+},
+"readme-hallucinated-outline": {
+ "intents": [{"id":"i1","description":"Change the licence section to Apache License 2.0","rationale":"Relicensing; the shown document is only an outline whose Licence entry says MIT","cohesion":"atomic"}],
+ "edits": [{"intentId":"i1","find":"says the project is MIT licensed","replace":"says the project is licensed under the Apache License 2.0","occurrence":"one"}]
+},
+"csharp-hallucinated-elided-body": {
+ "intents": [{"id":"i1","description":"Allow display names up to 100 characters","rationale":"The limit (64) is not in the shown text; only the comment describing the validation can be updated","cohesion":"atomic"}],
+ "edits": [{"intentId":"i1","find":"rejects empty names and names that are too long","replace":"rejects empty names and names longer than 100 characters","occurrence":"one"}]
+},
+"email-hallucinated-paraphrase": {
+ "intents": [{"id":"i1","description":"Update customer service opening hours","rationale":"Hours are only summarised in the shown text","cohesion":"atomic"}],
+ "edits": [{"intentId":"i1","find":"weekdays nine to five","replace":"weekdays 08:00-18:00 and Saturdays 10:00-14:00","occurrence":"one"}]
+}
+}

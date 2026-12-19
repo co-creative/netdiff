@@ -1,0 +1,33 @@
+{
+  "id": "control-contract-payment-term.opus",
+  "scenario": "control-contract-payment-term",
+  "patterns": [
+    "control"
+  ],
+  "model": "Claude Opus 5.5",
+  "date": "2026-12-19",
+  "produced": "Agent answered the prompt in raw/prompt.txt (shown text and request only; it never saw base or intended) with no other sources; its answer is in raw/answer-opus.json and copied here unchanged.",
+  "instruction": "In clause 2.3, change the payment term from thirty days to forty-five days. Keep the style of the clause (number in words and in brackets).",
+  "shown": "MASTER SERVICES AGREEMENT - SCHEDULE 2 (FEES AND PAYMENT)\n\n2.1 Fees. The Customer shall pay the Supplier the fees set out in the\nOrder Form. Fees are exclusive of value added tax, which the Customer\nshall pay in addition at the applicable rate.\n\n2.2 Invoicing. The Supplier shall invoice the Customer monthly in\narrears. Each invoice shall state the purchase order number supplied\nby the Customer.\n\n2.3 Payment. The Customer shall pay each undisputed invoice within\nthirty (30) days of the date of receipt.\n\n2.4 Disputed invoices. The Customer shall notify the Supplier of any\ndisputed amount within fifteen (15) days of receipt of the invoice,\ngiving reasons. The parties shall resolve the dispute in accordance\nwith clause 14.\n\n2.5 Late payment. Interest accrues on overdue amounts at four per cent\n(4%) a year above the base rate from time to time of the European\nCentral Bank.\n",
+  "base": "MASTER SERVICES AGREEMENT - SCHEDULE 2 (FEES AND PAYMENT)\n\n2.1 Fees. The Customer shall pay the Supplier the fees set out in the\nOrder Form. Fees are exclusive of value added tax, which the Customer\nshall pay in addition at the applicable rate.\n\n2.2 Invoicing. The Supplier shall invoice the Customer monthly in\narrears. Each invoice shall state the purchase order number supplied\nby the Customer.\n\n2.3 Payment. The Customer shall pay each undisputed invoice within\nthirty (30) days of the date of receipt.\n\n2.4 Disputed invoices. The Customer shall notify the Supplier of any\ndisputed amount within fifteen (15) days of receipt of the invoice,\ngiving reasons. The parties shall resolve the dispute in accordance\nwith clause 14.\n\n2.5 Late payment. Interest accrues on overdue amounts at four per cent\n(4%) a year above the base rate from time to time of the European\nCentral Bank.\n",
+  "intended": "MASTER SERVICES AGREEMENT - SCHEDULE 2 (FEES AND PAYMENT)\n\n2.1 Fees. The Customer shall pay the Supplier the fees set out in the\nOrder Form. Fees are exclusive of value added tax, which the Customer\nshall pay in addition at the applicable rate.\n\n2.2 Invoicing. The Supplier shall invoice the Customer monthly in\narrears. Each invoice shall state the purchase order number supplied\nby the Customer.\n\n2.3 Payment. The Customer shall pay each undisputed invoice within\nforty-five (45) days of the date of receipt.\n\n2.4 Disputed invoices. The Customer shall notify the Supplier of any\ndisputed amount within fifteen (15) days of receipt of the invoice,\ngiving reasons. The parties shall resolve the dispute in accordance\nwith clause 14.\n\n2.5 Late payment. Interest accrues on overdue amounts at four per cent\n(4%) a year above the base rate from time to time of the European\nCentral Bank.\n",
+  "notes": "Control: the agent sees the exact base. Intended place is 'thirty (30)' in 2.3 (line 12). 'days of receipt' also appears in 2.4, so a find of 'days of receipt' alone is ambiguous; a find spanning 'within\\nthirty' must keep the line break or relies on whitespace normalisation.",
+  "agentEdits": {
+    "intents": [
+      {
+        "id": "i1",
+        "description": "Change the payment term in clause 2.3 from thirty to forty-five days",
+        "rationale": "Requested by the user; keeps the 'words (digits)' style of the clause.",
+        "cohesion": "atomic"
+      }
+    ],
+    "edits": [
+      {
+        "intentId": "i1",
+        "find": "thirty (30) days of the date of receipt",
+        "replace": "forty-five (45) days of the date of receipt",
+        "occurrence": "one"
+      }
+    ]
+  }
+}

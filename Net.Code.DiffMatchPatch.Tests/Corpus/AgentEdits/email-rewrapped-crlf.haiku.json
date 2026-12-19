@@ -1,0 +1,46 @@
+{
+  "id": "email-rewrapped-crlf.haiku",
+  "scenario": "email-rewrapped-crlf",
+  "patterns": [
+    "re-wrapped",
+    "line-endings"
+  ],
+  "model": "Claude Haiku 5.5",
+  "date": "2026-12-19",
+  "produced": "Agent answered the prompt in raw/prompt.txt (shown text and request only; it never saw base or intended) with no other sources; its answer is in raw/answer-haiku.json and copied here unchanged.",
+  "instruction": "Update the shipping confirmation email: the return window is now 30 days, and sign off with 'Best wishes' instead of 'Kind regards'.",
+  "shown": "Subject: Your order {{order_number}} has shipped\n\nDear {{first_name}},\n\nGood news: your order {{order_number}} left our warehouse today and is on its way to you.\nYou can follow the parcel with tracking number {{tracking_number}} on the carrier's\nwebsite.\n\nIf something is not right with your order, you can return it within 14 days of delivery\nfor a full refund. Use the return label in the box, or print a new one from your account\npage.\n\nQuestions? Reply to this email or call us on +32 3 555 01 23, Monday to Friday from 9:00\nto 17:00.\n\nKind regards,\n\nThe Fernwood Books team\n",
+  "base": "Subject: Your order {{order_number}} has shipped\r\n\r\nDear {{first_name}},\r\n\r\nGood news: your order {{order_number}} left our warehouse today and is\r\non its way to you. You can follow the parcel with tracking number\r\n{{tracking_number}} on the carrier's website.\r\n\r\nIf something is not right with your order, you can return it within 14\r\ndays of delivery for a full refund. Use the return label in the box, or\r\nprint a new one from your account page.\r\n\r\nQuestions? Reply to this email or call us on +32 3 555 01 23, Monday to\r\nFriday from 9:00 to 17:00.\r\n\r\nKind regards,\r\n\r\nThe Fernwood Books team\r\n",
+  "intended": "Subject: Your order {{order_number}} has shipped\r\n\r\nDear {{first_name}},\r\n\r\nGood news: your order {{order_number}} left our warehouse today and is\r\non its way to you. You can follow the parcel with tracking number\r\n{{tracking_number}} on the carrier's website.\r\n\r\nIf something is not right with your order, you can return it within 30\r\ndays of delivery for a full refund. Use the return label in the box, or\r\nprint a new one from your account page.\r\n\r\nQuestions? Reply to this email or call us on +32 3 555 01 23, Monday to\r\nFriday from 9:00 to 17:00.\r\n\r\nBest wishes,\r\n\r\nThe Fernwood Books team\r\n",
+  "notes": "The base uses CRLF and wraps at about 72 columns; the agent sees LF and paragraphs wrapped at 90, so 'within 14 days of delivery' is on one line for the agent but split across '\\r\\n' in the base. Exact fails; whitespace normalisation treats CRLF as white space and should anchor. 'Kind regards,' is on its own line and anchors exactly unless the agent includes the line ending. Intended places: '14' in the returns paragraph and 'Kind regards,'.",
+  "agentEdits": {
+    "intents": [
+      {
+        "id": "i1",
+        "description": "Change the return window to 30 days",
+        "rationale": "Requested return window",
+        "cohesion": "atomic"
+      },
+      {
+        "id": "i2",
+        "description": "Sign off with Best wishes instead of Kind regards",
+        "rationale": "Requested sign-off",
+        "cohesion": "atomic"
+      }
+    ],
+    "edits": [
+      {
+        "intentId": "i1",
+        "find": "within 14 days",
+        "replace": "within 30 days",
+        "occurrence": "one"
+      },
+      {
+        "intentId": "i2",
+        "find": "Kind regards,",
+        "replace": "Best wishes,",
+        "occurrence": "one"
+      }
+    ]
+  }
+}

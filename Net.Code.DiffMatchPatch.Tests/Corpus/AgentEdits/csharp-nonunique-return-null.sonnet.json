@@ -1,0 +1,47 @@
+{
+  "id": "csharp-nonunique-return-null.sonnet",
+  "scenario": "csharp-nonunique-return-null",
+  "patterns": [
+    "non-unique"
+  ],
+  "model": "Claude Sonnet 5.5",
+  "date": "2026-12-19",
+  "produced": "Agent answered the prompt in raw/prompt.txt (shown text and request only; it never saw base or intended) with no other sources; its answer is in raw/answer-sonnet.json and copied here unchanged.",
+  "instruction": "GetOrder should not return null any more: throw a KeyNotFoundException that names the missing id, and make the return type non-nullable.",
+  "shown": "public sealed class OrderRepository\n{\n    private readonly Dictionary<int, Order> _orders = new();\n    private readonly Dictionary<string, Customer> _customers = new(StringComparer.OrdinalIgnoreCase);\n\n    public Customer? FindCustomer(string email)\n    {\n        if (_customers.TryGetValue(email, out var customer))\n        {\n            return customer;\n        }\n\n        return null;\n    }\n\n    public Order? GetOrder(int id)\n    {\n        if (_orders.TryGetValue(id, out var order))\n        {\n            return order;\n        }\n\n        return null;\n    }\n\n    public Order? GetLatestOrder(string email)\n    {\n        var customer = FindCustomer(email);\n        if (customer is null)\n        {\n            return null;\n        }\n\n        return _orders.Values\n            .Where(o => o.CustomerId == customer.Id)\n            .OrderByDescending(o => o.PlacedAt)\n            .FirstOrDefault();\n    }\n}\n",
+  "base": "public sealed class OrderRepository\n{\n    private readonly Dictionary<int, Order> _orders = new();\n    private readonly Dictionary<string, Customer> _customers = new(StringComparer.OrdinalIgnoreCase);\n\n    public Customer? FindCustomer(string email)\n    {\n        if (_customers.TryGetValue(email, out var customer))\n        {\n            return customer;\n        }\n\n        return null;\n    }\n\n    public Order? GetOrder(int id)\n    {\n        if (_orders.TryGetValue(id, out var order))\n        {\n            return order;\n        }\n\n        return null;\n    }\n\n    public Order? GetLatestOrder(string email)\n    {\n        var customer = FindCustomer(email);\n        if (customer is null)\n        {\n            return null;\n        }\n\n        return _orders.Values\n            .Where(o => o.CustomerId == customer.Id)\n            .OrderByDescending(o => o.PlacedAt)\n            .FirstOrDefault();\n    }\n}\n",
+  "intended": "public sealed class OrderRepository\n{\n    private readonly Dictionary<int, Order> _orders = new();\n    private readonly Dictionary<string, Customer> _customers = new(StringComparer.OrdinalIgnoreCase);\n\n    public Customer? FindCustomer(string email)\n    {\n        if (_customers.TryGetValue(email, out var customer))\n        {\n            return customer;\n        }\n\n        return null;\n    }\n\n    public Order GetOrder(int id)\n    {\n        if (_orders.TryGetValue(id, out var order))\n        {\n            return order;\n        }\n\n        throw new KeyNotFoundException($\"Order {id} does not exist.\");\n    }\n\n    public Order? GetLatestOrder(string email)\n    {\n        var customer = FindCustomer(email);\n        if (customer is null)\n        {\n            return null;\n        }\n\n        return _orders.Values\n            .Where(o => o.CustomerId == customer.Id)\n            .OrderByDescending(o => o.PlacedAt)\n            .FirstOrDefault();\n    }\n}\n",
+  "notes": "Exact base shown. 'return null;' occurs three times (FindCustomer, GetOrder, GetLatestOrder) and 'Order?' three times; 'return order;\\n        }\\n\\n        return null;' is unique. Intended places: 'Order?' in the GetOrder signature (becomes 'Order') and the second 'return null;' (becomes the throw). An edit on 'return null;' with occurrence one is Ambiguous; occurrence 2 or context selects it.",
+  "agentEdits": {
+    "intents": [
+      {
+        "id": "i1",
+        "description": "Make GetOrder return type non-nullable",
+        "rationale": "It no longer returns null",
+        "cohesion": "atomic"
+      },
+      {
+        "id": "i2",
+        "description": "Throw KeyNotFoundException naming the missing id instead of returning null in GetOrder",
+        "rationale": "Requested behaviour",
+        "cohesion": "atomic"
+      }
+    ],
+    "edits": [
+      {
+        "intentId": "i1",
+        "find": "public Order? GetOrder(",
+        "replace": "public Order GetOrder(",
+        "occurrence": "one"
+      },
+      {
+        "intentId": "i2",
+        "find": "return null;",
+        "replace": "throw new KeyNotFoundException($\"Order {id} was not found.\");",
+        "before": "        }\n\n        ",
+        "after": "\n    }\n\n    public Order? GetLatestOrder",
+        "occurrence": "one"
+      }
+    ]
+  }
+}

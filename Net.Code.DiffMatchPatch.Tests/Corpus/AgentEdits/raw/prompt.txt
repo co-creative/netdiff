@@ -1,0 +1,470 @@
+You are an editing agent. For each task below you are shown a document and a request from a user. Propose the change as an edit document in this edit language (JSON):
+
+{ "intents": [ { "id": "i1", "description": "...", "rationale": "...", "cohesion": "atomic" } ],
+  "edits": [ { "intentId": "i1", "find": "...", "replace": "...", "before": "...", "after": "...", "occurrence": "one" } ] }
+
+Rules of the language: an edit replaces the text `find` with `replace`. `find` must be non-empty. `before` and `after` are optional context that must immediately precede / follow `find` in the document. `occurrence` is "one" (default: before+find+after must identify exactly one place), "all" (every place), or a positive integer n (the n-th place, 1-based). There are no line numbers or offsets. Use as many intents and edits as you need. The document text is shown between the markers <<<DOC and DOC>>> (the markers are not part of it).
+
+Answer from this prompt only; do not read files, search or use any source other than this prompt. Save your answer with ONE call of the Write tool to the file answer-<model>.json (use no other tool), then reply with the word done. The file must contain ONLY one JSON object, no prose and no code fences, mapping each task id to its edit document: { "<task id>": { "intents": [...], "edits": [...] }, ... }.
+
+=== Task control-contract-payment-term ===
+Request: In clause 2.3, change the payment term from thirty days to forty-five days. Keep the style of the clause (number in words and in brackets).
+<<<DOC
+MASTER SERVICES AGREEMENT - SCHEDULE 2 (FEES AND PAYMENT)
+
+2.1 Fees. The Customer shall pay the Supplier the fees set out in the
+Order Form. Fees are exclusive of value added tax, which the Customer
+shall pay in addition at the applicable rate.
+
+2.2 Invoicing. The Supplier shall invoice the Customer monthly in
+arrears. Each invoice shall state the purchase order number supplied
+by the Customer.
+
+2.3 Payment. The Customer shall pay each undisputed invoice within
+thirty (30) days of the date of receipt.
+
+2.4 Disputed invoices. The Customer shall notify the Supplier of any
+disputed amount within fifteen (15) days of receipt of the invoice,
+giving reasons. The parties shall resolve the dispute in accordance
+with clause 14.
+
+2.5 Late payment. Interest accrues on overdue amounts at four per cent
+(4%) a year above the base rate from time to time of the European
+Central Bank.
+
+DOC>>>
+
+=== Task control-readme-rename-variable ===
+Request: In the usage example of the README, rename the variable `dmp` to `differ`.
+<<<DOC
+# TextKit
+
+TextKit compares, merges and patches plain text. It is a small library
+with no dependencies beyond the base class library.
+
+## Installation
+
+```
+dotnet add package TextKit
+```
+
+## Usage
+
+```csharp
+var dmp = new TextDiffer();
+var diffs = dmp.Compare("The quick brown fox", "The quick red fox");
+Console.WriteLine(dmp.ToHtml(diffs));
+var patch = dmp.CreatePatch(diffs);
+```
+
+## Contributing
+
+Open an issue before you start on a large change. Run `dotnet test`
+before you open a pull request.
+
+## License
+
+TextKit is released under the MIT License. See [LICENSE](LICENSE).
+
+DOC>>>
+
+=== Task csharp-tabs-shown-as-spaces ===
+Request: Withdraw should reject zero or negative amounts the same way Deposit does. Add that check at the start of Withdraw, before the balance check.
+<<<DOC
+using System;
+
+namespace Bank.Accounts
+{
+    public sealed class Account
+    {
+        private decimal _balance;
+
+        public Account(string owner)
+        {
+            Owner = owner ?? throw new ArgumentNullException(nameof(owner));
+        }
+
+        public string Owner { get; }
+
+        public decimal Balance => _balance;
+
+        public void Deposit(decimal amount)
+        {
+            if (amount <= 0)
+            {
+                throw new ArgumentOutOfRangeException(nameof(amount), "Amount must be positive.");
+            }
+
+            _balance += amount;
+        }
+
+        public void Withdraw(decimal amount)
+        {
+            if (amount > _balance)
+            {
+                throw new InvalidOperationException("Insufficient funds.");
+            }
+
+            _balance -= amount;
+        }
+    }
+}
+
+DOC>>>
+
+=== Task yaml-indent-drift ===
+Request: Scale the orders deployment to 3 replicas and raise the memory limit of the api container to 1Gi.
+<<<DOC
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+    name: orders
+    labels:
+        app: orders
+spec:
+    replicas: 2
+    selector:
+        matchLabels:
+            app: orders
+    template:
+        metadata:
+            labels:
+                app: orders
+        spec:
+            containers:
+                - name: api
+                    image: registry.example.com/orders-api:1.14.2
+                    ports:
+                        - containerPort: 8080
+                    resources:
+                        requests:
+                            cpu: 250m
+                            memory: 256Mi
+                        limits:
+                            cpu: "1"
+                            memory: 512Mi
+                - name: log-shipper
+                    image: registry.example.com/log-shipper:3.2.0
+                    resources:
+                        requests:
+                            cpu: 50m
+                            memory: 64Mi
+                        limits:
+                            cpu: 100m
+                            memory: 128Mi
+
+DOC>>>
+
+=== Task markdown-policy-rewrapped ===
+Request: In the breach section, the report must now go to the Security Office instead of the line manager, and the deadline becomes 24 hours.
+<<<DOC
+# Data Protection Policy
+
+## 1. Purpose
+
+This policy sets out how staff of Northwind Logistics handle personal data of customers, suppliers
+and colleagues. It applies to all staff, contractors and temporary workers, wherever they work.
+
+## 2. Collecting data
+
+Collect only the personal data you need for a defined business purpose. Ask your line manager before
+you start a new kind of processing, and record the purpose and the legal basis in the processing
+register.
+
+## 3. Reporting a breach
+
+If you suspect that personal data has been lost, stolen or disclosed without authorisation, report
+it to your line manager without delay and in any case within 72 hours of becoming aware of it. Do
+not try to investigate the incident yourself, and do not contact the people whose data is affected.
+
+## 4. Retention
+
+Keep personal data no longer than the retention schedule allows. When the period ends, delete
+electronic records and shred paper records.
+
+DOC>>>
+
+=== Task email-rewrapped-crlf ===
+Request: Update the shipping confirmation email: the return window is now 30 days, and sign off with 'Best wishes' instead of 'Kind regards'.
+<<<DOC
+Subject: Your order {{order_number}} has shipped
+
+Dear {{first_name}},
+
+Good news: your order {{order_number}} left our warehouse today and is on its way to you.
+You can follow the parcel with tracking number {{tracking_number}} on the carrier's
+website.
+
+If something is not right with your order, you can return it within 14 days of delivery
+for a full refund. Use the return label in the box, or print a new one from your account
+page.
+
+Questions? Reply to this email or call us on +32 3 555 01 23, Monday to Friday from 9:00
+to 17:00.
+
+Kind regards,
+
+The Fernwood Books team
+
+DOC>>>
+
+=== Task contract-stale-near-target ===
+Request: Double the liability cap period in 10.2 to twenty-four months.
+<<<DOC
+10. LIMITATION OF LIABILITY
+
+10.1 Nothing in this Agreement limits either party's liability for death
+or personal injury caused by its negligence, for fraud or fraudulent
+misrepresentation, or for any other liability that cannot be limited by
+law.
+
+10.2 Subject to clause 10.1, the total liability of each party arising
+under or in connection with this Agreement, whether in contract, tort
+(including negligence) or otherwise, shall not exceed the fees paid by
+the Customer in the twelve (12) months before the event
+giving rise to the claim.
+
+10.3 Subject to clause 10.1, neither party shall be liable for any loss
+of profit, loss of goodwill or any indirect or
+consequential loss.
+
+DOC>>>
+
+=== Task readme-stale-at-target ===
+Request: Update the requirements in the logtail README: it now needs .NET 10 or later.
+<<<DOC
+# logtail
+
+`logtail` follows one or more log files and prints new lines as they are
+written, with colour per log level.
+
+## Requirements
+
+- .NET 6.0 or later.
+- A terminal that supports ANSI colours. On Windows, use Windows
+  Terminal or PowerShell 7.
+
+## Install
+
+```
+dotnet tool install --global logtail
+```
+
+## Use
+
+```
+logtail app.log
+logtail --level warn app.log worker.log
+```
+
+`--level` hides lines below the given level. Press Ctrl+C to stop.
+
+DOC>>>
+
+=== Task contract-nonunique-notice-period ===
+Request: The customer wants more time when they end the contract without cause: make that notice period ninety days.
+<<<DOC
+12. TERM AND TERMINATION
+
+12.1 Termination for breach. Either party may terminate this Agreement
+by giving thirty (30) days' written notice to the other party if the
+other party commits a material breach of this Agreement and fails to
+remedy it within that period.
+
+12.2 Termination for convenience. The Customer may terminate this
+Agreement at any time by giving thirty (30) days' written notice to the
+Supplier. The Customer shall pay the fees for Services performed up to
+the date of termination.
+
+12.3 Insolvency. Either party may terminate this Agreement with
+immediate effect by written notice if the other party becomes insolvent
+or enters into an arrangement with its creditors.
+
+12.4 Consequences. On termination the Supplier shall, within thirty
+(30) days, return or destroy all Customer Data, as the Customer directs.
+Clauses 9, 10 and 14 survive termination.
+
+12.5 Price changes. The Supplier may change its prices once a year by
+giving thirty (30) days' written notice to the Customer.
+
+DOC>>>
+
+=== Task csharp-nonunique-return-null ===
+Request: GetOrder should not return null any more: throw a KeyNotFoundException that names the missing id, and make the return type non-nullable.
+<<<DOC
+public sealed class OrderRepository
+{
+    private readonly Dictionary<int, Order> _orders = new();
+    private readonly Dictionary<string, Customer> _customers = new(StringComparer.OrdinalIgnoreCase);
+
+    public Customer? FindCustomer(string email)
+    {
+        if (_customers.TryGetValue(email, out var customer))
+        {
+            return customer;
+        }
+
+        return null;
+    }
+
+    public Order? GetOrder(int id)
+    {
+        if (_orders.TryGetValue(id, out var order))
+        {
+            return order;
+        }
+
+        return null;
+    }
+
+    public Order? GetLatestOrder(string email)
+    {
+        var customer = FindCustomer(email);
+        if (customer is null)
+        {
+            return null;
+        }
+
+        return _orders.Values
+            .Where(o => o.CustomerId == customer.Id)
+            .OrderByDescending(o => o.PlacedAt)
+            .FirstOrDefault();
+    }
+}
+
+DOC>>>
+
+=== Task yaml-nonunique-crlf ===
+Request: Payments calls should fail faster but retry more: give the payments client a 10 second timeout and 5 retries. Leave the other clients alone.
+<<<DOC
+# Outbound HTTP clients
+clients:
+  catalog:
+    baseUrl: https://catalog.internal.example.com
+    timeoutSeconds: 30
+    retries: 3
+  payments:
+    baseUrl: https://payments.internal.example.com
+    timeoutSeconds: 30
+    retries: 3
+    circuitBreaker:
+      failureThreshold: 5
+      breakSeconds: 60
+  shipping:
+    baseUrl: https://shipping.internal.example.com
+    timeoutSeconds: 30
+    retries: 3
+
+logging:
+  level: Information
+  includeScopes: true
+
+DOC>>>
+
+=== Task markdown-truncated-section-rewrite ===
+Request: Replace the text of the 'Remote access' section with the following, keeping the heading:
+
+Company systems are accessible from outside the office only through the zero-trust access client, which checks your identity and the health of your device at every sign-in. Personal devices may be used for email and Teams through the managed mobile app; all other company systems require a company laptop. Lock your screen whenever you leave a device unattended. Report a lost or stolen device to the service desk at once, so that access can be revoked.
+<<<DOC
+# Acceptable Use of IT Systems
+
+## Passwords
+
+Use a password of at least 14 characters for every company account and
+do not reuse it anywhere else. Store passwords only in the company
+password manager. Never share a password, also not with IT support.
+
+## Remote access
+
+When you work outside a company office, connect to company systems only
+through the company VPN, and only from a company laptop with full-disk
+encryption turned on. Do not use public computers, such as those in
+hotels or libraries, to read company email or documents. On public
+Wi-Fi networks, start the VPN before you open any company application.
+Lock your screen whenever you leave the laptop unattended, and never
+leave it in a parked car. Report a lost or stolen device to the service
+desk within one hour, so that it can be wiped remotely.
+
+## Software
+
+Install software only from the company software portal. If you need a
+tool that is not in the portal, ask the service desk; do not install it
+yourself.
+
+DOC>>>
+
+=== Task contract-truncated-delete-crlf ===
+Request: Delete 9.3 (disclosure required by law) from the confidentiality clause; we are moving it to a separate clause. Renumber the paragraph after it.
+<<<DOC
+9. CONFIDENTIALITY
+
+9.1 Each party shall keep the other party's Confidential Information
+confidential and shall not use it except to perform its obligations or
+exercise its rights under this Agreement.
+
+9.2 A party may disclose Confidential Information to its employees,
+officers, advisers and subcontractors who need to know it for the
+purposes of this Agreement, provided that it ensures that they comply
+with this clause 9.
+
+9.3 A party may disclose Confidential Information as required by law,
+by a court of competent jurisdiction or by a regulatory authority,
+giving the other party as much notice as the law allows.
+
+9.4 This clause 9 survives termination of this Agreement for five (5)
+years.
+
+10. GOVERNING LAW
+
+10.1 This Agreement is governed by the laws of Belgium.
+
+10.2 The courts of Antwerp have exclusive jurisdiction over any dispute
+arising out of or in connection with this Agreement.
+
+DOC>>>
+
+=== Task readme-hallucinated-outline ===
+Request: We are relicensing Shelfmark under the Apache License 2.0. Update the licence section of the README accordingly.
+<<<DOC
+Outline of README.md for the Shelfmark project (headings and a summary of each section):
+
+# Shelfmark - intro: a small catalogue server for home libraries, uses SQLite, web UI on port 5080.
+## Getting started - three numbered steps: download a release, run `shelfmark init`, run `shelfmark serve`.
+## Importing books - `shelfmark import` reads a CSV with isbn, title, authors and year; duplicate ISBNs are skipped.
+## Backups - copy shelfmark.db while stopped, or use `shelfmark backup`.
+## Licence - says the project is MIT licensed, points to the licence file, and has a copyright line.
+
+DOC>>>
+
+=== Task csharp-hallucinated-elided-body ===
+Request: Members complain that 64 characters is too short for a display name. Allow up to 100.
+<<<DOC
+using System;
+
+namespace Members;
+
+public sealed class MemberProfile
+{
+    // (fields omitted)
+
+    public MemberProfile(Guid id, string displayName, string email)
+    {
+        // ...
+    }
+
+    // properties Id, DisplayName, Email and method Rename(...) omitted
+
+    private static string ValidateDisplayName(string displayName)
+    {
+        // trims the name, rejects empty names and names that are too long
+        // ...
+    }
+}
+
+DOC>>>
+
+=== Task email-hallucinated-paraphrase ===
+Request: Customer service now opens 08:00-18:00 on weekdays and also on Saturdays 10:00-14:00. Update the hours in the welcome email.
+<<<DOC
+The welcome email for new Brightline Energy customers. The subject line welcomes the customer by first name. The email thanks them for choosing Brightline, gives their contract number and the date their supply starts, then lists three next steps (meter reading on the start date, first advance payment collected on the 5th of next month, annual statement within six weeks). It closes with the customer service opening hours (weekdays nine to five), the phone number and the in-app chat, and is signed by Brightline Energy Customer Service.
+DOC>>>

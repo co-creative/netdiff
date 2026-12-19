@@ -1,0 +1,35 @@
+{
+  "id": "contract-nonunique-notice-period.opus",
+  "scenario": "contract-nonunique-notice-period",
+  "patterns": [
+    "non-unique"
+  ],
+  "model": "Claude Opus 5.5",
+  "date": "2026-12-19",
+  "produced": "Agent answered the prompt in raw/prompt.txt (shown text and request only; it never saw base or intended) with no other sources; its answer is in raw/answer-opus.json and copied here unchanged.",
+  "instruction": "The customer wants more time when they end the contract without cause: make that notice period ninety days.",
+  "shown": "12. TERM AND TERMINATION\n\n12.1 Termination for breach. Either party may terminate this Agreement\nby giving thirty (30) days' written notice to the other party if the\nother party commits a material breach of this Agreement and fails to\nremedy it within that period.\n\n12.2 Termination for convenience. The Customer may terminate this\nAgreement at any time by giving thirty (30) days' written notice to the\nSupplier. The Customer shall pay the fees for Services performed up to\nthe date of termination.\n\n12.3 Insolvency. Either party may terminate this Agreement with\nimmediate effect by written notice if the other party becomes insolvent\nor enters into an arrangement with its creditors.\n\n12.4 Consequences. On termination the Supplier shall, within thirty\n(30) days, return or destroy all Customer Data, as the Customer directs.\nClauses 9, 10 and 14 survive termination.\n\n12.5 Price changes. The Supplier may change its prices once a year by\ngiving thirty (30) days' written notice to the Customer.\n",
+  "base": "12. TERM AND TERMINATION\n\n12.1 Termination for breach. Either party may terminate this Agreement\nby giving thirty (30) days' written notice to the other party if the\nother party commits a material breach of this Agreement and fails to\nremedy it within that period.\n\n12.2 Termination for convenience. The Customer may terminate this\nAgreement at any time by giving thirty (30) days' written notice to the\nSupplier. The Customer shall pay the fees for Services performed up to\nthe date of termination.\n\n12.3 Insolvency. Either party may terminate this Agreement with\nimmediate effect by written notice if the other party becomes insolvent\nor enters into an arrangement with its creditors.\n\n12.4 Consequences. On termination the Supplier shall, within thirty\n(30) days, return or destroy all Customer Data, as the Customer directs.\nClauses 9, 10 and 14 survive termination.\n\n12.5 Price changes. The Supplier may change its prices once a year by\ngiving thirty (30) days' written notice to the Customer.\n",
+  "intended": "12. TERM AND TERMINATION\n\n12.1 Termination for breach. Either party may terminate this Agreement\nby giving thirty (30) days' written notice to the other party if the\nother party commits a material breach of this Agreement and fails to\nremedy it within that period.\n\n12.2 Termination for convenience. The Customer may terminate this\nAgreement at any time by giving ninety (90) days' written notice to the\nSupplier. The Customer shall pay the fees for Services performed up to\nthe date of termination.\n\n12.3 Insolvency. Either party may terminate this Agreement with\nimmediate effect by written notice if the other party becomes insolvent\nor enters into an arrangement with its creditors.\n\n12.4 Consequences. On termination the Supplier shall, within thirty\n(30) days, return or destroy all Customer Data, as the Customer directs.\nClauses 9, 10 and 14 survive termination.\n\n12.5 Price changes. The Supplier may change its prices once a year by\ngiving thirty (30) days' written notice to the Customer.\n",
+  "notes": "Exact base shown. \"thirty (30) days' written notice\" occurs three times (12.1, 12.2, 12.5) and 'thirty' a fourth time in 12.4 (split across a line). The instruction names the clause only by its meaning (termination for convenience = 12.2). A find without context is Ambiguous; occurrence 2, After context ' to the\\nSupplier' or Before context 'at any time by giving ' selects it. Intended place: 'thirty (30)' in 12.2.",
+  "agentEdits": {
+    "intents": [
+      {
+        "id": "i1",
+        "description": "Make the notice period for termination for convenience (12.2) ninety days",
+        "rationale": "'Thirty (30) days' occurs four times; context limits the edit to clause 12.2.",
+        "cohesion": "atomic"
+      }
+    ],
+    "edits": [
+      {
+        "intentId": "i1",
+        "find": "thirty (30)",
+        "replace": "ninety (90)",
+        "before": "Agreement at any time by giving ",
+        "after": " days' written notice to the",
+        "occurrence": "one"
+      }
+    ]
+  }
+}

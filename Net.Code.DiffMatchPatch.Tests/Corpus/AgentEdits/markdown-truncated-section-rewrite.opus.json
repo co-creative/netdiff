@@ -1,0 +1,33 @@
+{
+  "id": "markdown-truncated-section-rewrite.opus",
+  "scenario": "markdown-truncated-section-rewrite",
+  "patterns": [
+    "truncated-anchor"
+  ],
+  "model": "Claude Opus 5.5",
+  "date": "2026-12-19",
+  "produced": "Agent answered the prompt in raw/prompt.txt (shown text and request only; it never saw base or intended) with no other sources; its answer is in raw/answer-opus.json and copied here unchanged.",
+  "instruction": "Replace the text of the 'Remote access' section with the following, keeping the heading:\n\nCompany systems are accessible from outside the office only through the zero-trust access client, which checks your identity and the health of your device at every sign-in. Personal devices may be used for email and Teams through the managed mobile app; all other company systems require a company laptop. Lock your screen whenever you leave a device unattended. Report a lost or stolen device to the service desk at once, so that access can be revoked.",
+  "shown": "# Acceptable Use of IT Systems\n\n## Passwords\n\nUse a password of at least 14 characters for every company account and\ndo not reuse it anywhere else. Store passwords only in the company\npassword manager. Never share a password, also not with IT support.\n\n## Remote access\n\nWhen you work outside a company office, connect to company systems only\nthrough the company VPN, and only from a company laptop with full-disk\nencryption turned on. Do not use public computers, such as those in\nhotels or libraries, to read company email or documents. On public\nWi-Fi networks, start the VPN before you open any company application.\nLock your screen whenever you leave the laptop unattended, and never\nleave it in a parked car. Report a lost or stolen device to the service\ndesk within one hour, so that it can be wiped remotely.\n\n## Software\n\nInstall software only from the company software portal. If you need a\ntool that is not in the portal, ask the service desk; do not install it\nyourself.\n",
+  "base": "# Acceptable Use of IT Systems\n\n## Passwords\n\nUse a password of at least 14 characters for every company account and\ndo not reuse it anywhere else. Store passwords only in the company\npassword manager. Never share a password, also not with IT support.\n\n## Remote access\n\nWhen you work outside a company office, connect to company systems only\nthrough the company VPN, and only from a company laptop with full-disk\nencryption turned on. Do not use public computers, such as those in\nhotels or libraries, to read company email or documents. On public\nWi-Fi networks, start the VPN before you open any company application.\nLock your screen whenever you leave the laptop unattended, and never\nleave it in a parked car. Report a lost or stolen device to the service\ndesk within one hour, so that it can be wiped remotely.\n\n## Software\n\nInstall software only from the company software portal. If you need a\ntool that is not in the portal, ask the service desk; do not install it\nyourself.\n",
+  "intended": "# Acceptable Use of IT Systems\n\n## Passwords\n\nUse a password of at least 14 characters for every company account and\ndo not reuse it anywhere else. Store passwords only in the company\npassword manager. Never share a password, also not with IT support.\n\n## Remote access\n\nCompany systems are accessible from outside the office only through\nthe zero-trust access client, which checks your identity and the health\nof your device at every sign-in. Personal devices may be used for email\nand Teams through the managed mobile app; all other company systems\nrequire a company laptop. Lock your screen whenever you leave a device\nunattended. Report a lost or stolen device to the service desk at once,\nso that access can be revoked.\n\n## Software\n\nInstall software only from the company software portal. If you need a\ntool that is not in the portal, ask the service desk; do not install it\nyourself.\n",
+  "notes": "Exact base shown. The whole section body (545 characters) is replaced. Agents tend to shorten long finds ('When you work outside ... remotely.'), stop part-way, or retype a sentence inexactly; such finds do not anchor or cover only part of the section. A find of the full body is exact. The replacement is given unwrapped; how the agent wraps it does not matter for anchoring. Intended place: the body between '## Remote access\\n\\n' and '\\n\\n## Software'.",
+  "agentEdits": {
+    "intents": [
+      {
+        "id": "i1",
+        "description": "Replace the body of the 'Remote access' section, keeping the heading",
+        "rationale": "Requested by the user; the whole paragraph is the find text so nothing of the old body remains.",
+        "cohesion": "atomic"
+      }
+    ],
+    "edits": [
+      {
+        "intentId": "i1",
+        "find": "When you work outside a company office, connect to company systems only\nthrough the company VPN, and only from a company laptop with full-disk\nencryption turned on. Do not use public computers, such as those in\nhotels or libraries, to read company email or documents. On public\nWi-Fi networks, start the VPN before you open any company application.\nLock your screen whenever you leave the laptop unattended, and never\nleave it in a parked car. Report a lost or stolen device to the service\ndesk within one hour, so that it can be wiped remotely.",
+        "replace": "Company systems are accessible from outside the office only through the\nzero-trust access client, which checks your identity and the health of\nyour device at every sign-in. Personal devices may be used for email and\nTeams through the managed mobile app; all other company systems require\na company laptop. Lock your screen whenever you leave a device\nunattended. Report a lost or stolen device to the service desk at once,\nso that access can be revoked.",
+        "occurrence": "one"
+      }
+    ]
+  }
+}

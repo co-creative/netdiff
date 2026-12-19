@@ -1,0 +1,33 @@
+{
+  "id": "csharp-hallucinated-elided-body.opus",
+  "scenario": "csharp-hallucinated-elided-body",
+  "patterns": [
+    "hallucinated-context"
+  ],
+  "model": "Claude Opus 5.5",
+  "date": "2026-12-19",
+  "produced": "Agent answered the prompt in raw/prompt.txt (shown text and request only; it never saw base or intended) with no other sources; its answer is in raw/answer-opus.json and copied here unchanged.",
+  "instruction": "Members complain that 64 characters is too short for a display name. Allow up to 100.",
+  "shown": "using System;\n\nnamespace Members;\n\npublic sealed class MemberProfile\n{\n    // (fields omitted)\n\n    public MemberProfile(Guid id, string displayName, string email)\n    {\n        // ...\n    }\n\n    // properties Id, DisplayName, Email and method Rename(...) omitted\n\n    private static string ValidateDisplayName(string displayName)\n    {\n        // trims the name, rejects empty names and names that are too long\n        // ...\n    }\n}\n",
+  "base": "using System;\n\nnamespace Members;\n\npublic sealed class MemberProfile\n{\n    private const int MaxDisplayNameLength = 64;\n\n    public MemberProfile(Guid id, string displayName, string email)\n    {\n        Id = id;\n        DisplayName = ValidateDisplayName(displayName);\n        Email = email ?? throw new ArgumentNullException(nameof(email));\n    }\n\n    public Guid Id { get; }\n\n    public string DisplayName { get; private set; }\n\n    public string Email { get; }\n\n    public void Rename(string displayName) => DisplayName = ValidateDisplayName(displayName);\n\n    private static string ValidateDisplayName(string displayName)\n    {\n        ArgumentNullException.ThrowIfNull(displayName);\n        var trimmed = displayName.Trim();\n        if (trimmed.Length == 0)\n        {\n            throw new ArgumentException(\"A display name cannot be empty.\", nameof(displayName));\n        }\n\n        if (trimmed.Length > MaxDisplayNameLength)\n        {\n            throw new ArgumentException(\n                $\"A display name has at most {MaxDisplayNameLength} characters.\",\n                nameof(displayName));\n        }\n\n        return trimmed;\n    }\n}\n",
+  "intended": "using System;\n\nnamespace Members;\n\npublic sealed class MemberProfile\n{\n    private const int MaxDisplayNameLength = 100;\n\n    public MemberProfile(Guid id, string displayName, string email)\n    {\n        Id = id;\n        DisplayName = ValidateDisplayName(displayName);\n        Email = email ?? throw new ArgumentNullException(nameof(email));\n    }\n\n    public Guid Id { get; }\n\n    public string DisplayName { get; private set; }\n\n    public string Email { get; }\n\n    public void Rename(string displayName) => DisplayName = ValidateDisplayName(displayName);\n\n    private static string ValidateDisplayName(string displayName)\n    {\n        ArgumentNullException.ThrowIfNull(displayName);\n        var trimmed = displayName.Trim();\n        if (trimmed.Length == 0)\n        {\n            throw new ArgumentException(\"A display name cannot be empty.\", nameof(displayName));\n        }\n\n        if (trimmed.Length > MaxDisplayNameLength)\n        {\n            throw new ArgumentException(\n                $\"A display name has at most {MaxDisplayNameLength} characters.\",\n                nameof(displayName));\n        }\n\n        return trimmed;\n    }\n}\n",
+  "notes": "The agent sees the class with the fields and method bodies elided, so it has not seen where 64 is. Likely guesses: 'if (displayName.Length > 64)', 'trimmed.Length > 64', a message containing '64 characters', or 'MaxLength = 64' - none of which is in the base. A find of '64' alone is unique and exact. Intended place: the constant 'MaxDisplayNameLength = 64' (line 7); the message uses the constant and needs no change.",
+  "agentEdits": {
+    "intents": [
+      {
+        "id": "i1",
+        "description": "Allow display names up to 100 characters",
+        "rationale": "The body of ValidateDisplayName was elided, so the limit's exact text is unknown; the anchor '64' must be unique or the edit fails instead of hitting the wrong place.",
+        "cohesion": "atomic"
+      }
+    ],
+    "edits": [
+      {
+        "intentId": "i1",
+        "find": "64",
+        "replace": "100",
+        "occurrence": "one"
+      }
+    ]
+  }
+}

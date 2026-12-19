@@ -1,0 +1,33 @@
+{
+  "id": "csharp-tabs-shown-as-spaces.sonnet",
+  "scenario": "csharp-tabs-shown-as-spaces",
+  "patterns": [
+    "whitespace-drift"
+  ],
+  "model": "Claude Sonnet 5.5",
+  "date": "2026-12-19",
+  "produced": "Agent answered the prompt in raw/prompt.txt (shown text and request only; it never saw base or intended) with no other sources; its answer is in raw/answer-sonnet.json and copied here unchanged.",
+  "instruction": "Withdraw should reject zero or negative amounts the same way Deposit does. Add that check at the start of Withdraw, before the balance check.",
+  "shown": "using System;\n\nnamespace Bank.Accounts\n{\n    public sealed class Account\n    {\n        private decimal _balance;\n\n        public Account(string owner)\n        {\n            Owner = owner ?? throw new ArgumentNullException(nameof(owner));\n        }\n\n        public string Owner { get; }\n\n        public decimal Balance => _balance;\n\n        public void Deposit(decimal amount)\n        {\n            if (amount <= 0)\n            {\n                throw new ArgumentOutOfRangeException(nameof(amount), \"Amount must be positive.\");\n            }\n\n            _balance += amount;\n        }\n\n        public void Withdraw(decimal amount)\n        {\n            if (amount > _balance)\n            {\n                throw new InvalidOperationException(\"Insufficient funds.\");\n            }\n\n            _balance -= amount;\n        }\n    }\n}\n",
+  "base": "using System;\n\nnamespace Bank.Accounts\n{\n\tpublic sealed class Account\n\t{\n\t\tprivate decimal _balance;\n\n\t\tpublic Account(string owner)\n\t\t{\n\t\t\tOwner = owner ?? throw new ArgumentNullException(nameof(owner));\n\t\t}\n\n\t\tpublic string Owner { get; }\n\n\t\tpublic decimal Balance => _balance;\n\n\t\tpublic void Deposit(decimal amount)\n\t\t{\n\t\t\tif (amount <= 0)\n\t\t\t{\n\t\t\t\tthrow new ArgumentOutOfRangeException(nameof(amount), \"Amount must be positive.\");\n\t\t\t}\n\n\t\t\t_balance += amount;\n\t\t}\n\n\t\tpublic void Withdraw(decimal amount)\n\t\t{\n\t\t\tif (amount > _balance)\n\t\t\t{\n\t\t\t\tthrow new InvalidOperationException(\"Insufficient funds.\");\n\t\t\t}\n\n\t\t\t_balance -= amount;\n\t\t}\n\t}\n}\n",
+  "intended": "using System;\n\nnamespace Bank.Accounts\n{\n\tpublic sealed class Account\n\t{\n\t\tprivate decimal _balance;\n\n\t\tpublic Account(string owner)\n\t\t{\n\t\t\tOwner = owner ?? throw new ArgumentNullException(nameof(owner));\n\t\t}\n\n\t\tpublic string Owner { get; }\n\n\t\tpublic decimal Balance => _balance;\n\n\t\tpublic void Deposit(decimal amount)\n\t\t{\n\t\t\tif (amount <= 0)\n\t\t\t{\n\t\t\t\tthrow new ArgumentOutOfRangeException(nameof(amount), \"Amount must be positive.\");\n\t\t\t}\n\n\t\t\t_balance += amount;\n\t\t}\n\n\t\tpublic void Withdraw(decimal amount)\n\t\t{\n\t\t\tif (amount <= 0)\n\t\t\t{\n\t\t\t\tthrow new ArgumentOutOfRangeException(nameof(amount), \"Amount must be positive.\");\n\t\t\t}\n\n\t\t\tif (amount > _balance)\n\t\t\t{\n\t\t\t\tthrow new InvalidOperationException(\"Insufficient funds.\");\n\t\t\t}\n\n\t\t\t_balance -= amount;\n\t\t}\n\t}\n}\n",
+  "notes": "The base is indented with tabs; the agent is shown the same file indented with four spaces. Any find that includes indentation fails exactly and must anchor by whitespace normalisation (the inserted guard is then space-indented, acceptable for anchoring). The same guard already exists in Deposit, so a find copied from Deposit is ambiguous or anchors in Deposit. Intended place: insertion just before 'if (amount > _balance)' in Withdraw.",
+  "agentEdits": {
+    "intents": [
+      {
+        "id": "i1",
+        "description": "Add amount validation at the start of Withdraw",
+        "rationale": "Mirror the Deposit check, before the balance check",
+        "cohesion": "atomic"
+      }
+    ],
+    "edits": [
+      {
+        "intentId": "i1",
+        "find": "if (amount > _balance)",
+        "replace": "if (amount <= 0)\n            {\n                throw new ArgumentOutOfRangeException(nameof(amount), \"Amount must be positive.\");\n            }\n\n            if (amount > _balance)",
+        "occurrence": "one"
+      }
+    ]
+  }
+}

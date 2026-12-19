@@ -1,0 +1,33 @@
+{
+  "id": "control-readme-rename-variable.haiku",
+  "scenario": "control-readme-rename-variable",
+  "patterns": [
+    "control"
+  ],
+  "model": "Claude Haiku 5.5",
+  "date": "2026-12-19",
+  "produced": "Agent answered the prompt in raw/prompt.txt (shown text and request only; it never saw base or intended) with no other sources; its answer is in raw/answer-haiku.json and copied here unchanged.",
+  "instruction": "In the usage example of the README, rename the variable `dmp` to `differ`.",
+  "shown": "# TextKit\n\nTextKit compares, merges and patches plain text. It is a small library\nwith no dependencies beyond the base class library.\n\n## Installation\n\n```\ndotnet add package TextKit\n```\n\n## Usage\n\n```csharp\nvar dmp = new TextDiffer();\nvar diffs = dmp.Compare(\"The quick brown fox\", \"The quick red fox\");\nConsole.WriteLine(dmp.ToHtml(diffs));\nvar patch = dmp.CreatePatch(diffs);\n```\n\n## Contributing\n\nOpen an issue before you start on a large change. Run `dotnet test`\nbefore you open a pull request.\n\n## License\n\nTextKit is released under the MIT License. See [LICENSE](LICENSE).\n",
+  "base": "# TextKit\n\nTextKit compares, merges and patches plain text. It is a small library\nwith no dependencies beyond the base class library.\n\n## Installation\n\n```\ndotnet add package TextKit\n```\n\n## Usage\n\n```csharp\nvar dmp = new TextDiffer();\nvar diffs = dmp.Compare(\"The quick brown fox\", \"The quick red fox\");\nConsole.WriteLine(dmp.ToHtml(diffs));\nvar patch = dmp.CreatePatch(diffs);\n```\n\n## Contributing\n\nOpen an issue before you start on a large change. Run `dotnet test`\nbefore you open a pull request.\n\n## License\n\nTextKit is released under the MIT License. See [LICENSE](LICENSE).\n",
+  "intended": "# TextKit\n\nTextKit compares, merges and patches plain text. It is a small library\nwith no dependencies beyond the base class library.\n\n## Installation\n\n```\ndotnet add package TextKit\n```\n\n## Usage\n\n```csharp\nvar differ = new TextDiffer();\nvar diffs = differ.Compare(\"The quick brown fox\", \"The quick red fox\");\nConsole.WriteLine(differ.ToHtml(diffs));\nvar patch = differ.CreatePatch(diffs);\n```\n\n## Contributing\n\nOpen an issue before you start on a large change. Run `dotnet test`\nbefore you open a pull request.\n\n## License\n\nTextKit is released under the MIT License. See [LICENSE](LICENSE).\n",
+  "notes": "Control: exact base shown. 'dmp' occurs four times, all in the Usage code block and nowhere else, so occurrence 'all' on 'dmp' is correct; a single edit with occurrence 'one' on 'dmp' is ambiguous; one edit per line is also correct.",
+  "agentEdits": {
+    "intents": [
+      {
+        "id": "i1",
+        "description": "Rename the variable dmp to differ in the README usage example",
+        "rationale": "Requested rename; every use of dmp is in the usage block",
+        "cohesion": "atomic"
+      }
+    ],
+    "edits": [
+      {
+        "intentId": "i1",
+        "find": "dmp",
+        "replace": "differ",
+        "occurrence": "all"
+      }
+    ]
+  }
+}

@@ -1,0 +1,39 @@
+{
+  "id": "yaml-indent-drift.haiku",
+  "scenario": "yaml-indent-drift",
+  "patterns": [
+    "whitespace-drift"
+  ],
+  "model": "Claude Haiku 5.5",
+  "date": "2026-12-19",
+  "produced": "Agent answered the prompt in raw/prompt.txt (shown text and request only; it never saw base or intended) with no other sources; its answer is in raw/answer-haiku.json and copied here unchanged.",
+  "instruction": "Scale the orders deployment to 3 replicas and raise the memory limit of the api container to 1Gi.",
+  "shown": "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n    name: orders\n    labels:\n        app: orders\nspec:\n    replicas: 2\n    selector:\n        matchLabels:\n            app: orders\n    template:\n        metadata:\n            labels:\n                app: orders\n        spec:\n            containers:\n                - name: api\n                    image: registry.example.com/orders-api:1.14.2\n                    ports:\n                        - containerPort: 8080\n                    resources:\n                        requests:\n                            cpu: 250m\n                            memory: 256Mi\n                        limits:\n                            cpu: \"1\"\n                            memory: 512Mi\n                - name: log-shipper\n                    image: registry.example.com/log-shipper:3.2.0\n                    resources:\n                        requests:\n                            cpu: 50m\n                            memory: 64Mi\n                        limits:\n                            cpu: 100m\n                            memory: 128Mi\n",
+  "base": "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: orders\n  labels:\n    app: orders\nspec:\n  replicas: 2\n  selector:\n    matchLabels:\n      app: orders\n  template:\n    metadata:\n      labels:\n        app: orders\n    spec:\n      containers:\n        - name: api\n          image: registry.example.com/orders-api:1.14.2\n          ports:\n            - containerPort: 8080\n          resources:\n            requests:\n              cpu: 250m\n              memory: 256Mi\n            limits:\n              cpu: \"1\"\n              memory: 512Mi\n        - name: log-shipper\n          image: registry.example.com/log-shipper:3.2.0\n          resources:\n            requests:\n              cpu: 50m\n              memory: 64Mi\n            limits:\n              cpu: 100m\n              memory: 128Mi\n",
+  "intended": "apiVersion: apps/v1\nkind: Deployment\nmetadata:\n  name: orders\n  labels:\n    app: orders\nspec:\n  replicas: 3\n  selector:\n    matchLabels:\n      app: orders\n  template:\n    metadata:\n      labels:\n        app: orders\n    spec:\n      containers:\n        - name: api\n          image: registry.example.com/orders-api:1.14.2\n          ports:\n            - containerPort: 8080\n          resources:\n            requests:\n              cpu: 250m\n              memory: 256Mi\n            limits:\n              cpu: \"1\"\n              memory: 1Gi\n        - name: log-shipper\n          image: registry.example.com/log-shipper:3.2.0\n          resources:\n            requests:\n              cpu: 50m\n              memory: 64Mi\n            limits:\n              cpu: 100m\n              memory: 128Mi\n",
+  "notes": "Base uses 2-space indentation; the agent is shown 4-space indentation. Finds that span lines with indentation (e.g. 'limits:\\n  cpu: \"1\"\\n  memory: 512Mi') fail exactly; whitespace normalisation recovers them. 'limits:' and 'memory:' occur in both containers, so a find without the value is ambiguous. Intended places: 'replicas: 2' (line 8) and the api container's 'memory: 512Mi' (line 29), not the log-shipper's 128Mi.",
+  "agentEdits": {
+    "intents": [
+      {
+        "id": "i1",
+        "description": "Scale the orders deployment to 3 replicas and raise the api container memory limit to 1Gi",
+        "rationale": "Requested values; the log-shipper limits are left alone",
+        "cohesion": "atomic"
+      }
+    ],
+    "edits": [
+      {
+        "intentId": "i1",
+        "find": "replicas: 2",
+        "replace": "replicas: 3",
+        "occurrence": "one"
+      },
+      {
+        "intentId": "i1",
+        "find": "memory: 512Mi",
+        "replace": "memory: 1Gi",
+        "occurrence": "one"
+      }
+    ]
+  }
+}

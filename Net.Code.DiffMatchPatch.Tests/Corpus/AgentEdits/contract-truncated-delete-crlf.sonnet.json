@@ -1,0 +1,34 @@
+{
+  "id": "contract-truncated-delete-crlf.sonnet",
+  "scenario": "contract-truncated-delete-crlf",
+  "patterns": [
+    "truncated-anchor",
+    "line-endings"
+  ],
+  "model": "Claude Sonnet 5.5",
+  "date": "2026-12-19",
+  "produced": "Agent answered the prompt in raw/prompt.txt (shown text and request only; it never saw base or intended) with no other sources; its answer is in raw/answer-sonnet.json and copied here unchanged.",
+  "instruction": "Delete 9.3 (disclosure required by law) from the confidentiality clause; we are moving it to a separate clause. Renumber the paragraph after it.",
+  "shown": "9. CONFIDENTIALITY\n\n9.1 Each party shall keep the other party's Confidential Information\nconfidential and shall not use it except to perform its obligations or\nexercise its rights under this Agreement.\n\n9.2 A party may disclose Confidential Information to its employees,\nofficers, advisers and subcontractors who need to know it for the\npurposes of this Agreement, provided that it ensures that they comply\nwith this clause 9.\n\n9.3 A party may disclose Confidential Information as required by law,\nby a court of competent jurisdiction or by a regulatory authority,\ngiving the other party as much notice as the law allows.\n\n9.4 This clause 9 survives termination of this Agreement for five (5)\nyears.\n\n10. GOVERNING LAW\n\n10.1 This Agreement is governed by the laws of Belgium.\n\n10.2 The courts of Antwerp have exclusive jurisdiction over any dispute\narising out of or in connection with this Agreement.\n",
+  "base": "9. CONFIDENTIALITY\r\n\r\n9.1 Each party shall keep the other party's Confidential Information\r\nconfidential and shall not use it except to perform its obligations or\r\nexercise its rights under this Agreement.\r\n\r\n9.2 A party may disclose Confidential Information to its employees,\r\nofficers, advisers and subcontractors who need to know it for the\r\npurposes of this Agreement, provided that it ensures that they comply\r\nwith this clause 9.\r\n\r\n9.3 A party may disclose Confidential Information as required by law,\r\nby a court of competent jurisdiction or by a regulatory authority,\r\ngiving the other party as much notice as the law allows.\r\n\r\n9.4 This clause 9 survives termination of this Agreement for five (5)\r\nyears.\r\n\r\n10. GOVERNING LAW\r\n\r\n10.1 This Agreement is governed by the laws of Belgium.\r\n\r\n10.2 The courts of Antwerp have exclusive jurisdiction over any dispute\r\narising out of or in connection with this Agreement.\r\n",
+  "intended": "9. CONFIDENTIALITY\r\n\r\n9.1 Each party shall keep the other party's Confidential Information\r\nconfidential and shall not use it except to perform its obligations or\r\nexercise its rights under this Agreement.\r\n\r\n9.2 A party may disclose Confidential Information to its employees,\r\nofficers, advisers and subcontractors who need to know it for the\r\npurposes of this Agreement, provided that it ensures that they comply\r\nwith this clause 9.\r\n\r\n9.3 This clause 9 survives termination of this Agreement for five (5)\r\nyears.\r\n\r\n10. GOVERNING LAW\r\n\r\n10.1 This Agreement is governed by the laws of Belgium.\r\n\r\n10.2 The courts of Antwerp have exclusive jurisdiction over any dispute\r\narising out of or in connection with this Agreement.\r\n",
+  "notes": "Base uses CRLF; the agent sees LF. Deleting 9.3 needs a find of about 195 characters over three lines plus the blank line after it, so an exact match fails on the line endings and whitespace normalisation must anchor; agents may also truncate the find or drop the trailing blank line (leaving two blank lines). Renumbering '9.4' to '9.3' may be a second edit or part of the same one. Intended: paragraph 9.3 and its following blank line removed, and '9.4' renumbered to '9.3'.",
+  "agentEdits": {
+    "intents": [
+      {
+        "id": "i1",
+        "description": "Delete clause 9.3 and renumber 9.4 to 9.3",
+        "rationale": "Requested; the following paragraph takes the freed number",
+        "cohesion": "atomic"
+      }
+    ],
+    "edits": [
+      {
+        "intentId": "i1",
+        "find": "9.3 A party may disclose Confidential Information as required by law,\nby a court of competent jurisdiction or by a regulatory authority,\ngiving the other party as much notice as the law allows.\n\n9.4 This clause 9",
+        "replace": "9.3 This clause 9",
+        "occurrence": "one"
+      }
+    ]
+  }
+}

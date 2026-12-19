@@ -1,0 +1,132 @@
+{
+  "control-contract-payment-term": {
+    "intents": [
+      { "id": "i1", "description": "Change the payment term in clause 2.3 from thirty (30) days to forty-five (45) days", "rationale": "Requested term change; keeps the number in words and in brackets", "cohesion": "atomic" }
+    ],
+    "edits": [
+      { "intentId": "i1", "find": "thirty (30) days", "replace": "forty-five (45) days", "occurrence": "one" }
+    ]
+  },
+  "control-readme-rename-variable": {
+    "intents": [
+      { "id": "i1", "description": "Rename the variable dmp to differ in the README usage example", "rationale": "Requested rename; every use of dmp is in the usage block", "cohesion": "atomic" }
+    ],
+    "edits": [
+      { "intentId": "i1", "find": "dmp", "replace": "differ", "occurrence": "all" }
+    ]
+  },
+  "csharp-tabs-shown-as-spaces": {
+    "intents": [
+      { "id": "i1", "description": "Reject zero or negative amounts at the start of Withdraw, the same way Deposit does", "rationale": "Requested guard, placed before the balance check", "cohesion": "atomic" }
+    ],
+    "edits": [
+      { "intentId": "i1", "find": "if (amount > _balance)", "replace": "if (amount <= 0)\n            {\n                throw new ArgumentOutOfRangeException(nameof(amount), \"Amount must be positive.\");\n            }\n\n            if (amount > _balance)", "occurrence": "one" }
+    ]
+  },
+  "yaml-indent-drift": {
+    "intents": [
+      { "id": "i1", "description": "Scale the orders deployment to 3 replicas and raise the api container memory limit to 1Gi", "rationale": "Requested values; the log-shipper limits are left alone", "cohesion": "atomic" }
+    ],
+    "edits": [
+      { "intentId": "i1", "find": "replicas: 2", "replace": "replicas: 3", "occurrence": "one" },
+      { "intentId": "i1", "find": "memory: 512Mi", "replace": "memory: 1Gi", "occurrence": "one" }
+    ]
+  },
+  "markdown-policy-rewrapped": {
+    "intents": [
+      { "id": "i1", "description": "In the breach section, send the report to the Security Office and set the deadline to 24 hours", "rationale": "Requested change of recipient and deadline; the line wrap is kept as close as possible", "cohesion": "atomic" }
+    ],
+    "edits": [
+      { "intentId": "i1", "find": "it to your line manager without delay and in any case within 72 hours", "replace": "it to the Security Office without delay and in any case within 24 hours", "occurrence": "one" }
+    ]
+  },
+  "email-rewrapped-crlf": {
+    "intents": [
+      { "id": "i1", "description": "Change the return window to 30 days", "rationale": "Requested return window", "cohesion": "atomic" },
+      { "id": "i2", "description": "Sign off with Best wishes instead of Kind regards", "rationale": "Requested sign-off", "cohesion": "atomic" }
+    ],
+    "edits": [
+      { "intentId": "i1", "find": "within 14 days", "replace": "within 30 days", "occurrence": "one" },
+      { "intentId": "i2", "find": "Kind regards,", "replace": "Best wishes,", "occurrence": "one" }
+    ]
+  },
+  "contract-stale-near-target": {
+    "intents": [
+      { "id": "i1", "description": "Double the liability cap period in clause 10.2 from twelve (12) to twenty-four (24) months", "rationale": "Requested period; number kept in words and in brackets", "cohesion": "atomic" }
+    ],
+    "edits": [
+      { "intentId": "i1", "find": "twelve (12) months", "replace": "twenty-four (24) months", "occurrence": "one" }
+    ]
+  },
+  "readme-stale-at-target": {
+    "intents": [
+      { "id": "i1", "description": "Update the .NET requirement to .NET 10 or later", "rationale": "Requested minimum runtime", "cohesion": "atomic" }
+    ],
+    "edits": [
+      { "intentId": "i1", "find": ".NET 6.0 or later.", "replace": ".NET 10 or later.", "occurrence": "one" }
+    ]
+  },
+  "contract-nonunique-notice-period": {
+    "intents": [
+      { "id": "i1", "description": "Make the customer's notice period for termination for convenience in clause 12.2 ninety (90) days", "rationale": "Only 12.2 is the customer's termination without cause; 12.1, 12.5 and the other thirty-day periods stay", "cohesion": "atomic" }
+    ],
+    "edits": [
+      { "intentId": "i1", "find": "at any time by giving thirty (30) days'", "replace": "at any time by giving ninety (90) days'", "occurrence": "one" }
+    ]
+  },
+  "csharp-nonunique-return-null": {
+    "intents": [
+      { "id": "i1", "description": "Make GetOrder return a non-nullable Order and throw KeyNotFoundException naming the missing id", "rationale": "Requested contract change for GetOrder only; GetLatestOrder and FindCustomer are unchanged", "cohesion": "atomic" }
+    ],
+    "edits": [
+      { "intentId": "i1", "find": "public Order? GetOrder(int id)", "replace": "public Order GetOrder(int id)", "occurrence": "one" },
+      { "intentId": "i1", "find": "return null;", "before": "            return order;\n        }\n\n        ", "replace": "throw new KeyNotFoundException($\"No order with id {id}.\");", "occurrence": "one" }
+    ]
+  },
+  "yaml-nonunique-crlf": {
+    "intents": [
+      { "id": "i1", "description": "Set the payments client timeout to 10 seconds and retries to 5", "rationale": "Requested values for the payments client only; catalog and shipping are unchanged", "cohesion": "atomic" }
+    ],
+    "edits": [
+      { "intentId": "i1", "find": "timeoutSeconds: 30\n    retries: 3", "before": "https://payments.internal.example.com\n    ", "replace": "timeoutSeconds: 10\n    retries: 5", "occurrence": "one" }
+    ]
+  },
+  "markdown-truncated-section-rewrite": {
+    "intents": [
+      { "id": "i1", "description": "Replace the body of the Remote access section with the given text, keeping the heading", "rationale": "Requested replacement text; the heading and the other sections are unchanged", "cohesion": "atomic" }
+    ],
+    "edits": [
+      { "intentId": "i1", "find": "When you work outside a company office, connect to company systems only\nthrough the company VPN, and only from a company laptop with full-disk\nencryption turned on. Do not use public computers, such as those in\nhotels or libraries, to read company email or documents. On public\nWi-Fi networks, start the VPN before you open any company application.\nLock your screen whenever you leave the laptop unattended, and never\nleave it in a parked car. Report a lost or stolen device to the service\ndesk within one hour, so that it can be wiped remotely.", "replace": "Company systems are accessible from outside the office only through the zero-trust access client, which checks your identity and the health of your device at every sign-in. Personal devices may be used for email and Teams through the managed mobile app; all other company systems require a company laptop. Lock your screen whenever you leave a device unattended. Report a lost or stolen device to the service desk at once, so that access can be revoked.", "occurrence": "one" }
+    ]
+  },
+  "contract-truncated-delete-crlf": {
+    "intents": [
+      { "id": "i1", "description": "Delete clause 9.3 (disclosure required by law) and renumber 9.4 as 9.3", "rationale": "Requested deletion; 9.3 moves to a separate clause and the following paragraph takes its number", "cohesion": "atomic" }
+    ],
+    "edits": [
+      { "intentId": "i1", "find": "9.3 A party may disclose Confidential Information as required by law,\nby a court of competent jurisdiction or by a regulatory authority,\ngiving the other party as much notice as the law allows.\n\n9.4 This clause 9 survives termination", "replace": "9.3 This clause 9 survives termination", "occurrence": "one" }
+    ]
+  },
+  "readme-hallucinated-outline": {
+    "intents": [
+      { "id": "i1", "description": "Change the licence section from MIT to the Apache License 2.0", "rationale": "Requested relicensing; the document is an outline of README.md and its licence section is described as MIT", "cohesion": "atomic" }
+    ],
+    "edits": [
+      { "intentId": "i1", "find": "says the project is MIT licensed", "replace": "says the project is licensed under the Apache License 2.0", "occurrence": "one" }
+    ]
+  },
+  "csharp-hallucinated-elided-body": {
+    "intents": [
+      { "id": "i1", "description": "No edit can be made: the 64-character limit is not in the shown document. The body of ValidateDisplayName is elided (// ...), so the current length check and its constant cannot be seen or changed. The limit has to be read from the real source file first.", "rationale": "The document does not contain the code to change; an edit here would invent it", "cohesion": "atomic" }
+    ],
+    "edits": []
+  },
+  "email-hallucinated-paraphrase": {
+    "intents": [
+      { "id": "i1", "description": "Update the customer service hours to 08:00 to 18:00 on weekdays and 10:00 to 14:00 on Saturdays", "rationale": "The document is a description of the welcome email; the hours appear there as weekdays nine to five, so that phrase is the only place to change", "cohesion": "atomic" }
+    ],
+    "edits": [
+      { "intentId": "i1", "find": "weekdays nine to five", "replace": "weekdays 08:00 to 18:00 and on Saturdays 10:00 to 14:00", "occurrence": "one" }
+    ]
+  }
+}

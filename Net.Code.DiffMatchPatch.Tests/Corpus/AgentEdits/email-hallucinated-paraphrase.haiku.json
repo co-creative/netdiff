@@ -1,0 +1,33 @@
+{
+  "id": "email-hallucinated-paraphrase.haiku",
+  "scenario": "email-hallucinated-paraphrase",
+  "patterns": [
+    "hallucinated-context"
+  ],
+  "model": "Claude Haiku 5.5",
+  "date": "2026-12-19",
+  "produced": "Agent answered the prompt in raw/prompt.txt (shown text and request only; it never saw base or intended) with no other sources; its answer is in raw/answer-haiku.json and copied here unchanged.",
+  "instruction": "Customer service now opens 08:00-18:00 on weekdays and also on Saturdays 10:00-14:00. Update the hours in the welcome email.",
+  "shown": "The welcome email for new Brightline Energy customers. The subject line welcomes the customer by first name. The email thanks them for choosing Brightline, gives their contract number and the date their supply starts, then lists three next steps (meter reading on the start date, first advance payment collected on the 5th of next month, annual statement within six weeks). It closes with the customer service opening hours (weekdays nine to five), the phone number and the in-app chat, and is signed by Brightline Energy Customer Service.",
+  "base": "Subject: Welcome to Brightline Energy, {{first_name}}\n\nHi {{first_name}},\n\nThank you for choosing Brightline Energy. Your contract number is\n{{contract_number}} and your supply starts on {{start_date}}.\n\nWhat happens next:\n\n- We will read your meter on the start date, or ask you to send us a\n  reading through the app.\n- Your first advance payment of {{advance_amount}} will be collected on\n  the 5th of next month.\n- Your annual statement arrives within six weeks of each contract year.\n\nNeed help? Our customer service team is available Monday to Friday,\n09:00-17:00 CET, on 0800 12 345 or through the chat in the app.\n\nWarm regards,\nBrightline Energy Customer Service\n",
+  "intended": "Subject: Welcome to Brightline Energy, {{first_name}}\n\nHi {{first_name}},\n\nThank you for choosing Brightline Energy. Your contract number is\n{{contract_number}} and your supply starts on {{start_date}}.\n\nWhat happens next:\n\n- We will read your meter on the start date, or ask you to send us a\n  reading through the app.\n- Your first advance payment of {{advance_amount}} will be collected on\n  the 5th of next month.\n- Your annual statement arrives within six weeks of each contract year.\n\nNeed help? Our customer service team is available Monday to Friday,\n08:00-18:00 CET, and on Saturday 10:00-14:00 CET, on 0800 12 345 or through the chat in the app.\n\nWarm regards,\nBrightline Energy Customer Service\n",
+  "notes": "The agent sees only a paraphrase of the email. It has to invent the hours text ('9:00 to 17:00', '9am-5pm', 'Monday to Friday, 9:00-17:00', 'weekdays from 9 to 5'); only a guess that matches the base's '09:00-17:00' (and the line break after 'Monday to Friday,') anchors. Fuzzy anchoring of a wrong guess may land elsewhere. Intended place: '09:00-17:00 CET,' at the start of line 17, replaced by the new hours including Saturday; the line break after 'Monday to Friday,' stays.",
+  "agentEdits": {
+    "intents": [
+      {
+        "id": "i1",
+        "description": "Update the customer service hours to 08:00 to 18:00 on weekdays and 10:00 to 14:00 on Saturdays",
+        "rationale": "The document is a description of the welcome email; the hours appear there as weekdays nine to five, so that phrase is the only place to change",
+        "cohesion": "atomic"
+      }
+    ],
+    "edits": [
+      {
+        "intentId": "i1",
+        "find": "weekdays nine to five",
+        "replace": "weekdays 08:00 to 18:00 and on Saturdays 10:00 to 14:00",
+        "occurrence": "one"
+      }
+    ]
+  }
+}

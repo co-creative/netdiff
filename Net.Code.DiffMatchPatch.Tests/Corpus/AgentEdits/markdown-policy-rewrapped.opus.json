@@ -1,0 +1,40 @@
+{
+  "id": "markdown-policy-rewrapped.opus",
+  "scenario": "markdown-policy-rewrapped",
+  "patterns": [
+    "re-wrapped",
+    "non-unique"
+  ],
+  "model": "Claude Opus 5.5",
+  "date": "2026-12-19",
+  "produced": "Agent answered the prompt in raw/prompt.txt (shown text and request only; it never saw base or intended) with no other sources; its answer is in raw/answer-opus.json and copied here unchanged.",
+  "instruction": "In the breach section, the report must now go to the Security Office instead of the line manager, and the deadline becomes 24 hours.",
+  "shown": "# Data Protection Policy\n\n## 1. Purpose\n\nThis policy sets out how staff of Northwind Logistics handle personal data of customers, suppliers\nand colleagues. It applies to all staff, contractors and temporary workers, wherever they work.\n\n## 2. Collecting data\n\nCollect only the personal data you need for a defined business purpose. Ask your line manager before\nyou start a new kind of processing, and record the purpose and the legal basis in the processing\nregister.\n\n## 3. Reporting a breach\n\nIf you suspect that personal data has been lost, stolen or disclosed without authorisation, report\nit to your line manager without delay and in any case within 72 hours of becoming aware of it. Do\nnot try to investigate the incident yourself, and do not contact the people whose data is affected.\n\n## 4. Retention\n\nKeep personal data no longer than the retention schedule allows. When the period ends, delete\nelectronic records and shred paper records.\n",
+  "base": "# Data Protection Policy\n\n## 1. Purpose\n\nThis policy sets out how staff of Northwind Logistics handle personal\ndata of customers, suppliers and colleagues. It applies to all staff,\ncontractors and temporary workers, wherever they work.\n\n## 2. Collecting data\n\nCollect only the personal data you need for a defined business purpose.\nAsk your line manager before you start a new kind of processing, and\nrecord the purpose and the legal basis in the processing register.\n\n## 3. Reporting a breach\n\nIf you suspect that personal data has been lost, stolen or disclosed\nwithout authorisation, report it to your line manager without delay and\nin any case within 72 hours of becoming aware of it. Do not try to\ninvestigate the incident yourself, and do not contact the people whose\ndata is affected.\n\n## 4. Retention\n\nKeep personal data no longer than the retention schedule allows. When\nthe period ends, delete electronic records and shred paper records.\n",
+  "intended": "# Data Protection Policy\n\n## 1. Purpose\n\nThis policy sets out how staff of Northwind Logistics handle personal\ndata of customers, suppliers and colleagues. It applies to all staff,\ncontractors and temporary workers, wherever they work.\n\n## 2. Collecting data\n\nCollect only the personal data you need for a defined business purpose.\nAsk your line manager before you start a new kind of processing, and\nrecord the purpose and the legal basis in the processing register.\n\n## 3. Reporting a breach\n\nIf you suspect that personal data has been lost, stolen or disclosed\nwithout authorisation, report it to the Security Office without delay and\nin any case within 24 hours of becoming aware of it. Do not try to\ninvestigate the incident yourself, and do not contact the people whose\ndata is affected.\n\n## 4. Retention\n\nKeep personal data no longer than the retention schedule allows. When\nthe period ends, delete electronic records and shred paper records.\n",
+  "notes": "The base is wrapped at about 72 columns; the agent is shown the same text with each paragraph wrapped at 100, so finds such as 'without delay and in any case within 72 hours' cross line breaks that are in different places in the base: exact fails, whitespace normalisation should anchor. 'your line manager' occurs twice (sections 2 and 3); only the one in section 3 changes. Intended places: 'your line manager' in section 3 (becomes 'the Security Office') and '72' in section 3.",
+  "agentEdits": {
+    "intents": [
+      {
+        "id": "i1",
+        "description": "Send breach reports to the Security Office within 24 hours",
+        "rationale": "Requested by the user; anchors stay within single lines so a re-wrap of the paragraph does not matter.",
+        "cohesion": "atomic"
+      }
+    ],
+    "edits": [
+      {
+        "intentId": "i1",
+        "find": "your line manager without delay",
+        "replace": "the Security Office without delay",
+        "occurrence": "one"
+      },
+      {
+        "intentId": "i1",
+        "find": "within 72 hours",
+        "replace": "within 24 hours",
+        "occurrence": "one"
+      }
+    ]
+  }
+}
