@@ -67,5 +67,13 @@ namespace Net.Code.DiffMatchPatch.Tests
             var match = input.FindBestMatch(" that berry ", 5, new MatchSettings(0.7f, 1000)).Index;
             Assert.Equal(4, match);
         }
+
+        [Fact]
+        public void WholeTextShortcutScoreIsWithinThreshold()
+        {
+            var (index, score) = "abc".FindBestMatch("abc", 2, new MatchSettings(0.5f, 0));
+            Assert.Equal(0, index);
+            Assert.InRange(score, 0.0, 0.5);
+        }
     }
 }

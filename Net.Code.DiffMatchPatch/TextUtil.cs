@@ -302,7 +302,8 @@ internal static class TextUtil
         if (text == pattern)
         {
             // Shortcut (potentially not guaranteed by the algorithm)
-            return (0, loc == 0 ? 0.0 : new BitapAlgorithm(settings).MatchBitapScore(0, 0, loc, pattern));
+            // The shortcut accepts the match whatever its distance; the score is capped at the threshold it reports against.
+            return (0, loc == 0 ? 0.0 : Math.Min(new BitapAlgorithm(settings).MatchBitapScore(0, 0, loc, pattern), settings.MatchThreshold));
         }
 
         if (text.Length == 0)
