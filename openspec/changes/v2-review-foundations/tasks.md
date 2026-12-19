@@ -1,25 +1,25 @@
 ## 1. Baseline
 
 - [x] 1.1 Add BenchmarkDotNet benchmarks for the 1.0 `Diff.Compute` (character, with and without `checklines`), `Patch.Compute` and `Apply` (exact, fuzzy and failing targets) on `Speedtest1.txt`/`Speedtest2.txt`, run them on 1.0.0 and keep the results as the baseline for tasks 9.x
-- [ ] 1.2 Set `<Version>` in `Net.Code.DiffMatchPatch.csproj` to `2.0.0` (no test; checked by the pack step of `release.yml`)
+- [x] 1.2 Set `<Version>` in `Net.Code.DiffMatchPatch.csproj` to `2.0.0` (no test; checked by the pack step of `release.yml`)
 
 ## 2. API clean-up (tests first)
 
-- [ ] 2.1 Write failing tests `PatchListTests.ValueEquality`, `PatchListTests.EmptyAndCreate`, `PatchTests.DiffsAreImmutableArrayWithValueEquality`; then turn `PatchList` into a sealed immutable `IReadOnlyList<Patch>, IEquatable<PatchList>` with `Empty`, `Create`, `ToText`, `Parse`, and `Patch.Diffs` into `ImmutableArray<Diff>` with element-wise equality
-- [ ] 2.2 Make `ImmutableListWithValueSemantics<T>` internal, or delete it if nothing uses it after 2.1; update `PatchTests` and `OriginalTests` to the new types
-- [ ] 2.3 Write failing tests `DiffResultTests.ValueEquality`, `DiffResultTests.CreateValidates`, `DiffListTests.CleanupsReturnDiffResult`; then make `MakeHumanReadable` and `OptimizeForMachineProcessing` return `DiffResult`, replace the `DiffResult` constructors with `DiffResult.Create`, and add value equality
-- [ ] 2.4 Write failing test `DiffList_FromDeltaTests.InvalidDeltaThrowsAtCall` (no enumeration); then make `FromDelta` eager and return `DiffResult`
-- [ ] 2.5 Write failing tests `PatchTests.FromDiffsWithText1ReturnsPatchList` and `PatchTests.FromDiffsWithText1UsesMargin`; then rename `Patch.Compute(text1, diffs, short)` to `Patch.FromDiffs(text1, diffs, int patchMargin = 4)`, build it eagerly and return its pooled buffers before returning
-- [ ] 2.6 Change `short` to `int` for `diffEditCost`, `patchMargin` and `PatchSettings.PatchMargin`; update callers and tests
-- [ ] 2.7 Make `Patch.Bump`, `StartsWith`, `EndsWith`, `IsEmpty` and `Diff.IsLargeDelete` internal, remove `Diff.Empty`; write test `DiffTests.DefaultDiffHasEmptyText` and make `Diff.Text` return `""` for `default(Diff)`
-- [ ] 2.8 Write argument-validation tests (`*_ValidationTests`: null texts, null diffs, negative margins and edit costs, thresholds outside [0, 1], negative `MatchDistance`); then add the checks to every public member
-- [ ] 2.9 Add or complete XML docs on every public type and member (fix the `MatchTreshold`/`PatchDeleteTreshold` parameter names in the docs); enable `GenerateDocumentationFile` and treat missing-doc warnings (CS1591) as errors for the library
+- [x] 2.1 Write failing tests `PatchListTests.ValueEquality`, `PatchListTests.EmptyAndCreate`, `PatchTests.DiffsAreImmutableArrayWithValueEquality`; then turn `PatchList` into a sealed immutable `IReadOnlyList<Patch>, IEquatable<PatchList>` with `Empty`, `Create`, `ToText`, `Parse`, and `Patch.Diffs` into `ImmutableArray<Diff>` with element-wise equality
+- [x] 2.2 Make `ImmutableListWithValueSemantics<T>` internal, or delete it if nothing uses it after 2.1; update `PatchTests` and `OriginalTests` to the new types
+- [x] 2.3 Write failing tests `DiffResultTests.ValueEquality`, `DiffResultTests.CreateValidates`, `DiffListTests.CleanupsReturnDiffResult`; then make `MakeHumanReadable` and `OptimizeForMachineProcessing` return `DiffResult`, replace the `DiffResult` constructors with `DiffResult.Create`, and add value equality
+- [x] 2.4 Write failing test `DiffList_FromDeltaTests.InvalidDeltaThrowsAtCall` (no enumeration); then make `FromDelta` eager and return `DiffResult`
+- [x] 2.5 Write failing tests `PatchTests.FromDiffsWithText1ReturnsPatchList` and `PatchTests.FromDiffsWithText1UsesMargin`; then rename `Patch.Compute(text1, diffs, short)` to `Patch.FromDiffs(text1, diffs, int patchMargin = 4)`, build it eagerly and return its pooled buffers before returning
+- [x] 2.6 Change `short` to `int` for `diffEditCost`, `patchMargin` and `PatchSettings.PatchMargin`; update callers and tests
+- [x] 2.7 Make `Patch.Bump`, `StartsWith`, `EndsWith`, `IsEmpty` and `Diff.IsLargeDelete` internal, remove `Diff.Empty`; write test `DiffTests.DefaultDiffHasEmptyText` and make `Diff.Text` return `""` for `default(Diff)`
+- [x] 2.8 Write argument-validation tests (`*_ValidationTests`: null texts, null diffs, negative margins and edit costs, thresholds outside [0, 1], negative `MatchDistance`); then add the checks to every public member
+- [x] 2.9 Add or complete XML docs on every public type and member (fix the `MatchTreshold`/`PatchDeleteTreshold` parameter names in the docs); enable `GenerateDocumentationFile` and treat missing-doc warnings (CS1591) as errors for the library
 
 ## 3. Diff options, time limit and cancellation
 
-- [ ] 3.1 Write failing tests `Diff_ComputeTests.DefaultOptionsMatchOriginal` (differential, character granularity, both `LineSpeedup` values), `Diff_ComputeTests.ZeroOrNegativeTimeoutThrows`, `Diff_ComputeTests.CancelledTokenThrows`, `Diff_ComputeTests.TimeoutGivesValidDiff`
-- [ ] 3.2 Add `DiffOptions`, `DiffGranularity`, `DiffCleanup`; replace both `Diff.Compute` overloads with `Diff.Compute(text1, text2, DiffOptions?, CancellationToken)`; in `DiffEngine`, turn the timeout into a deadline and throw on cancellation (divergence V4)
-- [ ] 3.3 Add `PatchOptions` and `Patch.Compute(text1, text2, PatchOptions?, CancellationToken)`; tests `PatchTests.ComputeWithOptionsMatchesOriginal`, `PatchTests.ComputeCancelledThrows`
+- [x] 3.1 Write failing tests `Diff_ComputeTests.DefaultOptionsMatchOriginal` (differential, character granularity, both `LineSpeedup` values), `Diff_ComputeTests.ZeroOrNegativeTimeoutThrows`, `Diff_ComputeTests.CancelledTokenThrows`, `Diff_ComputeTests.TimeoutGivesValidDiff`
+- [x] 3.2 Add `DiffOptions`, `DiffGranularity`, `DiffCleanup`; replace both `Diff.Compute` overloads with `Diff.Compute(text1, text2, DiffOptions?, CancellationToken)`; in `DiffEngine`, turn the timeout into a deadline and throw on cancellation (divergence V4)
+- [x] 3.3 Add `PatchOptions` and `Patch.Compute(text1, text2, PatchOptions?, CancellationToken)`; tests `PatchTests.ComputeWithOptionsMatchesOriginal`, `PatchTests.ComputeCancelledThrows`
 
 ## 4. Diff granularity
 
