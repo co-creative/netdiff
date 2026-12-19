@@ -48,6 +48,9 @@ jobs:
       - name: Test
         run: dotnet test Net.Code.DiffMatchPatch.slnx --configuration Release --no-build
 
+      - name: Test against the netstandard2.1 build
+        run: dotnet test Net.Code.DiffMatchPatch.slnx --configuration Release -p:LibraryTargetFramework=netstandard2.1
+
       - name: Pack
         run: dotnet pack Net.Code.DiffMatchPatch/Net.Code.DiffMatchPatch.csproj --configuration Release --no-build --output artifacts
 

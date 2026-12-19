@@ -1,7 +1,7 @@
 # AGENTS.md
 
 ## Repository
-- Library: `Net.Code.DiffMatchPatch` (targets `netstandard2.1` and `net10.0`, nullable, C# preview), published to nuget.org as `Net.Code.DiffMatchPatch`. Version in its `.csproj`. Dependencies: System.Collections.Immutable and System.Text.Json (framework assemblies on `net10.0`, packages only for `netstandard2.1`). The review API (`Net.Code.DiffMatchPatch.Review`) is `[Experimental("DMP0001")]`.
+- Library: `Net.Code.DiffMatchPatch` (targets `netstandard2.1` and `net10.0`, nullable, C# preview), published to nuget.org as `Net.Code.DiffMatchPatch`. Version in its `.csproj`. Dependencies: System.Collections.Immutable and System.Text.Json (framework assemblies on `net10.0`, packages only for `netstandard2.1`).
 - Tests: `Net.Code.DiffMatchPatch.Tests` (xUnit, `net11.0`; runs against the library's `net10.0` build, or its `netstandard2.1` build with `-p:LibraryTargetFramework=netstandard2.1`). `DocumentationSnippetTests` compiles every ```` ```csharp ```` block in `docs/` and checks the `// ...` output comments; mark deliberate excerpts ```` ```csharp fragment ````.
 - Benchmarks: `Net.Code.DiffMatchPatch.PerformanceTest` (BenchmarkDotNet). Results that back a claim go in `docs/PERFORMANCE.md`.
 - Docs: `docs/` (user-facing only), built into a site by `Net.Code.DiffMatchPatch.Site`; every page is listed in `docs/site.json`, and the build fails on broken links.

@@ -4,11 +4,10 @@ schema: spec-driven
 context: |
   Net.Code.DiffMatchPatch: a C# library for diffing, matching and patching plain text, evolved from Neil Fraser's
   diff-match-patch (same algorithms and text formats; small object model with immutable results, allocation-conscious
-  diff engine). Package Net.Code.DiffMatchPatch on nuget.org; targets netstandard2.1 and net10.0, nullable, C# preview;
-  dependencies System.Collections.Immutable and System.Text.Json (framework assemblies on net10.0). The review API
-  (namespace Net.Code.DiffMatchPatch.Review) is [Experimental("DMP0001")]. Tests: xUnit in Net.Code.DiffMatchPatch.Tests
-  (net11.0), run against the net10.0 build and, with -p:LibraryTargetFramework=netstandard2.1, the netstandard2.1 build,
-  including DocumentationSnippetTests that compile every ```csharp block in docs/. Benchmarks: Net.Code.DiffMatchPatch.PerformanceTest
+  diff engine). Released as 1.0.0 on nuget.org (package Net.Code.DiffMatchPatch, targets netstandard2.1 and net10.0,
+  nullable, C# preview; dependencies System.Collections.Immutable and System.Text.Json, framework assemblies on net10.0).
+  Tests: xUnit in Net.Code.DiffMatchPatch.Tests (net11.0), run against the net10.0 build and, with
+  -p:LibraryTargetFramework=netstandard2.1, the netstandard2.1 build, including DocumentationSnippetTests that compile every ```csharp block in docs/. Benchmarks: Net.Code.DiffMatchPatch.PerformanceTest
   (BenchmarkDotNet). Docs site built from docs/ by Net.Code.DiffMatchPatch.Site (navigation in docs/site.json), deployed
   by .github/workflows/pages.yml. Releases: a v<version> tag runs .github/workflows/release.yml; release notes in
   docs/RELEASE_NOTES.md. The original diff-match-patch is the behavioural reference for algorithms and formats.
