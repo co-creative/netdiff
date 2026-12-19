@@ -121,6 +121,8 @@ internal sealed class DiffEngine : IDisposable
         return builder.MoveToImmutable();
     }
 
+    public DiffResult ToDiffResult() => new(ToImmutableArray(), _text1, _text2);
+
     private void Add(Operation op, int start1, int start2, int length)
     {
         if (length > 0) _diffs.Add(new DiffRange(op, start1, start2, length));

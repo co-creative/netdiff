@@ -52,7 +52,7 @@ public readonly record struct Diff(Operation Operation, string Text)
     {
         using var engine = new DiffEngine(text1, text2, optimizeForSpeed, token);
         engine.Compute(checkLines);
-        return new DiffResult(engine.ToImmutableArray(), text1, text2);
+        return engine.ToDiffResult();
     }
 
     public bool IsLargeDelete(int size) => Operation == Operation.Delete && TextLength > size;

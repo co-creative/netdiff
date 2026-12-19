@@ -10,6 +10,19 @@ namespace Net.Code.DiffMatchPatch.Tests
     public class DiffListTests
     {
         [Fact]
+        public void CleanupsReturnDiffResult()
+        {
+            var diffs = new List<Diff> { Diff.Delete("m"), Diff.Insert("s"), Diff.Equal("o"), Diff.Delete("use"), Diff.Insert("fas") };
+
+            DiffResult readable = diffs.MakeHumanReadable();
+            DiffResult efficient = diffs.OptimizeForMachineProcessing();
+
+            Assert.Equal(DiffResult.Create(new[] { Diff.Delete("mouse"), Diff.Insert("sofas") }), readable);
+            Assert.Equal("mouse", readable.Text1());
+            Assert.Equal("sofas", efficient.Text2());
+        }
+
+        [Fact]
         public void DiffPrettyHtmlTest()
         {
 

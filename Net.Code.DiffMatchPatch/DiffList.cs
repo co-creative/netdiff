@@ -144,9 +144,10 @@ public static class DiffList
     /// <param name="text1">Source string for the diff.</param>
     /// <param name="delta">Delta text.</param>
     /// <returns></returns>
-    public static IEnumerable<Diff> FromDelta(string text1, string delta)
+    public static DiffResult FromDelta(string text1, string delta)
     {
         var pointer = 0;  // Cursor in text1
+        var diffs = ImmutableArray.CreateBuilder<Diff>();
 
         foreach (var token in delta.SplitBy('\t'))
         {
@@ -179,12 +180,13 @@ public static class DiffList
                 Delete => (text1.AsSpan(pointer, n).ToString(), pointer + n),
                 _ => throw new ArgumentException($"Unknown Operation: {operation}")
             };
-            yield return Diff.Create(operation, text);
+            diffs.Add(Diff.Create(operation, text));
         }
         if (pointer != text1.Length)
         {
             throw new ArgumentException($"Delta length ({pointer}) smaller than source text length ({text1.Length}).");
         }
+        return new DiffResult(diffs.ToImmutable(), text1);
     }
 
     /// <summary>
@@ -229,11 +231,11 @@ public static class DiffList
     /// </summary>
     /// <param name="input"></param>
     /// <returns></returns>
-    public static IImmutableList<Diff> MakeHumanReadable(this IEnumerable<Diff> input)
+    public static DiffResult MakeHumanReadable(this IEnumerable<Diff> input)
     {
         using var engine = DiffEngine.FromDiffs(input);
         engine.CleanupSemantic();
-        return engine.ToImmutableArray();
+        return engine.ToDiffResult();
     }
     /// <summary>
     /// This function is similar to `OptimizeForReadability`, except that instead of optimising a diff 
@@ -248,11 +250,11 @@ public static class DiffList
     /// The default value is 4, which means if expanding the length of a diff by three characters can eliminate one edit, 
     /// then that optimisation will reduce the total costs</param>
     /// <returns></returns>
-    public static IImmutableList<Diff> OptimizeForMachineProcessing(this IEnumerable<Diff> input, int diffEditCost = 4)
+    public static DiffResult OptimizeForMachineProcessing(this IEnumerable<Diff> input, int diffEditCost = 4)
     {
         using var engine = DiffEngine.FromDiffs(input);
         engine.CleanupEfficiency(diffEditCost);
-        return engine.ToImmutableArray();
+        return engine.ToDiffResult();
     }
 
     /// <summary>
