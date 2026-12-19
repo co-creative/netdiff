@@ -1,16 +1,16 @@
 # AGENTS.md
 
 ## Repository
-- Library: `Net.Code.DiffMatchPatch` (`netstandard2.1`, nullable, C# preview), published to nuget.org as `Net.Code.DiffMatchPatch`. Version in its `.csproj`.
-- Tests: `Net.Code.DiffMatchPatch.Tests` (xUnit, `net11.0`). `DocumentationSnippetTests` compiles every ```` ```csharp ```` block in `docs/` and checks the `// ...` output comments; mark deliberate excerpts ```` ```csharp fragment ````.
+- Library: `Net.Code.DiffMatchPatch` (targets `netstandard2.1` and `net10.0`, nullable, C# preview), published to nuget.org as `Net.Code.DiffMatchPatch`. Version in its `.csproj`. Dependencies: System.Collections.Immutable and System.Text.Json (framework assemblies on `net10.0`, packages only for `netstandard2.1`). The review API (`Net.Code.DiffMatchPatch.Review`) is `[Experimental("DMP0001")]`.
+- Tests: `Net.Code.DiffMatchPatch.Tests` (xUnit, `net11.0`; runs against the library's `net10.0` build, or its `netstandard2.1` build with `-p:LibraryTargetFramework=netstandard2.1`). `DocumentationSnippetTests` compiles every ```` ```csharp ```` block in `docs/` and checks the `// ...` output comments; mark deliberate excerpts ```` ```csharp fragment ````.
 - Benchmarks: `Net.Code.DiffMatchPatch.PerformanceTest` (BenchmarkDotNet). Results that back a claim go in `docs/PERFORMANCE.md`.
 - Docs: `docs/` (user-facing only), built into a site by `Net.Code.DiffMatchPatch.Site`; every page is listed in `docs/site.json`, and the build fails on broken links.
-- Build and test: `dotnet test Net.Code.DiffMatchPatch.slnx -c Release`.
+- Build and test: `dotnet test Net.Code.DiffMatchPatch.slnx -c Release`, and against the `netstandard2.1` build: `dotnet test Net.Code.DiffMatchPatch.slnx -c Release -p:LibraryTargetFramework=netstandard2.1`.
 
 ## Rules
 - The original diff-match-patch is the behavioural reference for algorithms and the delta and patch text formats. Record every divergence and why, in the OpenSpec change and in `docs/RELEASE_NOTES.md`.
 - From 1.0.0 on, a public API break needs a major version.
-- Keep the package on `netstandard2.1` with `System.Collections.Immutable` as its only dependency, unless a change argues otherwise.
+- Keep the package on the targets `netstandard2.1` and `net10.0`, with System.Collections.Immutable and System.Text.Json (framework assemblies on `net10.0`) as its only dependencies, unless a change argues otherwise.
 - Results are immutable. Keep allocations low in the diff engine (it works on ranges and creates strings once, for the result).
 - No speed or allocation claim in README, docs or package metadata without a BenchmarkDotNet result in `docs/PERFORMANCE.md`.
 - Test first: reproduce a bug with a failing test before fixing it.
