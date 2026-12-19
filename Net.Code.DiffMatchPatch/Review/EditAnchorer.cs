@@ -45,7 +45,7 @@ internal sealed class EditAnchorer(string baseText, AnchorOptions options)
     /// <summary>The 1-based line and column of an offset in the base.</summary>
     public (int Line, int Column) LineAndColumn(int offset)
     {
-        var lineStarts = _lineStarts ??= LineStarts(baseText);
+        var lineStarts = _lineStarts ??= LineStarts(Base);
         var line = Array.BinarySearch(lineStarts, offset);
         if (line < 0) line = ~line - 1;
         return (line + 1, offset - lineStarts[line] + 1);
@@ -62,8 +62,8 @@ internal sealed class EditAnchorer(string baseText, AnchorOptions options)
         var pattern = Pattern(edit);
         var before = edit.Before?.Length ?? 0;
         var places = new List<AnchorPlace>();
-        for (var i = baseText.IndexOf(pattern, StringComparison.Ordinal); i >= 0;
-             i = baseText.IndexOf(pattern, i + pattern.Length, StringComparison.Ordinal))
+        for (var i = Base.IndexOf(pattern, StringComparison.Ordinal); i >= 0;
+             i = Base.IndexOf(pattern, i + pattern.Length, StringComparison.Ordinal))
         {
             places.Add(new AnchorPlace(i, i + pattern.Length, i + before, i + before + edit.Find.Length, 0));
         }
@@ -72,7 +72,7 @@ internal sealed class EditAnchorer(string baseText, AnchorOptions options)
 
     private List<AnchorPlace> NormalizedPlaces(AgentEdit edit)
     {
-        var normalized = _normalized ??= NormalizedText.Create(baseText);
+        var normalized = _normalized ??= NormalizedText.Create(Base);
         var pattern = NormalizedText.Create(Pattern(edit));
         var before = edit.Before?.Length ?? 0;
         // The normalised characters of the pattern that hold the first and the last character of Find.
@@ -105,16 +105,16 @@ internal sealed class EditAnchorer(string baseText, AnchorOptions options)
 
         var places = new List<AnchorPlace>();
         var ranges = new Stack<(int Start, int End)>();
-        ranges.Push((0, baseText.Length));
+        ranges.Push((0, Base.Length));
         while (ranges.Count > 0)
         {
             var (start, end) = ranges.Pop();
             if (end <= start) continue;
-            var (index, _, errors) = bitap.MatchWithErrors(baseText.Substring(start, end - start), head, 0);
+            var (index, _, errors) = bitap.MatchWithErrors(Base.Substring(start, end - start), head, 0);
             if (index < 0) continue;
 
             var at = start + index;
-            var diffs = Diff.Compute(pattern, baseText.Substring(at, Math.Min(end, at + pattern.Length) - at), CharacterDiff);
+            var diffs = Diff.Compute(pattern, Base.Substring(at, Math.Min(end, at + pattern.Length) - at), CharacterDiff);
             var matchEnd = at + MapEnd(diffs, pattern.Length);
             double score;
             if (pattern.Length > Constants.MatchMaxBits)
@@ -123,7 +123,7 @@ internal sealed class EditAnchorer(string baseText, AnchorOptions options)
                 if (levenshtein > threshold * pattern.Length)
                 {
                     // The head matched, the whole did not: search on, past the head.
-                    var headDiffs = Diff.Compute(head, baseText.Substring(at, Math.Min(end, at + head.Length) - at), CharacterDiff);
+                    var headDiffs = Diff.Compute(head, Base.Substring(at, Math.Min(end, at + head.Length) - at), CharacterDiff);
                     ranges.Push((at + Math.Max(MapEnd(headDiffs, head.Length), 1), end));
                     ranges.Push((start, at));
                     continue;

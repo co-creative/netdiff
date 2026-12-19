@@ -7,6 +7,57 @@ public sealed partial record Proposal
     /// <summary>The agent edits that did not anchor, in input order.</summary>
     public ImmutableArray<UnanchoredEdit> UnanchoredEdits => _anchoring.Unanchored;
 
+    /// <summary>The edits that did not anchor and the changes that did not anchor exactly, with feedback for the agent.</summary>
+    public AnchorReport AnchorReport
+        => new(
+            Base,
+            Intents.Select(i => i.Id).ToImmutableArray(),
+            _anchoring.Options.MaxCandidates,
+            _anchoring.Unanchored,
+            Changes.Where(c => c.Origin is { Method: not AnchorMethod.Exact }).ToImmutableArray());
+
+    /// <summary>
+    /// Replace unanchored edits with corrected edits of the same ids and anchor them by the rules of
+    /// <see cref="FromEdits(string, IEnumerable{Intent}, IEnumerable{AgentEdit}, AnchorOptions?, ProposalOptions?)"/>, with the
+    /// options this proposal was anchored with, against the changes the proposal already has. The changes and their
+    /// decisions are kept; new changes get the next free ids <c>"c&lt;n&gt;"</c>, in base order. A corrected edit that
+    /// still does not anchor stays in <see cref="UnanchoredEdits"/>, with its new reason, in the place of the old one.
+    /// </summary>
+    /// <param name="corrected">The corrected edits, each with the id of an unanchored edit.</param>
+    /// <returns>The proposal with the corrected edits anchored.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="corrected"/> is null.</exception>
+    /// <exception cref="ArgumentException">
+    /// An edit is null, has no id, has the id of no unanchored edit, or has the same id as another corrected edit.
+    /// </exception>
+    public Proposal Reanchor(IEnumerable<AgentEdit> corrected)
+    {
+        if (corrected is null) throw new ArgumentNullException(nameof(corrected));
+        var unanchoredIds = new HashSet<string>(_anchoring.Unanchored.Select(u => u.Edit.Id!), StringComparer.Ordinal);
+        var edits = new List<AgentEdit>();
+        var ids = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var edit in corrected)
+        {
+            if (edit is null) throw new ArgumentException("The edits contain null.", nameof(corrected));
+            if (edit.Id is null) throw new ArgumentException("A corrected edit must have the id of the edit it corrects.", nameof(corrected));
+            if (!unanchoredIds.Contains(edit.Id)) throw new ArgumentException($"The proposal has no unanchored edit '{edit.Id}'.", nameof(corrected));
+            if (!ids.Add(edit.Id)) throw new ArgumentException($"Two corrected edits have the id '{edit.Id}'.", nameof(corrected));
+            edits.Add(edit);
+        }
+
+        var anchoring = new EditAnchoring(new EditAnchorer(Base, _anchoring.Options), Intents.Select(i => i.Id), _proposed);
+        foreach (var edit in edits)
+            anchoring.Anchor(edit);
+        var added = anchoring.Finish(new HashSet<string>(_proposed.Select(c => c.Id), StringComparer.Ordinal), out var stillUnanchored);
+
+        var replacements = stillUnanchored.ToDictionary(u => u.Edit.Id!, StringComparer.Ordinal);
+        var unanchored = _anchoring.Unanchored
+            .Where(u => !ids.Contains(u.Edit.Id!) || replacements.ContainsKey(u.Edit.Id!))
+            .Select(u => replacements.TryGetValue(u.Edit.Id!, out var replacement) ? replacement : u)
+            .ToImmutableArray();
+
+        return Create(_attributedBase, Intents, _proposed.Concat(added), Id, new AnchorState(unanchored, _anchoring.Options), _decisions);
+    }
+
     /// <summary>
     /// Create a proposal from agent edits: anchor each edit in the base, in input order, by the anchoring ladder (exact,
     /// white-space-normalised, then fuzzy when <see cref="AnchorOptions.AllowFuzzy"/> is set), and make each anchored place one
