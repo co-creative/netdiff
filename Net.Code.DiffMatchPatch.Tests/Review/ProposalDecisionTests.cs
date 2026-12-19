@@ -1,3 +1,5 @@
+#nullable enable
+
 using System;
 
 using Net.Code.DiffMatchPatch.Review;
@@ -122,6 +124,25 @@ public class ProposalDecisionTests
         Assert.Equal(ChangeState.Rejected, StateOf(p, "c4"));
         Assert.Equal(ChangeState.Pending, StateOf(p, "c1"));
     }
+
+    [Fact]
+    public void ReopeningARejectedAlternativeOfADecidedGroupSupersedesIt()
+    {
+        var p = WithChoice().Reject("c1").Choose("c4");
+
+        var reopened = p.Reopen("c1");
+        Assert.Equal(ChangeState.Superseded, StateOf(reopened, "c1"));
+        Assert.Equal("The Customer shall pay within 45 days.", reopened.Preview());
+        Assert.Equal("The Customer shall pay within 30 days.", reopened.AcceptIntent("i1").Apply());
+
+        var reopenedIntent = p.ReopenIntent("i1");
+        Assert.Equal(ChangeState.Superseded, StateOf(reopenedIntent, "c1"));
+        Assert.Equal("The Customer shall pay within 45 days.", reopenedIntent.Preview());
+    }
+
+    [Fact]
+    public void ReopeningARejectedAlternativeOfAnUndecidedGroupMakesItPending()
+        => Assert.Equal(ChangeState.Pending, StateOf(WithChoice().Reject("c1").Reopen("c1"), "c1"));
 
     [Fact]
     public void ModifyingAnUnchosenAlternativeIsRefused()

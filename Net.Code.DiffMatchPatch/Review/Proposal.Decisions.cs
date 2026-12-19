@@ -71,7 +71,8 @@ public sealed partial record Proposal
     /// <param name="metadata">What the application records with the decision, or <see langword="null"/>.</param>
     /// <returns>
     /// The proposal with the change <see cref="ChangeState.Pending"/> and its proposed replacement; this proposal when it
-    /// already is pending. When the change was the chosen change of a choice group, the whole group is pending again.
+    /// already is pending. When the change was the chosen change of a choice group, the whole group is pending again; a
+    /// rejected change of a group in which another change is chosen becomes <see cref="ChangeState.Superseded"/>.
     /// </returns>
     /// <exception cref="ArgumentNullException"><paramref name="changeId"/> is null.</exception>
     /// <exception cref="ArgumentException">The proposal has no change with that id.</exception>
@@ -170,6 +171,7 @@ public sealed partial record Proposal
         var updates = new List<(int, ChangeState, string?)> { (c, ChangeState.Pending, null) };
         if (state is ChangeState.Accepted or ChangeState.Modified)
             ReopenSuperseded(c, updates);
+        SupersedeWhereChosen(updates);
         return Decide(metadata, updates);
     }
 
@@ -211,6 +213,28 @@ public sealed partial record Proposal
         {
             if (StateAt(other) == ChangeState.Superseded)
                 updates.Add((other, ChangeState.Pending, null));
+        }
+    }
+
+    // A change reopened in a group where another change stays chosen is set aside by that choice, not pending: at most
+    // one change of a group may render.
+    private void SupersedeWhereChosen(List<(int Change, ChangeState State, string? NewText)> updates)
+    {
+        for (var u = 0; u < updates.Count; u++)
+        {
+            var (change, state, _) = updates[u];
+            var group = _index.ChangeGroup[change];
+            if (state != ChangeState.Pending || group < 0) continue;
+            foreach (var other in _index.GroupChanges[group])
+            {
+                var update = updates.FindIndex(x => x.Change == other);
+                var otherState = update >= 0 ? updates[update].State : StateAt(other);
+                if (otherState is ChangeState.Accepted or ChangeState.Modified)
+                {
+                    updates[u] = (change, ChangeState.Superseded, null);
+                    break;
+                }
+            }
         }
     }
 

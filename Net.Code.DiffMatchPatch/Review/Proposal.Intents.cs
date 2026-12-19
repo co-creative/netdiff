@@ -61,7 +61,8 @@ public sealed partial record Proposal
     /// <summary>
     /// Take back the decisions on every accepted, modified and rejected change of an intent. Superseded, stale and
     /// already applied changes stay as they are; when a change was the chosen change of a choice group, the whole group
-    /// is pending again.
+    /// is pending again, and a rejected change of a group in which another change is chosen becomes
+    /// <see cref="ChangeState.Superseded"/>.
     /// </summary>
     /// <param name="intentId">The id of the intent.</param>
     /// <param name="metadata">What the application records with the decision, or <see langword="null"/>.</param>
@@ -141,6 +142,7 @@ public sealed partial record Proposal
             if (state is ChangeState.Accepted or ChangeState.Modified)
                 ReopenSuperseded(c, updates);
         }
+        SupersedeWhereChosen(updates);
         return Decide(metadata, updates);
     }
 

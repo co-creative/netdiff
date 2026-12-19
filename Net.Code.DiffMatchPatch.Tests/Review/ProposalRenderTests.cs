@@ -1,3 +1,5 @@
+#nullable enable
+
 using System;
 
 using Net.Code.DiffMatchPatch.Review;
