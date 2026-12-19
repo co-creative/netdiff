@@ -1,0 +1,184 @@
+## ADDED Requirements
+
+### Requirement: Runs in the browser only
+The site SHALL offer a playground at `/playground/`, a Blazor WebAssembly app that computes everything in the browser
+with the library built from the same commit. It SHALL NOT send any text the reader types or opens to a server, and
+SHALL keep working when the network goes away after it has loaded.
+
+#### Scenario: No upload
+- **WHEN** the reader types two texts in the Diff tab
+- **THEN** the browser makes no network request that carries them
+
+#### Scenario: Offline after load
+- **WHEN** the playground has loaded, the Code mode has been opened once, and the network then goes away
+- **THEN** editing, compiling, running and every Visual tab keep working
+
+### Requirement: Two modes
+The playground SHALL have a Code mode and a Visual mode, switched in its header. The Visual mode SHALL have the tabs
+Diff, Patch, Merge and Review. Opening the playground without parameters SHALL show the Code mode with the default
+sample. When the Code mode needs assemblies that are not yet loaded, the page SHALL say what is loading.
+
+#### Scenario: Switch modes
+- **WHEN** the reader switches from the Code mode to the Visual mode and back
+- **THEN** the code they edited is still in the editor
+
+### Requirement: Compile and run C# in the browser
+In the Code mode the reader SHALL edit a C# console program that uses Net.Code.DiffMatchPatch. The playground SHALL
+compile it in the browser with the same settings as `DocumentationSnippetTests` (the implicit usings of a console
+project, nullable enabled, the preview language version, DMP0001 suppressed) and SHALL run it on Run or Ctrl+Enter, in
+the invariant culture, showing what it printed. When the program throws, the playground SHALL show what it printed
+before and the exception's type and message, and keep the page usable.
+
+#### Scenario: Run the quick start
+- **WHEN** the reader opens the Code mode without a sample in the address
+- **THEN** the editor shows the quick start example, and after it ran the output is the output its page states
+
+#### Scenario: Run an edit
+- **WHEN** the reader changes `"second"` to `"third"` in the quick start and presses Ctrl+Enter
+- **THEN** the output shows `Insert: 'third'` where it showed `Insert: 'second'`
+
+#### Scenario: The program throws
+- **WHEN** the program prints a line and then calls `DiffList.FromDelta("abc", "not a delta")`
+- **THEN** the output shows the line, and the page shows `ArgumentException` and its message
+
+#### Scenario: Experimental API
+- **WHEN** a program uses a type of `Net.Code.DiffMatchPatch.Review`
+- **THEN** it compiles without a DMP0001 diagnostic
+
+### Requirement: Errors and warnings while typing
+After a short pause in typing, the Code mode SHALL compile the code and show its errors and warnings as markers at
+their place in the editor and as a list with line, severity, identifier and message; choosing an entry SHALL move the
+cursor to it. Errors SHALL prevent running; warnings SHALL NOT.
+
+#### Scenario: A compile error
+- **WHEN** the reader types `int x = "text";`
+- **THEN** that line is marked with error CS0029, the list shows it, and Run shows the error instead of running
+
+### Requirement: Samples from the documentation
+The Code mode SHALL offer as samples exactly the C# examples of `docs/*.md` that are not marked `fragment` and state
+what they print, which are the examples `DocumentationSnippetTests` runs, named after their page and the heading above
+them. Every sample SHALL compile without errors with the playground's references and print what its page states.
+
+#### Scenario: Pick a sample
+- **WHEN** the reader picks the conflict example of the merge page from the sample list
+- **THEN** the editor shows that example, and after it ran the output is the output its page states
+
+#### Scenario: A fragment is not a sample
+- **WHEN** a page has a block marked `csharp fragment`
+- **THEN** the sample list does not contain it
+
+### Requirement: Diff tab
+The Diff tab SHALL compute the diff of two texts with `Diff.Compute` at the granularity (Character, Word or Line) and
+cleanup the reader chooses, and SHALL show it as text with insertions and deletions marked, as the `UnifiedDiff` model
+with hunks, line numbers and inline changes at the chosen granularity, and as the delta, the patch text and the
+unified diff text the library writes. It SHALL recompute after a pause in typing.
+
+#### Scenario: Word granularity
+- **WHEN** text 1 is `The cat sat.`, text 2 is `The dog sat.` and the granularity is Word
+- **THEN** the marked text shows `cat` deleted and `dog` inserted as whole words
+
+#### Scenario: Texts as the library writes them
+- **WHEN** the reader opens the delta view
+- **THEN** it shows the text `ToDelta` returns for the shown diff, and the patch and unified diff views show `ToText`
+  of the patches and of the `UnifiedDiff`
+
+#### Scenario: Large input
+- **WHEN** a text is larger than the input limit
+- **THEN** the tab says so and does not compute
+
+### Requirement: Patch tab
+The Patch tab SHALL make patches from text 1 to text 2 and apply them with `PatchList.Apply` to text 3, which starts as
+a copy of text 1 for the reader to edit, with the match and delete thresholds the reader sets. It SHALL show the
+resulting text with the result range of each patch marked, and per patch its status, failure reason, expected and
+actual start, drift, match score and edit distance as `PatchApplyResult` reports them.
+
+#### Scenario: The original's fuzzy example
+- **WHEN** text 1 is `The quick brown fox jumps over the lazy dog.`, text 2 is `That quick brown fox jumped over a lazy dog.`
+  and text 3 is `The quick red rabbit jumps over the tired tiger.`
+- **THEN** the result is `That quick red rabbit jumped over a tired tiger.` and both patches show status `Fuzzy`
+
+#### Scenario: A patch that does not apply
+- **WHEN** text 3 has nothing in common with text 1
+- **THEN** each patch shows status `Failed` with its failure reason, and no result range is marked for it
+
+### Requirement: Merge tab
+The Merge tab SHALL merge three texts (base, ours, theirs) with `Merge.Compute` and the options the reader sets, SHALL
+list the regions in base order with their kind and mark the conflicts, and SHALL let the reader resolve each conflict
+with ours, theirs, both in either order, or their own text, showing the merged text from `MergeResult.Resolve`. While a
+conflict is unresolved the merged text SHALL NOT be shown as final.
+
+#### Scenario: A conflict
+- **WHEN** base is `a\nb\nc\n`, ours is `a\nB1\nc\n` and theirs is `a\nB2\nc\n`
+- **THEN** the tab shows one conflict region with `B1` and `B2`, and no merged text
+
+#### Scenario: Resolve with theirs
+- **WHEN** the reader resolves that conflict with theirs
+- **THEN** the merged text is `a\nB2\nc\n`
+
+### Requirement: Review tab
+The Review tab SHALL read a base text and an agent edit document in JSON with `AgentEditJson.Parse`, anchor the edits
+with `Proposal.FromEdits` and the anchor options the reader sets, and show: the parse errors with their JSON path; the
+review report of `Proposal.Review()` with the items that need attention first; the changes grouped by intent with
+their state and anchor method; the feedback text for the unanchored edits; and the rendered text with each span marked
+by its origin. The reader SHALL be able to accept, reject, modify and reopen changes and intents and choose in choice
+groups; an action SHALL be enabled only when the library's corresponding check allows it, and a refused action SHALL
+show the library's reason. The Review tab SHALL offer the agent-edit corpus cases as samples.
+
+#### Scenario: Unanchored edit
+- **WHEN** the agent document has an edit whose `Find` occurs twice in the base and has no `Occurrence`
+- **THEN** the report lists it as unanchored with reason `Ambiguous` before the other items, and the feedback text
+  names its id and both places
+
+#### Scenario: Accept an atomic intent
+- **WHEN** an intent is `Atomic` and the reader tries to accept one of its changes alone
+- **THEN** the action is disabled with the library's reason, and accepting the intent accepts all its changes
+
+#### Scenario: Provenance
+- **WHEN** the reader accepts change `c1` and shows the applied text
+- **THEN** the text that came from `c1` is marked with `c1` and its intent, and the rest is marked as base
+
+#### Scenario: Invalid JSON
+- **WHEN** the agent document is not JSON
+- **THEN** the tab shows the parse error and no proposal, and the page stays usable
+
+### Requirement: Share links
+The playground SHALL keep its state in the address: the mode and tab; the sample's name while the input is an
+unchanged sample; else the texts, each UTF-8, deflated and base64url-encoded, and the options that differ from their
+defaults, including merge resolutions and review decisions. Opening such an address SHALL restore that state. Unknown
+parameters SHALL be ignored, and a sample that does not exist or a text that cannot be decoded SHALL open the default
+of its mode. The page SHALL warn when the link is longer than 8 000 characters.
+
+#### Scenario: Copy a link to an edited diff
+- **WHEN** the reader types two texts in the Diff tab, sets the granularity to Line and copies the link
+- **THEN** opening the link shows the Diff tab with the same texts and granularity
+
+#### Scenario: Copy a link with decisions
+- **WHEN** the reader opens a Review sample, accepts one change, rejects another and copies the link
+- **THEN** opening the link shows the same proposal with the same two decisions
+
+#### Scenario: Broken link
+- **WHEN** the address has `code=` with text that is not valid base64url
+- **THEN** the Code mode opens with the default sample
+
+### Requirement: Try it links on the site
+The documentation site SHALL show a Playground tab, and each C# example on the site that is a Code mode sample SHALL
+have a "Try it" link that opens it in the Code mode, selected as its sample. The examples with a link, the samples and
+the examples `DocumentationSnippetTests` runs SHALL be the same set. A site build without the playground SHALL still
+pass its link check.
+
+#### Scenario: Try an example
+- **WHEN** the reader clicks "Try it" on the first example of the quick start page
+- **THEN** the playground opens in the Code mode with that example selected and runs it
+
+#### Scenario: Site built without the playground
+- **WHEN** the site is built from `docs/` without publishing the playground
+- **THEN** the build passes, and the Playground tab and "Try it" links point to `playground/`
+
+### Requirement: Editor bundle
+The editor code SHALL be served from the site itself (no CDN), as a prebuilt CodeMirror 6 bundle committed with the
+licence files of the packages it contains, every one MIT, and the repository SHALL hold the pinned package list and
+the script that rebuilds it.
+
+#### Scenario: Licences checked
+- **WHEN** the editor bundle is rebuilt with a package whose licence is not MIT
+- **THEN** the bundle test fails and names the package
