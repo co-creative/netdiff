@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
+using System.Threading.Tasks;
 using Xunit;
 
 namespace Net.Code.DiffMatchPatch.Tests
@@ -131,6 +132,7 @@ namespace Net.Code.DiffMatchPatch.Tests
         [InlineData(0.5f, 1000, -0.1f, 4)]
         [InlineData(0.5f, 1000, 1.1f, 4)]
         [InlineData(0.5f, 1000, 0.5f, -1)]
+        [InlineData(0.5f, 1000, 0.5f, 16)]
         public void InvalidSettingsThrow(float matchThreshold, int matchDistance, float patchDeleteThreshold, int patchMargin)
         {
             var patches = Patch.Compute("The quick brown fox.", "The slow brown dog.");
@@ -146,6 +148,44 @@ namespace Net.Code.DiffMatchPatch.Tests
             var patches = Patch.Compute("The quick brown fox.", "The slow brown dog.");
             patches.Apply("The quick brown fox.", new MatchSettings(0f, 0), new PatchSettings(0f, 0));
             patches.Apply("The quick brown fox.", new MatchSettings(1f, int.MaxValue), new PatchSettings(1f, 8));
+        }
+
+        private const string LongText1 = "abcdefghijklmnopqrstuvwxyz0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+        private const string LongText2 = "abcdefghij-changed-in-the-middle-so-the-patch-is-long-UVWXYZ";
+
+        /// <summary>
+        /// Runs <paramref name="apply"/> on another thread so that a hang (as in SplitMax with a margin of 16 or more,
+        /// divergence V8) fails the test instead of blocking the suite.
+        /// </summary>
+        private static Task<(string newText, bool[] results)> RunGuarded(Func<(string, bool[])> apply)
+        {
+            var task = Task.Run(apply);
+            Assert.True(((IAsyncResult)task).AsyncWaitHandle.WaitOne(TimeSpan.FromSeconds(30)), "Apply did not return.");
+            return task;
+        }
+
+        [Fact]
+        public void PatchMarginOfHalfTheBitapWidthThrows()
+        {
+            var patches = Patch.Compute(LongText1, LongText2);
+            Assert.Contains(patches, p => p.Length1 > 32);
+
+            var task = RunGuarded(() => patches.Apply(LongText1, patchSettings: PatchSettings.Default with { PatchMargin = 16 }));
+
+            Assert.IsType<ArgumentOutOfRangeException>(task.Exception?.InnerException);
+        }
+
+        [Fact]
+        public void PatchMarginBelowHalfTheBitapWidthSplitsLongPatches()
+        {
+            var patches = Patch.Compute(LongText1, LongText2);
+            Assert.Contains(patches, p => p.Length1 > 32);
+
+            var task = RunGuarded(() => patches.Apply(LongText1, patchSettings: PatchSettings.Default with { PatchMargin = 15 }));
+
+            Assert.Equal(LongText2, task.Result.newText);
+            Assert.True(task.Result.results.Length > 1, "the patch was split");
+            Assert.All(task.Result.results, Assert.True);
         }
     }
 }

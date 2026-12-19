@@ -181,6 +181,9 @@ public sealed class PatchList : IReadOnlyList<Patch>, IEquatable<PatchList>
         };
     }
 
+    /// <summary>The largest <see cref="PatchSettings.PatchMargin"/> <see cref="Apply"/> accepts: less than half the Bitap width.</summary>
+    internal const int MaxPatchMargin = Constants.MatchMaxBits / 2 - 1;
+
     /// <summary>
     /// Apply the patches to a text, as the original's <c>patch_apply</c>: each patch is looked for near its
     /// expected location, and applied where its text is found exactly or closely enough.
@@ -191,7 +194,10 @@ public sealed class PatchList : IReadOnlyList<Patch>, IEquatable<PatchList>
     /// <returns>The patched text, and for each patch after the internal splitting of patches longer than 32
     /// characters, whether it was applied.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="text"/> is null.</exception>
-    /// <exception cref="ArgumentOutOfRangeException">A threshold is outside [0, 1], or the distance or margin is negative.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// A threshold is outside [0, 1], the distance is negative, or the margin is negative or 16 or more
+    /// (half the 32-bit width of the fuzzy match; with such a margin, the original's <c>patch_apply</c> does not return).
+    /// </exception>
     public (string newText, bool[] results) Apply(string text, MatchSettings? matchSettings = null, PatchSettings? patchSettings = null)
     {
         if (text is null) throw new ArgumentNullException(nameof(text));
@@ -205,6 +211,9 @@ public sealed class PatchList : IReadOnlyList<Patch>, IEquatable<PatchList>
             throw new ArgumentOutOfRangeException(nameof(patchSettings), settings.PatchDeleteThreshold, $"{nameof(PatchSettings.PatchDeleteThreshold)} must be between 0 and 1.");
         if (settings.PatchMargin < 0)
             throw new ArgumentOutOfRangeException(nameof(patchSettings), settings.PatchMargin, $"{nameof(PatchSettings.PatchMargin)} must not be negative.");
+        // With a margin of half the Bitap width or more, SplitMax makes no progress (divergence V8).
+        if (settings.PatchMargin > MaxPatchMargin)
+            throw new ArgumentOutOfRangeException(nameof(patchSettings), settings.PatchMargin, $"{nameof(PatchSettings.PatchMargin)} must not be more than {MaxPatchMargin}.");
         if (_patches.IsEmpty)
         {
             return (text, Array.Empty<bool>());

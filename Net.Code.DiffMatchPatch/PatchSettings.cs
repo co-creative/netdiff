@@ -10,7 +10,8 @@ namespace Net.Code.DiffMatchPatch;
 /// <see cref="MatchSettings.MatchThreshold"/> controls how closely the end points of a delete need to match.
 /// </param>
 /// <param name="PatchMargin">
-/// The number of characters of context around each change, as used to make the patches. Must not be negative.
+/// The number of characters of context around each change, as used to make the patches. Must not be negative,
+/// and for <see cref="PatchList.Apply"/> less than 16 (half the 32-bit width of the fuzzy match).
 /// </param>
 public readonly record struct PatchSettings(float PatchDeleteThreshold, int PatchMargin)
 {
