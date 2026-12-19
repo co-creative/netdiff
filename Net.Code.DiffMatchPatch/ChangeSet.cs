@@ -263,6 +263,104 @@ public sealed record ChangeSet
             throw new ArgumentOutOfRangeException(paramName, association, "Not a defined association.");
     }
 
+    /// <summary>
+    /// The change set over this set's base that has the effect of applying this set and then <paramref name="next"/>.
+    /// The base text is not needed: text that <paramref name="next"/> changes inside this set's replacements is taken
+    /// from their <see cref="TextEdit.NewText"/>.
+    /// </summary>
+    /// <param name="next">A change set over the new text of this set.</param>
+    /// <returns>The composed change set, in canonical form.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="next"/> is null.</exception>
+    /// <exception cref="ArgumentException">The <see cref="BaseLength"/> of <paramref name="next"/> is not this set's <see cref="NewLength"/>.</exception>
+    public ChangeSet Compose(ChangeSet next)
+    {
+        if (next is null) throw new ArgumentNullException(nameof(next));
+        if (next.BaseLength != NewLength)
+            throw new ArgumentException($"The change set's base length is {next.BaseLength}; this set's new length is {NewLength}.", nameof(next));
+
+        var first = Edits;
+        var second = next.Edits;
+        var result = new List<TextEdit>(first.Length + second.Length);
+        var text = new StringBuilder();
+        int a = 0, b = 0;
+        while (a < first.Length || b < second.Length)
+        {
+            // A cluster: the edits of this set (by their replacement in the middle text) and of next that overlap or touch there.
+            int a0 = a, b0 = b, start, end;
+            if (b == second.Length || (a < first.Length && _newStarts[a] <= second[b].Start))
+            {
+                start = _newStarts[a];
+                end = start + first[a++].NewText.Length;
+            }
+            else
+            {
+                start = second[b].Start;
+                end = second[b++].End;
+            }
+            while (true)
+            {
+                if (a < first.Length && _newStarts[a] <= end)
+                    end = Math.Max(end, _newStarts[a] + first[a++].NewText.Length);
+                else if (b < second.Length && second[b].Start <= end)
+                    end = Math.Max(end, second[b++].End);
+                else
+                    break;
+            }
+
+            var baseStart = start - DeltaBefore(a0);
+            var baseEnd = end - DeltaBefore(a);
+            string newText;
+            if (b == b0)
+                newText = first[a0].NewText;
+            else if (a == a0 || (b - b0 == 1 && second[b0].Start <= start && second[b0].End >= end))
+                newText = second[b0].NewText;
+            else
+                newText = ComposeText(first, a0, second, b0, b, start, end, text);
+            result.Add(new TextEdit(baseStart, baseEnd - baseStart, newText));
+        }
+        return Canonical(BaseLength, result);
+    }
+
+    /// <summary>
+    /// The text of a cluster from <paramref name="start"/> to <paramref name="end"/> of the middle text: the edits of
+    /// <paramref name="second"/> applied to it. Every part of the cluster that no edit of <paramref name="second"/> covers
+    /// lies in a replacement of this set.
+    /// </summary>
+    private string ComposeText(ImmutableArray<TextEdit> first, int a, ImmutableArray<TextEdit> second, int b, int bEnd, int start, int end, StringBuilder text)
+    {
+        text.Clear();
+        var position = start;
+        while (true)
+        {
+            if (b < bEnd && second[b].Start == position)
+            {
+                text.Append(second[b].NewText);
+                position = second[b++].End;
+                continue;
+            }
+            if (position >= end) break;
+            while (_newStarts[a] + first[a].NewText.Length <= position) a++;
+            var stop = Math.Min(_newStarts[a] + first[a].NewText.Length, b < bEnd ? second[b].Start : end);
+            text.Append(first[a].NewText, position - _newStarts[a], stop - position);
+            position = stop;
+        }
+        return text.ToString();
+    }
+
+    /// <summary>The change set over the new text that restores <paramref name="baseText"/>.</summary>
+    /// <param name="baseText">The base text of this set; its length must be <see cref="BaseLength"/>.</param>
+    /// <returns>A change set with base length <see cref="NewLength"/> that gives <paramref name="baseText"/>.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="baseText"/> is null.</exception>
+    /// <exception cref="ArgumentException">The length of <paramref name="baseText"/> is not <see cref="BaseLength"/>.</exception>
+    public ChangeSet Invert(string baseText)
+    {
+        CheckBaseText(baseText, nameof(baseText));
+        var edits = ImmutableArray.CreateBuilder<TextEdit>(Edits.Length);
+        for (var i = 0; i < Edits.Length; i++)
+            edits.Add(new TextEdit(_newStarts[i], Edits[i].NewText.Length, baseText.Substring(Edits[i].Start, Edits[i].Length)));
+        return new ChangeSet(NewLength, edits.MoveToImmutable());
+    }
+
     private void CheckBaseText(string baseText, string paramName)
     {
         if (baseText is null) throw new ArgumentNullException(paramName);
