@@ -186,19 +186,19 @@ public sealed class PatchList : IReadOnlyList<Patch>, IEquatable<PatchList>
 
     /// <summary>
     /// Apply the patches to a text, as the original's <c>patch_apply</c>: each patch is looked for near its
-    /// expected location, and applied where its text is found exactly or closely enough.
+    /// expected location, and applied where its text is found exactly or closely enough. The resulting text, and
+    /// which fragments apply, are those of the original; the outcomes report how and where each patch applied.
     /// </summary>
     /// <param name="text">The text to patch.</param>
     /// <param name="matchSettings">How closely and how near a patch must match; <see langword="null"/> for <see cref="MatchSettings.Default"/>.</param>
     /// <param name="patchSettings">The delete threshold and margin; <see langword="null"/> for <see cref="PatchSettings.Default"/>.</param>
-    /// <returns>The patched text, and for each patch after the internal splitting of patches longer than 32
-    /// characters, whether it was applied.</returns>
+    /// <returns>The patched text, and one outcome per patch, in list order.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="text"/> is null.</exception>
     /// <exception cref="ArgumentOutOfRangeException">
     /// A threshold is outside [0, 1], the distance is negative, or the margin is negative or 16 or more
     /// (half the 32-bit width of the fuzzy match; with such a margin, the original's <c>patch_apply</c> does not return).
     /// </exception>
-    public (string newText, bool[] results) Apply(string text, MatchSettings? matchSettings = null, PatchSettings? patchSettings = null)
+    public PatchApplyResult Apply(string text, MatchSettings? matchSettings = null, PatchSettings? patchSettings = null)
     {
         if (text is null) throw new ArgumentNullException(nameof(text));
         var settings = patchSettings ?? PatchSettings.Default;
@@ -216,125 +216,314 @@ public sealed class PatchList : IReadOnlyList<Patch>, IEquatable<PatchList>
             throw new ArgumentOutOfRangeException(nameof(patchSettings), settings.PatchMargin, $"{nameof(PatchSettings.PatchMargin)} must not be more than {MaxPatchMargin}.");
         if (_patches.IsEmpty)
         {
-            return (text, Array.Empty<bool>());
+            return new PatchApplyResult(text, ImmutableArray<PatchOutcome>.Empty);
         }
 
         var nullPadding = settings.PatchMargin == PatchSettings.Default.PatchMargin
             ? NullPadding
             : CreateNullPadding(settings.PatchMargin);
+        var paddingLength = nullPadding.Length;
         text = nullPadding + text + nullPadding;
 
-        var patches = _patches.AddPadding(nullPadding).SplitMax(settings.PatchMargin).ToList();
+        var fragments = _patches.AddPadding(nullPadding).SplitMax(settings.PatchMargin).ToList();
 
-        var x = 0;
+        // Reporting (divergence V2) is additive: it records what the loop below decides, and never changes
+        // which location is chosen or which edits are made. Positions are kept in the padded text until the end.
+        var expectedStarts = new int[_patches.Length];
+        var nextSource = 0;
+        var records = new FragmentRecord[fragments.Count];
+        var ranges = new ResultRanges(fragments.Count);
+
         // delta keeps track of the offset between the expected and actual
         // location of the previous patch.  If there are patches expected at
         // positions 10 and 20, but the first patch was found at 12, delta is 2
         // and the second patch has an effective expected position of 22.
         var delta = 0;
-        var results = new bool[patches.Count];
-        foreach (var aPatch in patches)
+        for (var x = 0; x < fragments.Count; x++)
         {
+            var (aPatch, source, paddingBefore, paddingAfter) = fragments[x];
+            for (; nextSource <= source; nextSource++)
+                expectedStarts[nextSource] = _patches[nextSource].Start2 + delta;
+
             var expectedLoc = aPatch.Start2 + delta;
+            var expectedStart = expectedLoc + paddingBefore - paddingLength;
             var text1 = aPatch.Diffs.Text1();
             int startLoc;
+            double score;
             var endLoc = -1;
             if (text1.Length > Constants.MatchMaxBits)
             {
                 // patch_splitMax will only provide an oversized pattern
                 // in the case of a monster delete.
-                startLoc = text.FindBestMatch(text1[..Constants.MatchMaxBits], expectedLoc, match).Index;
+                (startLoc, score) = text.FindBestMatch(text1[..Constants.MatchMaxBits], expectedLoc, match);
 
                 if (startLoc != -1)
                 {
-                    endLoc = text.FindBestMatch(
+                    (endLoc, var endScore) = text.FindBestMatch(
                         text1[^Constants.MatchMaxBits..], expectedLoc + text1.Length - Constants.MatchMaxBits, match
-                        ).Index;
+                        );
 
                     if (endLoc == -1 || startLoc >= endLoc)
                     {
                         // Can't find valid trailing context.  Drop this patch.
                         startLoc = -1;
                     }
+                    else
+                    {
+                        score = Math.Max(score, endScore);
+                    }
                 }
             }
             else
             {
-                startLoc = text.FindBestMatch(text1, expectedLoc, match).Index;
+                (startLoc, score) = text.FindBestMatch(text1, expectedLoc, match);
             }
             if (startLoc == -1)
             {
                 // No match found.  :(
-                results[x] = false;
+                records[x] = FragmentRecord.Failed(source, PatchFailureReason.NoMatch, expectedStart);
                 // Subtract the delta for this failed patch from subsequent patches.
                 delta -= aPatch.Length2 - aPatch.Length1;
+                continue;
+            }
+
+            // Found a match.  :)
+            delta = startLoc - expectedLoc;
+            int actualEndLoc;
+            if (endLoc == -1)
+            {
+                actualEndLoc = Math.Min(startLoc + text1.Length, text.Length);
             }
             else
             {
-                // Found a match.  :)
-                results[x] = true;
-                delta = startLoc - expectedLoc;
-                int actualEndLoc;
-                if (endLoc == -1)
+                actualEndLoc = Math.Min(endLoc + Constants.MatchMaxBits, text.Length);
+            }
+            var text2 = text[startLoc..actualEndLoc];
+            var expectedLength = text1.Length - paddingBefore - paddingAfter;
+            if (text1 == text2)
+            {
+                // Perfect match, just shove the Replacement text in.
+                var perfectStart = startLoc + paddingBefore;
+                var perfectRange = ranges.Add(perfectStart, perfectStart + expectedLength);
+                ranges.Record(aPatch.Diffs, startLoc, perfectRange);
+                records[x] = FragmentRecord.Applied(source, PatchApplyStatus.Exact, expectedStart, WorkingOffset(perfectStart), score, 0, perfectRange);
+                text = text[..startLoc] + aPatch.Diffs.Text2()
+                       + text[(startLoc + text1.Length)..];
+                continue;
+            }
+
+            // Imperfect match.  Run a diff to get a framework of equivalent
+            // indices.
+            var diffs = Diff.Compute(text1, text2, CharacterDiffWithoutLineSpeedup).ToImmutableList();
+            var levenshtein = diffs.Levenshtein();
+            if (text1.Length > Constants.MatchMaxBits
+                && levenshtein / (float)text1.Length
+                > settings.PatchDeleteThreshold)
+            {
+                // The end points match, but the content is unacceptably bad.
+                records[x] = FragmentRecord.Failed(source, PatchFailureReason.ContentMismatch, expectedStart);
+                continue;
+            }
+
+            diffs = diffs.CleanupSemanticLossless().ToImmutableList();
+            // The padded pattern may differ from the window only in its padding; then the caller's text is there verbatim.
+            var verbatimStart = FindVerbatim(text, text1.AsSpan(paddingBefore, expectedLength),
+                startLoc - paddingBefore, actualEndLoc + paddingAfter, startLoc + paddingBefore);
+            var exact = verbatimStart >= 0;
+            var matchStart = exact ? verbatimStart : startLoc + diffs.FindEquivalentLocation2(paddingBefore);
+            var matchEnd = exact ? verbatimStart + expectedLength : startLoc + diffs.FindEquivalentLocation2(text1.Length - paddingAfter);
+            var own = ranges.Add(matchStart, matchEnd);
+            records[x] = FragmentRecord.Applied(source, exact ? PatchApplyStatus.Exact : PatchApplyStatus.Fuzzy,
+                expectedStart, WorkingOffset(matchStart), score, exact ? 0 : levenshtein, own);
+
+            var index1 = 0;
+            foreach (var aDiff in aPatch.Diffs)
+            {
+                if (aDiff.Operation != Equal)
                 {
-                    actualEndLoc = Math.Min(startLoc + text1.Length, text.Length);
-                }
-                else
-                {
-                    actualEndLoc = Math.Min(endLoc + Constants.MatchMaxBits, text.Length);
-                }
-                var text2 = text[startLoc..actualEndLoc];
-                if (text1 == text2)
-                {
-                    // Perfect match, just shove the Replacement text in.
-                    text = text[..startLoc] + aPatch.Diffs.Text2()
-                           + text[(startLoc + text1.Length)..];
-                }
-                else
-                {
-                    // Imperfect match.  Run a diff to get a framework of equivalent
-                    // indices.
-                    var diffs = Diff.Compute(text1, text2, CharacterDiffWithoutLineSpeedup).ToImmutableList();
-                    if (text1.Length > Constants.MatchMaxBits
-                        && diffs.Levenshtein() / (float)text1.Length
-                        > settings.PatchDeleteThreshold)
+                    var index2 = diffs.FindEquivalentLocation2(index1);
+                    if (aDiff.Operation == Insert)
                     {
-                        // The end points match, but the content is unacceptably bad.
-                        results[x] = false;
+                        // Insertion
+                        text = text.Insert(startLoc + index2, aDiff.Text);
+                        ranges.Inserted(startLoc + index2, aDiff.Text.Length, own);
                     }
-                    else
+                    else if (aDiff.Operation == Delete)
                     {
-                        diffs = diffs.CleanupSemanticLossless().ToImmutableList();
-                        var index1 = 0;
-                        foreach (var aDiff in aPatch.Diffs)
-                        {
-                            if (aDiff.Operation != Equal)
-                            {
-                                var index2 = diffs.FindEquivalentLocation2(index1);
-                                if (aDiff.Operation == Insert)
-                                {
-                                    // Insertion
-                                    text = text.Insert(startLoc + index2, aDiff.Text);
-                                }
-                                else if (aDiff.Operation == Delete)
-                                {
-                                    // Deletion
-                                    text = text.Remove(startLoc + index2, diffs.FindEquivalentLocation2(index1 + aDiff.Text.Length) - index2);
-                                }
-                            }
-                            if (aDiff.Operation != Delete)
-                            {
-                                index1 += aDiff.Text.Length;
-                            }
-                        }
+                        // Deletion
+                        var length = diffs.FindEquivalentLocation2(index1 + aDiff.Text.Length) - index2;
+                        text = text.Remove(startLoc + index2, length);
+                        ranges.Deleted(startLoc + index2, length);
                     }
+                }
+                if (aDiff.Operation != Delete)
+                {
+                    index1 += aDiff.Text.Length;
                 }
             }
-            x++;
         }
+        for (; nextSource < _patches.Length; nextSource++)
+            expectedStarts[nextSource] = _patches[nextSource].Start2 + delta;
+
         // Strip the padding off.
-        text = text.Substring(nullPadding.Length, text.Length - 2 * nullPadding.Length);
-        return (text, results);
+        text = text.Substring(paddingLength, text.Length - 2 * paddingLength);
+        return new PatchApplyResult(text, CreateOutcomes(expectedStarts, records, ranges, paddingLength, text.Length));
+
+        // A position in the padded text as an offset in the working text, clamped to it.
+        int WorkingOffset(int position) => Math.Max(0, Math.Min(position - paddingLength, text.Length - 2 * paddingLength));
+    }
+
+    /// <summary>
+    /// The occurrence of <paramref name="expected"/> in <paramref name="text"/>[<paramref name="from"/>..<paramref name="to"/>]
+    /// nearest to <paramref name="preferred"/>, or -1.
+    /// </summary>
+    private static int FindVerbatim(string text, ReadOnlySpan<char> expected, int from, int to, int preferred)
+    {
+        from = Math.Max(0, from);
+        to = Math.Min(text.Length, to);
+        if (to - from < expected.Length) return -1;
+        if (expected.IsEmpty) return Math.Max(from, Math.Min(preferred, to));
+        var best = -1;
+        var window = text.AsSpan(from, to - from);
+        for (var offset = 0; offset <= window.Length - expected.Length;)
+        {
+            var found = window[offset..].IndexOf(expected, StringComparison.Ordinal);
+            if (found < 0) break;
+            var position = from + offset + found;
+            if (best < 0 || Math.Abs(position - preferred) < Math.Abs(best - preferred)) best = position;
+            if (position >= preferred) break;
+            offset += found + 1;
+        }
+        return best;
+    }
+
+    private ImmutableArray<PatchOutcome> CreateOutcomes(int[] expectedStarts, FragmentRecord[] records, ResultRanges ranges, int paddingLength, int textLength)
+    {
+        (int? Start, int? Length) Result(int start, int end)
+        {
+            start = Math.Max(0, Math.Min(start - paddingLength, textLength));
+            end = Math.Max(start, Math.Min(end - paddingLength, textLength));
+            return (start, end - start);
+        }
+
+        var outcomes = ImmutableArray.CreateBuilder<PatchOutcome>(_patches.Length);
+        var r = 0;
+        for (var source = 0; source < _patches.Length; source++)
+        {
+            var fragments = ImmutableArray.CreateBuilder<PatchFragmentOutcome>();
+            int applied = 0, exact = 0;
+            var failureReason = PatchFailureReason.None;
+            int? actualStart = null, editDistance = null;
+            double? matchScore = null;
+            int rangeStart = int.MaxValue, rangeEnd = int.MinValue;
+            for (; r < records.Length && records[r].Source == source; r++)
+            {
+                var record = records[r];
+                if (record.Status == PatchApplyStatus.Failed)
+                {
+                    if (failureReason == PatchFailureReason.None) failureReason = record.FailureReason;
+                    fragments.Add(new PatchFragmentOutcome(record.Status, record.FailureReason, record.ExpectedStart, null, null, null, null, null));
+                    continue;
+                }
+                applied++;
+                if (record.Status == PatchApplyStatus.Exact) exact++;
+                actualStart ??= record.ActualStart;
+                matchScore = Math.Max(matchScore ?? 0.0, record.MatchScore);
+                editDistance = (editDistance ?? 0) + record.EditDistance;
+                var (start, end) = ranges[record.Range];
+                rangeStart = Math.Min(rangeStart, start);
+                rangeEnd = Math.Max(rangeEnd, end);
+                var (resultStart, resultLength) = Result(start, end);
+                fragments.Add(new PatchFragmentOutcome(record.Status, PatchFailureReason.None, record.ExpectedStart,
+                    record.ActualStart, record.MatchScore, record.EditDistance, resultStart, resultLength));
+            }
+
+            var status = applied == fragments.Count
+                ? (exact == applied ? PatchApplyStatus.Exact : PatchApplyStatus.Fuzzy)
+                : applied == 0 ? PatchApplyStatus.Failed : PatchApplyStatus.Partial;
+            var result = applied == 0 ? ((int?)null, (int?)null) : Result(rangeStart, rangeEnd);
+            outcomes.Add(new PatchOutcome(source, status, applied == fragments.Count ? PatchFailureReason.None : failureReason,
+                expectedStarts[source], actualStart, matchScore, editDistance, result.Item1, result.Item2, fragments.ToImmutable()));
+        }
+        return outcomes.MoveToImmutable();
+    }
+
+    /// <summary>What <see cref="Apply"/> found for one fragment; the result range is looked up at the end.</summary>
+    private readonly record struct FragmentRecord(
+        int Source, PatchApplyStatus Status, PatchFailureReason FailureReason, int ExpectedStart,
+        int ActualStart, double MatchScore, int EditDistance, int Range)
+    {
+        public static FragmentRecord Failed(int source, PatchFailureReason reason, int expectedStart)
+            => new(source, PatchApplyStatus.Failed, reason, expectedStart, 0, 0, 0, -1);
+
+        public static FragmentRecord Applied(int source, PatchApplyStatus status, int expectedStart, int actualStart, double matchScore, int editDistance, int range)
+            => new(source, status, PatchFailureReason.None, expectedStart, actualStart, matchScore, editDistance, range);
+    }
+
+    /// <summary>
+    /// The ranges of the working text that the matched text of each applied fragment became, adjusted after each edit
+    /// (design D5). An edit of the fragment itself is covered by its range; a later edit that ends at or before a
+    /// range (an insertion at its start included) shifts it, one inside resizes it, and one that overlaps an end
+    /// extends the range to the edit's result.
+    /// </summary>
+    private sealed class ResultRanges(int capacity)
+    {
+        private readonly List<(int Start, int End)> _ranges = new(capacity);
+
+        public (int Start, int End) this[int index] => _ranges[index];
+
+        public int Add(int start, int end)
+        {
+            _ranges.Add((start, Math.Max(start, end)));
+            return _ranges.Count - 1;
+        }
+
+        /// <summary>Record the edits of a patch applied verbatim at <paramref name="position"/>, one per diff.</summary>
+        public void Record(ImmutableArray<Diff> diffs, int position, int own)
+        {
+            foreach (var diff in diffs)
+            {
+                switch (diff.Operation)
+                {
+                    case Equal:
+                        position += diff.TextLength;
+                        break;
+                    case Insert:
+                        Inserted(position, diff.TextLength, own);
+                        position += diff.TextLength;
+                        break;
+                    case Delete:
+                        Deleted(position, diff.TextLength);
+                        break;
+                }
+            }
+        }
+
+        public void Inserted(int position, int length, int own)
+        {
+            if (length == 0) return;
+            for (var i = 0; i < _ranges.Count; i++)
+            {
+                var (start, end) = _ranges[i];
+                if (i == own)
+                    _ranges[i] = (Math.Min(start, position), Math.Max(end, position) + length);
+                else if (position <= start)
+                    _ranges[i] = (start + length, end + length);
+                else if (position < end)
+                    _ranges[i] = (start, end + length);
+            }
+        }
+
+        public void Deleted(int position, int length)
+        {
+            if (length == 0) return;
+            int Map(int x) => x <= position ? x : x >= position + length ? x - length : position;
+            for (var i = 0; i < _ranges.Count; i++)
+            {
+                var (start, end) = _ranges[i];
+                _ranges[i] = (Map(start), Map(end));
+            }
+        }
     }
 }
 
@@ -349,37 +538,20 @@ internal static class PatchListExtensions
     /// </summary>
     /// <param name="patches">The patches.</param>
     /// <param name="padding">The padding added to each side of the text.</param>
-    /// <returns>The patches, shifted by the padding, with the first and last one extended into it.</returns>
-    internal static IEnumerable<Patch> AddPadding(this IEnumerable<Patch> patches, string padding)
+    /// <returns>The patches, shifted by the padding, with the first and last one extended into it; each with its
+    /// index in <paramref name="patches"/> and the number of padding characters added in front and at the end.</returns>
+    internal static IEnumerable<ApplyFragment> AddPadding(this IReadOnlyList<Patch> patches, string padding)
     {
-        var paddingLength = padding.Length;
-
-        var enumerator = patches.GetEnumerator();
-
-        if (!enumerator.MoveNext())
-            yield break;
-
-        Patch current = enumerator.Current.Bump(paddingLength);
-        Patch next = current;
-        bool isfirst = true;
-        while (true)
+        for (var i = 0; i < patches.Count; i++)
         {
-            var hasnext = enumerator.MoveNext();
-            if (hasnext)
-                next = enumerator.Current.Bump(paddingLength);
-
-            yield return (isfirst, hasnext) switch
-            {
-                (true, false) => current.AddPadding(padding), // list has only one patch
-                (true, true) => current.AddPaddingInFront(padding),
-                (false, true) => current,
-                (false, false) => current.AddPaddingAtEnd(padding)
-            };
-
-            isfirst = false;
-            if (!hasnext) yield break;
-
-            current = next;
+            var patch = patches[i].Bump(padding.Length);
+            var before = 0;
+            var after = 0;
+            if (i == 0)
+                (patch, before) = patch.AddPaddingInFront(padding);
+            if (i == patches.Count - 1)
+                (patch, after) = patch.AddPaddingAtEnd(padding);
+            yield return new ApplyFragment(patch, i, before, after);
         }
     }
 
@@ -389,16 +561,19 @@ internal static class PatchListExtensions
     /// maximum limit of the match algorithm.
     /// Intended to be called only from within patch_apply.
     ///  </summary>
-    /// <param name="patches"></param>
-    /// <param name="patchMargin"></param>
-    internal static IEnumerable<Patch> SplitMax(this IEnumerable<Patch> patches, int patchMargin = 4)
+    /// <param name="patches">The patches, with their source index and padding.</param>
+    /// <param name="patchMargin">The context kept around each piece.</param>
+    /// <returns>The pieces, each with the source index of the patch it comes from and the number of padding
+    /// characters at the start and end of its text.</returns>
+    internal static IEnumerable<ApplyFragment> SplitMax(this IEnumerable<ApplyFragment> patches, int patchMargin = 4)
     {
         var patchSize = Constants.MatchMaxBits;
-        foreach (var patch in patches)
+        foreach (var fragment in patches)
         {
+            var patch = fragment.Patch;
             if (patch.Length1 <= patchSize)
             {
-                yield return patch;
+                yield return fragment;
                 continue;
             }
 
@@ -406,6 +581,7 @@ internal static class PatchListExtensions
             // Remove the big old patch.
             (var start1, _, var start2, _, _) = bigpatch;
             var diffs = bigpatch.Diffs.ToImmutableList();
+            var padding = new PaddingCounter(start1, start2, bigpatch.Diffs, fragment.PaddingBefore, fragment.PaddingAfter);
 
             var precontext = string.Empty;
             while (diffs.Any())
@@ -413,6 +589,7 @@ internal static class PatchListExtensions
                 // Create one of several smaller patches.
                 (int s1, int l1, int s2, int l2, List<Diff> thediffs)
                     = (start1 - precontext.Length, precontext.Length, start2 - precontext.Length, precontext.Length, new List<Diff>());
+                var (pieceStart1, pieceStart2, precontextLength) = (start1, start2, precontext.Length);
 
                 var empty = true;
 
@@ -493,9 +670,70 @@ internal static class PatchListExtensions
                 }
                 if (!empty)
                 {
-                    yield return new Patch(s1, l1, s2, l2, thediffs.ToImmutableArray());
+                    var (before, after) = padding.Count(pieceStart2 - precontextLength, pieceStart2, pieceStart1, start1, start1 + postcontext.Length);
+                    yield return new ApplyFragment(new Patch(s1, l1, s2, l2, thediffs.ToImmutableArray()), fragment.SourceIndex, before, after);
                 }
             }
         }
     }
+
+    /// <summary>
+    /// Counts the padding characters at the start and end of a piece that <see cref="SplitMax"/> cuts from a big patch.
+    /// A piece's text is its precontext (a range of the big patch's Text2), the Text1 it consumes and its postcontext
+    /// (ranges of the big patch's Text1). The front padding is the first <c>before</c> characters of both texts, the
+    /// back padding the last <c>after</c> characters of each.
+    /// </summary>
+    private readonly struct PaddingCounter
+    {
+        private readonly int _start1, _start2, _length1, _length2, _before, _after;
+
+        public PaddingCounter(int start1, int start2, ImmutableArray<Diff> diffs, int before, int after)
+        {
+            (_start1, _start2, _before, _after) = (start1, start2, before, after);
+            foreach (var diff in diffs)
+            {
+                if (diff.Operation != Insert) _length1 += diff.TextLength;
+                if (diff.Operation != Delete) _length2 += diff.TextLength;
+            }
+        }
+
+        /// <summary>
+        /// The padding at the start and end of a piece made of Text2[<paramref name="pre"/>..<paramref name="consumed2"/>)
+        /// followed by Text1[<paramref name="consumed1"/>..<paramref name="end1"/>), all as positions in the patched text.
+        /// </summary>
+        public (int Before, int After) Count(int pre, int consumed2, int consumed1, int end1, int post1)
+        {
+            if (_before == 0 && _after == 0) return (0, 0);
+            // The piece's text as segments of one of the two texts, relative to the big patch.
+            Span<(int Start, int End, bool InText2)> segments = stackalloc (int, int, bool)[]
+            {
+                (pre - _start2, consumed2 - _start2, true),
+                (consumed1 - _start1, end1 - _start1, false),
+                (end1 - _start1, post1 - _start1, false),
+            };
+            var before = 0;
+            foreach (var (start, end, _) in segments)
+            {
+                if (end <= start) continue;
+                var count = start < _before ? Math.Min(end, _before) - start : 0;
+                before += count;
+                if (count < end - start) break;
+            }
+            var after = 0;
+            for (var i = segments.Length - 1; i >= 0; i--)
+            {
+                var (start, end, inText2) = segments[i];
+                if (end <= start) continue;
+                var paddingStart = (inText2 ? _length2 : _length1) - _after;
+                var count = end > paddingStart ? end - Math.Max(start, paddingStart) : 0;
+                after += count;
+                if (count < end - start) break;
+            }
+            return (before, after);
+        }
+    }
 }
+
+/// <summary>A patch as <see cref="PatchList.Apply"/> matches it, with the index of the caller's patch it comes from
+/// and the number of padding characters at the start and end of its text.</summary>
+internal readonly record struct ApplyFragment(Patch Patch, int SourceIndex, int PaddingBefore, int PaddingAfter);

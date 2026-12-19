@@ -54,7 +54,7 @@ namespace Net.Code.DiffMatchPatch.Tests
             PatchList patches = Patch.FromDiffs(text1, diffs);
 
             Assert.Equal(Patch.FromDiffs(diffs), patches);
-            Assert.Equal(text2, patches.Apply(text1).newText);
+            Assert.Equal(text2, patches.Apply(text1).Text);
         }
 
         [Fact]
@@ -310,7 +310,7 @@ namespace Net.Code.DiffMatchPatch.Tests
         {
             var patches = PatchList.Create(Patch
                 .Compute("abcdefghijklmnopqrstuvwxyz01234567890", "XabXcdXefXghXijXklXmnXopXqrXstXuvXwxXyzX01X23X45X67X89X0")
-                .SplitMax());
+                .AsFragments().SplitMax().Select(f => f.Patch));
             Assert.Equal(
                 "@@ -1,32 +1,46 @@\n+X\n ab\n+X\n cd\n+X\n ef\n+X\n gh\n+X\n ij\n+X\n kl\n+X\n mn\n+X\n op\n+X\n qr\n+X\n st\n+X\n uv\n+X\n wx\n+X\n yz\n+X\n 012345\n@@ -25,13 +39,18 @@\n zX01\n+X\n 23\n+X\n 45\n+X\n 67\n+X\n 89\n+X\n 0\n",
                 patches.ToText());
@@ -321,7 +321,7 @@ namespace Net.Code.DiffMatchPatch.Tests
         {
             var patches = Patch.Compute("abcdef1234567890123456789012345678901234567890123456789012345678901234567890uvwxyz", "abcdefuvwxyz");
             var oldToText = patches.ToText();
-            var patches2 = PatchList.Create(patches.SplitMax());
+            var patches2 = PatchList.Create(patches.AsFragments().SplitMax().Select(f => f.Patch));
             Assert.Equal(oldToText, patches2.ToText());
         }
 
@@ -331,7 +331,7 @@ namespace Net.Code.DiffMatchPatch.Tests
 
             var patches = PatchList.Create(Patch
                 .Compute("1234567890123456789012345678901234567890123456789012345678901234567890", "abc")
-                .SplitMax());
+                .AsFragments().SplitMax().Select(f => f.Patch));
             Assert.Equal(
                 "@@ -1,32 +1,4 @@\n-1234567890123456789012345678\n 9012\n@@ -29,32 +1,4 @@\n-9012345678901234567890123456\n 7890\n@@ -57,14 +1,3 @@\n-78901234567890\n+abc\n",
                 patches.ToText());
@@ -343,7 +343,7 @@ namespace Net.Code.DiffMatchPatch.Tests
         {
             var patches = PatchList.Create(Patch
                 .Compute("abcdefghij , h : 0 , t : 1 abcdefghij , h : 0 , t : 1 abcdefghij , h : 0 , t : 1", "abcdefghij , h : 1 , t : 1 abcdefghij , h : 1 , t : 1 abcdefghij , h : 0 , t : 1")
-                .SplitMax());
+                .AsFragments().SplitMax().Select(f => f.Patch));
             Assert.Equal(
                 "@@ -2,32 +2,32 @@\n bcdefghij , h : \n-0\n+1\n  , t : 1 abcdef\n@@ -29,32 +29,32 @@\n bcdefghij , h : \n-0\n+1\n  , t : 1 abcdef\n",
                 patches.ToText());
@@ -354,7 +354,7 @@ namespace Net.Code.DiffMatchPatch.Tests
         {
             var patches = Patch.Compute("", "");
             Assert.Equal("", patches.ToText());
-            var patches2 = PatchList.Create(patches.AddPadding(PatchList.NullPadding));
+            var patches2 = PatchList.Create(patches.AddPadding(PatchList.NullPadding).Select(f => f.Patch));
             Assert.Equal("", patches2.ToText());
         }
 
@@ -363,7 +363,7 @@ namespace Net.Code.DiffMatchPatch.Tests
         {
             var patches = Patch.Compute("", "test");
             Assert.Equal("@@ -0,0 +1,4 @@\n+test\n", patches.ToText());
-            var patches2 = PatchList.Create(patches.AddPadding(PatchList.NullPadding));
+            var patches2 = PatchList.Create(patches.AddPadding(PatchList.NullPadding).Select(f => f.Patch));
             Assert.Equal("@@ -1,8 +1,12 @@\n %01%02%03%04\n+test\n %01%02%03%04\n",
                 patches2.ToText());
         }
@@ -374,7 +374,7 @@ namespace Net.Code.DiffMatchPatch.Tests
             var patches = Patch.Compute("XY", "XtestY");
             Assert.Equal("@@ -1,2 +1,6 @@\n X\n+test\n Y\n",
                 patches.ToText());
-            var patches2 = PatchList.Create(patches.AddPadding(PatchList.NullPadding));
+            var patches2 = PatchList.Create(patches.AddPadding(PatchList.NullPadding).Select(f => f.Patch));
             Assert.Equal("@@ -2,8 +2,12 @@\n %02%03%04X\n+test\n Y%01%02%03\n",
                 patches2.ToText());
         }
@@ -385,7 +385,7 @@ namespace Net.Code.DiffMatchPatch.Tests
             var patches = Patch.Compute("XXXXYYYY", "XXXXtestYYYY");
             Assert.Equal("@@ -1,8 +1,12 @@\n XXXX\n+test\n YYYY\n",
                 patches.ToText());
-            var patches2 = PatchList.Create(patches.AddPadding(PatchList.NullPadding));
+            var patches2 = PatchList.Create(patches.AddPadding(PatchList.NullPadding).Select(f => f.Patch));
             Assert.Equal("@@ -5,8 +5,12 @@\n XXXX\n+test\n YYYY\n",
                 patches2.ToText());
         }
@@ -395,8 +395,8 @@ namespace Net.Code.DiffMatchPatch.Tests
         {
             var patches = Patch.Compute("", "");
             var results = patches.Apply("Hello world.");
-            var boolArray = results.results;
-            var resultStr = results.newText + "\t" + boolArray.Length;
+            var boolArray = results.Patches.SelectMany(p => p.Fragments).Select(f => f.Status != PatchApplyStatus.Failed).ToArray();
+            var resultStr = results.Text + "\t" + boolArray.Length;
             Assert.Equal("Hello world.\t0", resultStr);
         }
 
@@ -405,8 +405,8 @@ namespace Net.Code.DiffMatchPatch.Tests
         {
             var patches = Patch.Compute("The quick brown fox jumps over the lazy dog.", "That quick brown fox jumped over a lazy dog.");
             var results = patches.Apply("The quick brown fox jumps over the lazy dog.");
-            var boolArray = results.results;
-            var resultStr = results.newText + "\t" + boolArray[0] + "\t" + boolArray[1];
+            var boolArray = results.Patches.SelectMany(p => p.Fragments).Select(f => f.Status != PatchApplyStatus.Failed).ToArray();
+            var resultStr = results.Text + "\t" + boolArray[0] + "\t" + boolArray[1];
             Assert.Equal("That quick brown fox jumped over a lazy dog.\tTrue\tTrue", resultStr);
 
         }
@@ -416,8 +416,8 @@ namespace Net.Code.DiffMatchPatch.Tests
         {
             var patches = Patch.Compute("The quick brown fox jumps over the lazy dog.", "That quick brown fox jumped over a lazy dog.");
             var results = patches.Apply("The quick red rabbit jumps over the tired tiger.");
-            var boolArray = results.results;
-            var resultStr = results.newText + "\t" + boolArray[0] + "\t" + boolArray[1];
+            var boolArray = results.Patches.SelectMany(p => p.Fragments).Select(f => f.Status != PatchApplyStatus.Failed).ToArray();
+            var resultStr = results.Text + "\t" + boolArray[0] + "\t" + boolArray[1];
             Assert.Equal("That quick red rabbit jumped over a tired tiger.\tTrue\tTrue", resultStr);
                     }
 
@@ -427,8 +427,8 @@ namespace Net.Code.DiffMatchPatch.Tests
 
             var patches = Patch.Compute("The quick brown fox jumps over the lazy dog.", "That quick brown fox jumped over a lazy dog.");
             var results = patches.Apply("I am the very model of a modern major general.");
-            var boolArray = results.results;
-            var resultStr = results.newText + "\t" + boolArray[0] + "\t" + boolArray[1];
+            var boolArray = results.Patches.SelectMany(p => p.Fragments).Select(f => f.Status != PatchApplyStatus.Failed).ToArray();
+            var resultStr = results.Text + "\t" + boolArray[0] + "\t" + boolArray[1];
             Assert.Equal("I am the very model of a modern major general.\tFalse\tFalse", resultStr);
                     }
 
@@ -437,8 +437,8 @@ namespace Net.Code.DiffMatchPatch.Tests
         {
             var patches = Patch.Compute("x1234567890123456789012345678901234567890123456789012345678901234567890y", "xabcy");
             var results = patches.Apply("x123456789012345678901234567890-----++++++++++-----123456789012345678901234567890y");
-            var boolArray = results.results;
-            var resultStr = results.newText + "\t" + boolArray[0] + "\t" + boolArray[1];
+            var boolArray = results.Patches.SelectMany(p => p.Fragments).Select(f => f.Status != PatchApplyStatus.Failed).ToArray();
+            var resultStr = results.Text + "\t" + boolArray[0] + "\t" + boolArray[1];
             Assert.Equal("xabcy\tTrue\tTrue", resultStr);
         }
 
@@ -448,8 +448,8 @@ namespace Net.Code.DiffMatchPatch.Tests
 
             var patches = Patch.Compute("x1234567890123456789012345678901234567890123456789012345678901234567890y", "xabcy");
             var results = patches.Apply("x12345678901234567890---------------++++++++++---------------12345678901234567890y");
-            var boolArray = results.results;
-            var resultStr = results.newText + "\t" + boolArray[0] + "\t" + boolArray[1];
+            var boolArray = results.Patches.SelectMany(p => p.Fragments).Select(f => f.Status != PatchApplyStatus.Failed).ToArray();
+            var resultStr = results.Text + "\t" + boolArray[0] + "\t" + boolArray[1];
             Assert.Equal(
                 "xabc12345678901234567890---------------++++++++++---------------12345678901234567890y\tFalse\tTrue",
                 resultStr);
@@ -461,8 +461,8 @@ namespace Net.Code.DiffMatchPatch.Tests
         {
             var patches = Patch.Compute("x1234567890123456789012345678901234567890123456789012345678901234567890y", "xabcy");
             var results = patches.Apply("x12345678901234567890---------------++++++++++---------------12345678901234567890y", MatchSettings.Default, new PatchSettings(0.6f, 4));
-            var boolArray = results.results;
-            var resultStr = results.newText + "\t" + boolArray[0] + "\t" + boolArray[1];
+            var boolArray = results.Patches.SelectMany(p => p.Fragments).Select(f => f.Status != PatchApplyStatus.Failed).ToArray();
+            var resultStr = results.Text + "\t" + boolArray[0] + "\t" + boolArray[1];
             Assert.Equal("xabcy\tTrue\tTrue", resultStr);
 
         }
@@ -472,8 +472,8 @@ namespace Net.Code.DiffMatchPatch.Tests
         {
             var patches = Patch.Compute("abcdefghijklmnopqrstuvwxyz--------------------1234567890", "abcXXXXXXXXXXdefghijklmnopqrstuvwxyz--------------------1234567YYYYYYYYYY890");
             var results = patches.Apply("ABCDEFGHIJKLMNOPQRSTUVWXYZ--------------------1234567890", new MatchSettings(0.0f, 0));
-            var boolArray = results.results;
-            var resultStr = results.newText + "\t" + boolArray[0] + "\t" + boolArray[1];
+            var boolArray = results.Patches.SelectMany(p => p.Fragments).Select(f => f.Status != PatchApplyStatus.Failed).ToArray();
+            var resultStr = results.Text + "\t" + boolArray[0] + "\t" + boolArray[1];
             Assert.Equal("ABCDEFGHIJKLMNOPQRSTUVWXYZ--------------------1234567YYYYYYYYYY890\tFalse\tTrue", resultStr);
 
         }
@@ -503,8 +503,8 @@ namespace Net.Code.DiffMatchPatch.Tests
 
             var patches = Patch.Compute("", "test");
             var results = patches.Apply("");
-            var boolArray = results.results;
-            var resultStr = results.newText + "\t" + boolArray[0];
+            var boolArray = results.Patches.SelectMany(p => p.Fragments).Select(f => f.Status != PatchApplyStatus.Failed).ToArray();
+            var resultStr = results.Text + "\t" + boolArray[0];
             Assert.Equal("test\tTrue", resultStr);
         }
 
@@ -514,8 +514,8 @@ namespace Net.Code.DiffMatchPatch.Tests
 
             var patches = Patch.Compute("XY", "XtestY");
             var results = patches.Apply("XY");
-            var boolArray = results.results;
-            var resultStr = results.newText + "\t" + boolArray[0];
+            var boolArray = results.Patches.SelectMany(p => p.Fragments).Select(f => f.Status != PatchApplyStatus.Failed).ToArray();
+            var resultStr = results.Text + "\t" + boolArray[0];
             Assert.Equal("XtestY\tTrue", resultStr);
 
         }
@@ -525,8 +525,8 @@ namespace Net.Code.DiffMatchPatch.Tests
         {
             var patches = Patch.Compute("y", "y123");
             var results = patches.Apply("x");
-            var boolArray = results.results;
-            var resultStr = results.newText + "\t" + boolArray[0];
+            var boolArray = results.Patches.SelectMany(p => p.Fragments).Select(f => f.Status != PatchApplyStatus.Failed).ToArray();
+            var resultStr = results.Text + "\t" + boolArray[0];
             Assert.Equal("x123\tTrue", resultStr);
         }
 
@@ -553,5 +553,12 @@ namespace Net.Code.DiffMatchPatch.Tests
         {
             Assert.Throws<ArgumentException>(() => PatchList.Parse("@@ -1,3 +1,3 @@\n abc\n*x\n").ToList());
         }
+    }
+
+    static class PatchListTestExtensions
+    {
+        /// <summary>The patches as unpadded fragments of themselves, as <c>SplitMax</c> takes them.</summary>
+        public static IEnumerable<ApplyFragment> AsFragments(this IEnumerable<Patch> patches)
+            => patches.Select((p, i) => new ApplyFragment(p, i, 0, 0));
     }
 }

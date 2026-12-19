@@ -40,14 +40,14 @@ var patches = Patch.Compute(
 // The text around the change has been edited too: "fox" became "fax".
 var changed = "The quick brown fax jumps over the lazy dog.";
 
-var (loose, looseApplied) = patches.Apply(changed);
-Console.WriteLine(loose); // The quick brown fax leaps over the lazy dog.
-Console.WriteLine(looseApplied[0]); // True
+var loose = patches.Apply(changed);
+Console.WriteLine(loose.Text); // The quick brown fax leaps over the lazy dog.
+Console.WriteLine(loose.AllApplied); // True
 
 var exact = new MatchSettings(MatchThreshold: 0f, MatchDistance: 1000);
-var (strict, strictApplied) = patches.Apply(changed, exact);
-Console.WriteLine(strict); // The quick brown fax jumps over the lazy dog.
-Console.WriteLine(strictApplied[0]); // False
+var strict = patches.Apply(changed, exact);
+Console.WriteLine(strict.Text); // The quick brown fax jumps over the lazy dog.
+Console.WriteLine(strict.AllApplied); // False
 ```
 
 ## When a patch does not apply

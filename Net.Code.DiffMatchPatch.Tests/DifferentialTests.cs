@@ -84,6 +84,43 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Assert.False(list[i].Operation == list[i - 1].Operation, $"adjacent {list[i].Operation} diffs at {i}");
         }
 
+        /// <summary>
+        /// The text and the per-fragment success flags, in order, are those of the original's <c>patch_apply</c>.
+        /// </summary>
+        static void AssertMatchesOriginal(object[] expected, PatchList patches, PatchApplyResult actual, MatchSettings match)
+        {
+            Assert.Equal((string)expected[0], actual.Text);
+            Assert.Equal((bool[])expected[1], actual.Patches.SelectMany(p => p.Fragments).Select(f => f.Status != PatchApplyStatus.Failed).ToArray());
+            AssertConsistent(patches, actual, match);
+        }
+
+        static void AssertConsistent(PatchList patches, PatchApplyResult result, MatchSettings match)
+        {
+            Assert.Equal(patches.Count, result.Patches.Length);
+            for (var i = 0; i < result.Patches.Length; i++)
+            {
+                var outcome = result.Patches[i];
+                Assert.Equal(i, outcome.PatchIndex);
+                Assert.All(outcome.Fragments, f => Assert.NotEqual(PatchApplyStatus.Partial, f.Status));
+                if (outcome.Status == PatchApplyStatus.Failed)
+                {
+                    Assert.NotEqual(PatchFailureReason.None, outcome.FailureReason);
+                    Assert.Null(outcome.ActualStart);
+                    Assert.Null(outcome.ResultStart);
+                    continue;
+                }
+                if (outcome.Fragments.IsEmpty) continue;
+                Assert.Equal(outcome.Status == PatchApplyStatus.Partial, outcome.FailureReason != PatchFailureReason.None);
+                Assert.Equal(outcome.ActualStart - outcome.ExpectedStart, outcome.Drift);
+                Assert.InRange(outcome.MatchScore!.Value, 0.0, match.MatchThreshold);
+                if (outcome.Status == PatchApplyStatus.Exact)
+                    Assert.Equal(0, outcome.EditDistance);
+                Assert.InRange(outcome.ResultStart!.Value, 0, result.Text.Length);
+                Assert.InRange(outcome.ResultLength!.Value, 0, result.Text.Length - outcome.ResultStart.Value);
+            }
+            Assert.Equal(result.Patches.All(p => p.Status is PatchApplyStatus.Exact or PatchApplyStatus.Fuzzy), result.AllApplied);
+        }
+
         public static TheoryData<string, int> Alphabets => new()
         {
             { "ab", 40 },
@@ -162,9 +199,15 @@ namespace Net.Code.DiffMatchPatch.Tests
             {
                 // Patch.Compute must produce patches that turn a into b.
                 var patches = Patch.Compute(a, b);
-                var (roundTrip, roundTripResults) = patches.Apply(a);
-                Assert.Equal(b, roundTrip);
-                Assert.All(roundTripResults, Assert.True);
+                var roundTrip = patches.Apply(a);
+                Assert.Equal(b, roundTrip.Text);
+                AssertConsistent(patches, roundTrip, MatchSettings.Default);
+                // Applied to their own source text, the patches are found verbatim where they are expected.
+                Assert.All(roundTrip.Patches, p =>
+                {
+                    Assert.Equal(PatchApplyStatus.Exact, p.Status);
+                    Assert.Equal(0, p.Drift);
+                });
 
                 // Patch construction from the same diffs must match the original exactly.
                 // (Diffs are not compared because the original can emit empty diffs in line mode.)
@@ -179,9 +222,8 @@ namespace Net.Code.DiffMatchPatch.Tests
                 // Apply the same patch text to a slightly different text to exercise fuzzy matching (bitap).
                 var target = Mutate(rnd, a, alphabet);
                 var expected = dmp.patch_apply(dmp.patch_fromText(patchText), target);
-                var (actualText, actualResults) = PatchList.Parse(patchText).Apply(target);
-                Assert.Equal((string)expected[0], actualText);
-                Assert.Equal((bool[])expected[1], actualResults);
+                var parsed = PatchList.Parse(patchText);
+                AssertMatchesOriginal(expected, parsed, parsed.Apply(target), MatchSettings.Default);
             }
         }
 
@@ -207,9 +249,8 @@ namespace Net.Code.DiffMatchPatch.Tests
 
                 var target = Mutate(rnd, a, alphabet);
                 var expected = dmp.patch_apply(dmp.patch_fromText(patchText), target);
-                var (actualText, actualResults) = PatchList.Parse(patchText).Apply(target, MatchSettings.Default, settings);
-                Assert.Equal((string)expected[0], actualText);
-                Assert.Equal((bool[])expected[1], actualResults);
+                var parsed = PatchList.Parse(patchText);
+                AssertMatchesOriginal(expected, parsed, parsed.Apply(target, MatchSettings.Default, settings), MatchSettings.Default);
             }
         }
 
@@ -253,9 +294,9 @@ namespace Net.Code.DiffMatchPatch.Tests
             // A small equality with the same text as the final diff used to be mistaken for the last diff and dropped.
             var diffs = new[] { Diff.Equal("x"), Diff.Delete("a"), Diff.Equal("b"), Diff.Insert("c"), Diff.Equal("b") };
             var patches = Patch.FromDiffs("xabb", diffs);
-            var (text, results) = patches.Apply("xabb");
-            Assert.Equal("xbcb", text);
-            Assert.All(results, Assert.True);
+            var result = patches.Apply("xabb");
+            Assert.Equal("xbcb", result.Text);
+            Assert.True(result.AllApplied);
             Assert.Equal("@@ -1,4 +1,4 @@\n x\n-a\n b\n+c\n b\n", patches.ToText());
         }
     }

@@ -72,10 +72,10 @@ var patches = Patch.Compute(
     "The quick red fox jumps over the lazy dog.");
 
 // Someone changed the end of the text in the meantime.
-var (text, applied) = patches.Apply("The quick brown fox jumps over the sleeping cat.");
+var result = patches.Apply("The quick brown fox jumps over the sleeping cat.");
 
-Console.WriteLine(text); // The quick red fox jumps over the sleeping cat.
-Console.WriteLine(applied.All(ok => ok)); // True
+Console.WriteLine(result.Text); // The quick red fox jumps over the sleeping cat.
+Console.WriteLine(result.AllApplied); // True
 ```
 
 </div>

@@ -48,84 +48,42 @@ public sealed record Patch(int Start1, int Length1, int Start2, int Length2, Imm
     internal bool StartsWith(Operation operation) => Diffs[0].Operation == operation;
     internal bool EndsWith(Operation operation) => Diffs[^1].Operation == operation;
 
-    internal Patch AddPaddingInFront(string padding)
-    {
-        (var s1, var l1, var s2, var l2, var diffs) = this;
-
-        var builder = diffs.ToBuilder();
-        (s1, l1, s2, l2) = AddPaddingInFront(builder, s1, l1, s2, l2, padding);
-
-        return new Patch(s1, l1, s2, l2, builder.ToImmutable());
-    }
-
-    internal Patch AddPaddingAtEnd(string padding)
-    {
-        (var s1, var l1, var s2, var l2, var diffs) = this;
-
-        var builder = diffs.ToBuilder();
-        (s1, l1, s2, l2) = AddPaddingAtEnd(builder, s1, l1, s2, l2, padding);
-
-        return new Patch(s1, l1, s2, l2, builder.ToImmutable());
-    }
-
-    internal Patch AddPadding(string padding)
-    {
-        (var s1, var l1, var s2, var l2, var diffs) = this;
-
-        var builder = diffs.ToBuilder();
-        (s1, l1, s2, l2) = AddPaddingInFront(builder, s1, l1, s2, l2, padding);
-        (s1, l1, s2, l2) = AddPaddingAtEnd(builder, s1, l1, s2, l2, padding);
-
-        return new Patch(s1, l1, s2, l2, builder.ToImmutable());
-    }
-
-    private (int s1, int l1, int s2, int l2) AddPaddingInFront(ImmutableArray<Diff>.Builder builder, int s1, int l1, int s2, int l2, string padding)
+    /// <summary>Extend the context at the start into <paramref name="padding"/>.</summary>
+    /// <returns>The padded patch and the number of padding characters added.</returns>
+    internal (Patch Patch, int Added) AddPaddingInFront(string padding)
     {
         if (!StartsWith(Equal))
         {
-            builder.Insert(0, Diff.Equal(padding));
-            return (s1 - padding.Length, l1 + padding.Length, s2 - padding.Length, l2 + padding.Length);
+            return (new Patch(Start1 - padding.Length, Length1 + padding.Length, Start2 - padding.Length, Length2 + padding.Length,
+                Diffs.Insert(0, Diff.Equal(padding))), padding.Length);
         }
-        else if (padding.Length > Diffs[0].Text.Length)
+        var firstDiff = Diffs[0];
+        if (padding.Length <= firstDiff.Text.Length)
         {
-            var firstDiff = Diffs[0];
-            var extraLength = padding.Length - firstDiff.Text.Length;
-            var text = padding[firstDiff.Text.Length..] + firstDiff.Text;
-
-            builder.RemoveAt(0);
-            builder.Insert(0, firstDiff.Replace(text));
-            return (s1 - extraLength, l1 + extraLength, s2 - extraLength, l2 + extraLength);
+            return (this, 0);
         }
-        else
-        {
-            return (s1, l1, s2, l2);
-        }
-
+        var extraLength = padding.Length - firstDiff.Text.Length;
+        return (new Patch(Start1 - extraLength, Length1 + extraLength, Start2 - extraLength, Length2 + extraLength,
+            Diffs.SetItem(0, firstDiff.Replace(padding[firstDiff.Text.Length..] + firstDiff.Text))), extraLength);
     }
 
-    private (int s1, int l1, int s2, int l2) AddPaddingAtEnd(ImmutableArray<Diff>.Builder builder, int s1, int l1, int s2, int l2, string padding)
+    /// <summary>Extend the context at the end into <paramref name="padding"/>.</summary>
+    /// <returns>The padded patch and the number of padding characters added.</returns>
+    internal (Patch Patch, int Added) AddPaddingAtEnd(string padding)
     {
         if (!EndsWith(Equal))
         {
-            builder.Add(Diff.Equal(padding));
-            return (s1, l1 + padding.Length, s2, l2 + padding.Length);
+            return (new Patch(Start1, Length1 + padding.Length, Start2, Length2 + padding.Length,
+                Diffs.Add(Diff.Equal(padding))), padding.Length);
         }
-        else if (padding.Length > Diffs[^1].Text.Length)
+        var lastDiff = Diffs[^1];
+        if (padding.Length <= lastDiff.Text.Length)
         {
-            var lastDiff = Diffs[^1];
-            var extraLength = padding.Length - lastDiff.Text.Length;
-            var text = lastDiff.Text + padding[..extraLength];
-
-            builder.RemoveAt(builder.Count - 1);
-            builder.Add(lastDiff.Replace(text));
-
-            return (s1, l1 + extraLength, s2, l2 + extraLength);
+            return (this, 0);
         }
-        else
-        {
-            return (s1, l1, s2, l2);
-        }
-
+        var extraLength = padding.Length - lastDiff.Text.Length;
+        return (new Patch(Start1, Length1 + extraLength, Start2, Length2 + extraLength,
+            Diffs.SetItem(Diffs.Length - 1, lastDiff.Replace(lastDiff.Text + padding[..extraLength]))), extraLength);
     }
 
     /// <summary>

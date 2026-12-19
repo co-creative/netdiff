@@ -108,7 +108,7 @@ namespace Net.Code.DiffMatchPatch.Tests
             // The original loops forever here: it grows the context of an insertion by the margin until it is unique.
             var patches = Patch.Compute("abcabc", "abcXabc", new PatchOptions { Margin = 0 });
             Assert.Equal("@@ -3,0 +4 @@\n+X\n", patches.ToText());
-            Assert.Equal("abcXabc", patches.Apply("abcabc", patchSettings: PatchSettings.Default with { PatchMargin = 0 }).newText);
+            Assert.Equal("abcXabc", patches.Apply("abcabc", patchSettings: PatchSettings.Default with { PatchMargin = 0 }).Text);
         }
     }
 
@@ -157,7 +157,7 @@ namespace Net.Code.DiffMatchPatch.Tests
         /// Runs <paramref name="apply"/> on another thread so that a hang (as in SplitMax with a margin of 16 or more,
         /// divergence V8) fails the test instead of blocking the suite.
         /// </summary>
-        private static Task<(string newText, bool[] results)> RunGuarded(Func<(string, bool[])> apply)
+        private static Task<PatchApplyResult> RunGuarded(Func<PatchApplyResult> apply)
         {
             var task = Task.Run(apply);
             Assert.True(((IAsyncResult)task).AsyncWaitHandle.WaitOne(TimeSpan.FromSeconds(30)), "Apply did not return.");
@@ -183,9 +183,9 @@ namespace Net.Code.DiffMatchPatch.Tests
 
             var task = RunGuarded(() => patches.Apply(LongText1, patchSettings: PatchSettings.Default with { PatchMargin = 15 }));
 
-            Assert.Equal(LongText2, task.Result.newText);
-            Assert.True(task.Result.results.Length > 1, "the patch was split");
-            Assert.All(task.Result.results, Assert.True);
+            Assert.Equal(LongText2, task.Result.Text);
+            Assert.Contains(task.Result.Patches, p => p.Fragments.Length > 1);
+            Assert.True(task.Result.AllApplied);
         }
     }
 }

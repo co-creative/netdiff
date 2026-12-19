@@ -45,9 +45,9 @@ var patches = Patch.Compute(original, edited);
 var patchText = patches.ToText();
 
 // 4. Read the patch back and apply it to the original.
-var (result, applied) = PatchList.Parse(patchText).Apply(original);
-Console.WriteLine(result == edited); // True
-Console.WriteLine(applied.Length); // 2
+var applied = PatchList.Parse(patchText).Apply(original);
+Console.WriteLine(applied.Text == edited); // True
+Console.WriteLine(applied.Patches.Length); // 2
 ```
 
 ## What next

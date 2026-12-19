@@ -170,7 +170,7 @@ namespace Net.Code.DiffMatchPatch.Tests
             var collection = Diff.Compute(a, b, new DiffOptions { Timeout = TimeSpan.FromSeconds(5) });
             var p = Patch.FromDiffs(collection);
             var result = p.Apply(a);
-            Assert.Equal(b, result.Item1);
+            Assert.Equal(b, result.Text);
         }
 
         [Theory]

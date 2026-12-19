@@ -30,8 +30,8 @@ foreach (var diff in Diff.Compute(original, edited).MakeHumanReadable())
 var patchText = Patch.Compute(original, edited).ToText();
 
 // Read the patch back and apply it.
-var (result, applied) = PatchList.Parse(patchText).Apply(original);
-Console.WriteLine(result == edited); // True
+var result = PatchList.Parse(patchText).Apply(original);
+Console.WriteLine(result.Text == edited); // True
 ```
 
 The documentation covers [diffs](https://jhgbrt.github.io/diff-match-patch/DIFFS.html), [cleanups](https://jhgbrt.github.io/diff-match-patch/CLEANUP.html), [patches](https://jhgbrt.github.io/diff-match-patch/PATCHES.html), [fuzzy patching](https://jhgbrt.github.io/diff-match-patch/FUZZY_PATCHING.html), the [delta and patch text formats](https://jhgbrt.github.io/diff-match-patch/FORMATS.html), and a [map from the original API](https://jhgbrt.github.io/diff-match-patch/COMING_FROM_GOOGLE.html).

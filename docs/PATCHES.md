@@ -56,10 +56,10 @@ Console.WriteLine(parsed.SequenceEqual(patches)); // True
 using Net.Code.DiffMatchPatch;
 
 var patches = Patch.Compute("Hello world", "Hello, world!");
-var (text, applied) = patches.Apply("Hello world");
+var result = patches.Apply("Hello world");
 
-Console.WriteLine(text); // Hello, world!
-Console.WriteLine(string.Join(", ", applied)); // True
+Console.WriteLine(result.Text); // Hello, world!
+Console.WriteLine(result.AllApplied); // True
 ```
 
 A patch that cannot be applied is left out; the others are still applied. Check `applied` when it matters that every change made it.
