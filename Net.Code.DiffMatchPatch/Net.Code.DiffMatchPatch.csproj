@@ -6,6 +6,8 @@
     <Nullable>enable</Nullable>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <WarningsAsErrors>$(WarningsAsErrors);CS1591</WarningsAsErrors>
+    <!-- The review types are experimental for callers (DMP0001); the library's own internal helpers use them freely. -->
+    <NoWarn>$(NoWarn);DMP0001</NoWarn>
   </PropertyGroup>
   <PropertyGroup Condition="'$(TargetFramework)' == 'net10.0'">
     <IsTrimmable>true</IsTrimmable>
