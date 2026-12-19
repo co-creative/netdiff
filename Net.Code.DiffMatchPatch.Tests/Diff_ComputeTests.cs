@@ -186,16 +186,35 @@ namespace Net.Code.DiffMatchPatch.Tests
                     original.diff_main(a, b, false).Select(d => (d.operation.ToString().ToUpperInvariant(), d.text)),
                     characterDiff.Select(d => (d.Operation.ToString().ToUpperInvariant(), d.Text)));
 
-                // With it (the default), the result is valid but not always the original's: the original's line mode
-                // can leave empty diffs and two equalities side by side, which changes how its later cleanups and
-                // merge place edits, and its semantic cleanup can repeat an equality (fixed in 1.0, see the 1.0
-                // release notes). Diff.Compute 1.0 gives the same results as this; DifferentialTests only compares
-                // character mode exactly for the same reason.
+                // With it (the default), the result is valid; see DefaultOptionsWithLineSpeedupMatch1_0.
                 var lineSpeedupDiff = Diff.Compute(a, b);
                 Assert.Equal(a, lineSpeedupDiff.Text1());
                 Assert.Equal(b, lineSpeedupDiff.Text2());
-                Assert.Equal(lineSpeedupDiff, Diff.Compute(a, b, new DiffOptions { LineSpeedup = true }));
             }
+        }
+
+        /// <summary>
+        /// With the line speed-up, Diff.Compute does not always give the original's diff_main result: on this corpus,
+        /// 178 of 1200 results differ from the original's, most only in how the original splits or leaves empty
+        /// equalities, a few in where an edit sits. The hash pins the results to those of Diff.Compute 1.0.0
+        /// (computed with Diff.Compute(a, b, 0f, true) at commit a6d0cc7), so that the 2.0 changes keep them.
+        /// </summary>
+        [Fact]
+        public void DefaultOptionsWithLineSpeedupMatch1_0()
+        {
+            var text = new StringBuilder();
+            foreach (var row in DifferentialTests.Alphabets)
+            {
+                var (alphabet, maxLength) = ((string)row[0], (int)row[1]);
+                foreach (var (a, b) in DifferentialTests.Pairs(alphabet.Length * 37 + maxLength, maxLength, alphabet))
+                {
+                    foreach (var d in Diff.Compute(a, b))
+                        text.Append((char)d.Operation).Append(d.Text.Length).Append(':').Append(d.Text);
+                    text.Append('\u0001');
+                }
+            }
+            var hash = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(Encoding.UTF8.GetBytes(text.ToString())));
+            Assert.Equal("46F03FD946038C363205E67AA3CD7CC3700159B066583B7C04E3E3974F1AD0ED", hash);
         }
 
         [Theory]
