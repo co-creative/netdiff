@@ -75,6 +75,39 @@ namespace Net.Code.DiffMatchPatch.Tests
             Assert.NotEqual(Patch.FromDiffs(text1, diffs).ToText(), patches.ToText());
         }
 
+        [Theory]
+        [InlineData(4, 4)]
+        [InlineData(2, 6)]
+        [InlineData(8, 1)]
+        public void ComputeWithOptionsMatchesOriginal(int margin, int editCost)
+        {
+            var original = new Original.diff_match_patch { Diff_Timeout = 0, Patch_Margin = (short)margin, Diff_EditCost = (short)editCost };
+            const string alphabet = "abcdefghij \n";
+            foreach (var (a, b) in DifferentialTests.Pairs(margin * 100 + editCost, 400, alphabet))
+            {
+                // The original's patch_make(text1, text2), on the diff that Diff.Compute (with the line speed-up) returns:
+                // in line mode the original can leave two equalities side by side, which changes the cleanups.
+                var diffs = Diff.Compute(a, b)
+                    .Select(d => new Original.Diff((Original.Operation)Enum.Parse(typeof(Original.Operation), d.Operation.ToString().ToUpperInvariant()), d.Text))
+                    .ToList();
+                original.diff_cleanupSemantic(diffs);
+                original.diff_cleanupEfficiency(diffs);
+                var expected = original.patch_toText(original.patch_make(a, diffs));
+                var patches = Patch.Compute(a, b, new PatchOptions { Margin = margin, EditCost = editCost });
+                Assert.Equal(expected, patches.ToText());
+                if (margin == 4 && editCost == 4)
+                    Assert.Equal(patches, Patch.Compute(a, b));
+            }
+        }
+
+        [Fact]
+        public void ComputeCancelledThrows()
+        {
+            Assert.ThrowsAny<OperationCanceledException>(() => Patch.Compute("a", "b", null, new System.Threading.CancellationToken(true)));
+            Assert.ThrowsAny<OperationCanceledException>(() =>
+                Patch.Compute("The quick brown fox.", "The slow brown dog.", new PatchOptions { Timeout = TimeSpan.FromSeconds(10) }, new System.Threading.CancellationToken(true)));
+        }
+
         [Fact]
         public void Parse_EmptyString_YieldsEmptyList()
         {
@@ -213,7 +246,7 @@ namespace Net.Code.DiffMatchPatch.Tests
         {
             var text1 = "The quick brown fox jumps over the lazy dog.";
             var text2 = "That quick brown fox jumped over a lazy dog.";
-            var diffs = Diff.Compute(text1, text2, 0, false);
+            var diffs = Diff.Compute(text1, text2, new DiffOptions { LineSpeedup = false });
             var patches = Patch.FromDiffs(diffs);
             var expectedPatch =
                 "@@ -1,11 +1,12 @@\n Th\n-e\n+at\n  quick b\n@@ -22,18 +22,17 @@\n jump\n-s\n+ed\n  over \n-the\n+a\n  laz\n";
@@ -225,7 +258,7 @@ namespace Net.Code.DiffMatchPatch.Tests
         {
             var text1 = "The quick brown fox jumps over the lazy dog.";
             var text2 = "That quick brown fox jumped over a lazy dog.";
-            var diffs = Diff.Compute(text1, text2, 0, false);
+            var diffs = Diff.Compute(text1, text2, new DiffOptions { LineSpeedup = false });
             var expectedPatch =
                 "@@ -1,11 +1,12 @@\n Th\n-e\n+at\n  quick b\n@@ -22,18 +22,17 @@\n jump\n-s\n+ed\n  over \n-the\n+a\n  laz\n";
             var patches = Patch.FromDiffs(text1, diffs);
@@ -512,7 +545,7 @@ namespace Net.Code.DiffMatchPatch.Tests
             var patch = Patch.FromDiffs(diffs);
 
             Assert.Equal(diffs,
-                Diff.Compute("a [[Pennsylvania]] and [[New", " and [[Pennsylvania]]", 0, false));
+                Diff.Compute("a [[Pennsylvania]] and [[New", " and [[Pennsylvania]]", new DiffOptions { LineSpeedup = false }));
         }
     
         [Fact]

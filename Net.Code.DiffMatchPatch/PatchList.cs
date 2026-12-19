@@ -47,6 +47,8 @@ public sealed class PatchList : IReadOnlyList<Patch>, IEquatable<PatchList>
 
     public static bool operator !=(PatchList? left, PatchList? right) => !(left == right);
 
+    private static readonly DiffOptions CharacterDiffWithoutLineSpeedup = new() { LineSpeedup = false };
+
     internal static readonly string NullPadding = CreateNullPadding(PatchSettings.Default.PatchMargin);
 
     /// <summary>The characters 1, 2, ... up to <paramref name="length"/>, used to pad the text in <see cref="Apply"/>.</summary>
@@ -243,7 +245,7 @@ public sealed class PatchList : IReadOnlyList<Patch>, IEquatable<PatchList>
                 {
                     // Imperfect match.  Run a diff to get a framework of equivalent
                     // indices.
-                    var diffs = Diff.Compute(text1, text2, 0f, false).ToImmutableList();
+                    var diffs = Diff.Compute(text1, text2, CharacterDiffWithoutLineSpeedup).ToImmutableList();
                     if (text1.Length > Constants.MatchMaxBits
                         && diffs.Levenshtein() / (float)text1.Length
                         > settings.PatchDeleteThreshold)

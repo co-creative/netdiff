@@ -102,7 +102,7 @@ namespace Net.Code.DiffMatchPatch.Tests
             {
                 foreach (var checklines in new[] { false, true })
                 {
-                    var actual = Diff.Compute(a, b, 0f, checklines);
+                    var actual = Diff.Compute(a, b, new DiffOptions { LineSpeedup = checklines });
                     AssertValid(a, b, actual);
                     // In line mode the original port can emit empty diffs, so only compare char mode exactly.
                     if (!checklines)
@@ -121,7 +121,7 @@ namespace Net.Code.DiffMatchPatch.Tests
             {
                 foreach (var checklines in new[] { false, true })
                 {
-                    var actual = Diff.Compute(a, b, checklines, true, System.Threading.CancellationToken.None);
+                    var actual = Diff.Compute(a, b, new DiffOptions { LineSpeedup = checklines, Timeout = TimeSpan.FromSeconds(1000) });
                     AssertValid(a, b, actual);
                     if (!checklines)
                         Assert.Equal(Normalize(dmp.diff_main(a, b, false)), Normalize(actual));
@@ -138,14 +138,14 @@ namespace Net.Code.DiffMatchPatch.Tests
             {
                 var semantic = dmp.diff_main(a, b, false);
                 dmp.diff_cleanupSemantic(semantic);
-                var humanReadable = Diff.Compute(a, b, 0f, false).MakeHumanReadable();
+                var humanReadable = Diff.Compute(a, b, new DiffOptions { LineSpeedup = false }).MakeHumanReadable();
                 // semantic cleanup may legitimately leave adjacent edits of the same kind (as does the original)
                 AssertValid(a, b, humanReadable, noAdjacentDuplicates: false);
                 Assert.Equal(Normalize(semantic), Normalize(humanReadable));
 
                 var efficiency = dmp.diff_main(a, b, false);
                 dmp.diff_cleanupEfficiency(efficiency);
-                var actual = Diff.Compute(a, b, 0f, false).OptimizeForMachineProcessing();
+                var actual = Diff.Compute(a, b, new DiffOptions { LineSpeedup = false }).OptimizeForMachineProcessing();
                 AssertValid(a, b, actual, noAdjacentDuplicates: false);
                 Assert.Equal(Normalize(efficiency), Normalize(actual));
                 Assert.Equal(dmp.diff_toDelta(efficiency), actual.ToDelta());
@@ -168,7 +168,7 @@ namespace Net.Code.DiffMatchPatch.Tests
 
                 // Patch construction from the same diffs must match the original exactly.
                 // (Diffs are not compared because the original can emit empty diffs in line mode.)
-                var diffs = Diff.Compute(a, b, 0f, true).MakeHumanReadable().OptimizeForMachineProcessing();
+                var diffs = Diff.Compute(a, b).MakeHumanReadable().OptimizeForMachineProcessing();
                 var originalDiffs = diffs
                     .Select(d => new Orig.Diff((Orig.Operation)Enum.Parse(typeof(Orig.Operation), d.Operation.ToString().ToUpperInvariant()), d.Text))
                     .ToList();
@@ -198,7 +198,7 @@ namespace Net.Code.DiffMatchPatch.Tests
             var settings = PatchSettings.Default with { PatchMargin = margin };
             foreach (var (a, b) in Pairs(200, 400, alphabet))
             {
-                var diffs = Diff.Compute(a, b, 0f, true).MakeHumanReadable().OptimizeForMachineProcessing();
+                var diffs = Diff.Compute(a, b).MakeHumanReadable().OptimizeForMachineProcessing();
                 var originalDiffs = diffs
                     .Select(d => new Orig.Diff((Orig.Operation)Enum.Parse(typeof(Orig.Operation), d.Operation.ToString().ToUpperInvariant()), d.Text))
                     .ToList();
@@ -242,7 +242,7 @@ namespace Net.Code.DiffMatchPatch.Tests
         {
             // CleanupSemanticLossless used to emit the shifted second equality and then the original one again.
             const string a = "babaaabb", b = "bbabbbaab";
-            var diffs = Diff.Compute(a, b, 0f, false).MakeHumanReadable();
+            var diffs = Diff.Compute(a, b, new DiffOptions { LineSpeedup = false }).MakeHumanReadable();
             Assert.Equal(a, diffs.Text1());
             Assert.Equal(b, diffs.Text2());
         }

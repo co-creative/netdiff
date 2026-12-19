@@ -35,7 +35,7 @@ namespace TestConsole
             Console.WriteLine(diffs.Text1());
             Console.WriteLine(diffs.Text2());
 
-            var patch2 = Patch.Compute(diffs.Text1(), diffs.Text2(), 0, 4);
+            var patch2 = Patch.Compute(diffs.Text1(), diffs.Text2());
 
             Console.WriteLine(patch1.ToText());
             Console.WriteLine(patch2.ToText());
@@ -58,7 +58,7 @@ namespace TestConsole
             string text2 = File.ReadAllText(Path.Combine(repoRoot, "Net.Code.DiffMatchPatch.PerformanceTest", "Speedtest2.txt"));
 
             // Warmup
-            var warmup = Diff.Compute(text1, text2, 5);
+            var warmup = Diff.Compute(text1, text2, new DiffOptions { Timeout = TimeSpan.FromSeconds(5) });
             warmup.MakeHumanReadable();
             warmup.OptimizeForMachineProcessing();
             GC.Collect();
@@ -69,7 +69,7 @@ namespace TestConsole
             long before = GC.GetAllocatedBytesForCurrentThread();
             for (int i = 0; i < 10; i++)
             {
-                var diff = Diff.Compute(text1, text2, 5);
+                var diff = Diff.Compute(text1, text2, new DiffOptions { Timeout = TimeSpan.FromSeconds(5) });
                 diff.MakeHumanReadable();
                 diff.OptimizeForMachineProcessing();
             }

@@ -1,4 +1,5 @@
 using System.Buffers;
+using System.Diagnostics;
 using static Net.Code.DiffMatchPatch.Operation;
 
 namespace Net.Code.DiffMatchPatch;
@@ -30,19 +31,44 @@ internal sealed class DiffEngine : IDisposable
 {
     private readonly string _text1;
     private readonly string _text2;
-    private readonly bool _optimizeForSpeed;
+    private readonly long _deadline;
     private readonly CancellationToken _token;
     private readonly RangeList _diffs = new();
     private readonly RangeList _scratch = new();
     private readonly List<int> _stack = new();
 
-    public DiffEngine(string text1, string text2, bool optimizeForSpeed = false, CancellationToken token = default)
+    /// <summary>No time limit: the diff is minimal and the half-match speed-up is not used.</summary>
+    internal const long NoDeadline = long.MaxValue;
+
+    /// <param name="text1">The old text.</param>
+    /// <param name="text2">The new text.</param>
+    /// <param name="deadline">
+    /// The <see cref="Stopwatch"/> timestamp after which the search for a minimal diff stops, or <see cref="NoDeadline"/>.
+    /// As in the original (diff_halfMatch runs only when Diff_Timeout &gt; 0), a deadline also enables the half-match speed-up.
+    /// </param>
+    /// <param name="token">Throws <see cref="OperationCanceledException"/> from the search when cancelled.</param>
+    public DiffEngine(string text1, string text2, long deadline = NoDeadline, CancellationToken token = default)
     {
         _text1 = text1;
         _text2 = text2;
-        _optimizeForSpeed = optimizeForSpeed;
+        _deadline = deadline;
         _token = token;
     }
+
+    /// <summary>
+    /// The deadline for a time limit that starts now: <see cref="NoDeadline"/> for no limit,
+    /// otherwise a timestamp that saturates below <see cref="NoDeadline"/> for very long limits.
+    /// </summary>
+    internal static long Deadline(TimeSpan? timeout)
+    {
+        if (timeout is not { } limit)
+            return NoDeadline;
+        var now = Stopwatch.GetTimestamp();
+        var ticks = limit.TotalSeconds * Stopwatch.Frequency;
+        return ticks >= NoDeadline - 1 - now ? NoDeadline - 1 : now + (long)ticks;
+    }
+
+    private bool HasDeadline => _deadline != NoDeadline;
 
     internal RangeList Diffs => _diffs;
 
@@ -224,7 +250,7 @@ internal sealed class DiffEngine : IDisposable
         }
 
         // Don't risk returning a non-optimal diff if we have unlimited time.
-        if (_optimizeForSpeed)
+        if (HasDeadline)
         {
             // Check to see if the problem can be split in two.
             var hm = TextUtil.HalfMatch(new StringSlice(_text1, s1, n1), new StringSlice(_text2, s2, n2));
@@ -257,7 +283,7 @@ internal sealed class DiffEngine : IDisposable
         var compressor = new LineToCharCompressor();
         var chars1 = compressor.Compress(_text1, s1, n1, char.MaxValue * 2 / 3);
         var chars2 = compressor.Compress(_text2, s2, n2, char.MaxValue);
-        using var lineEngine = new DiffEngine(chars1, chars2, _optimizeForSpeed, _token);
+        using var lineEngine = new DiffEngine(chars1, chars2, _deadline, _token);
         lineEngine.Compute(false);
 
         // Map the line-level diff back onto the original text.
@@ -315,7 +341,7 @@ internal sealed class DiffEngine : IDisposable
     /// </summary>
     public void Bisect(int s1, int n1, int s2, int n2)
     {
-        var (x, y) = FindMiddleSnake(_text1.AsSpan(s1, n1), _text2.AsSpan(s2, n2), _token);
+        var (x, y) = FindMiddleSnake(_text1.AsSpan(s1, n1), _text2.AsSpan(s2, n2), _deadline, _token);
         if (x >= 0)
         {
             // Compute both diffs serially.
@@ -333,9 +359,10 @@ internal sealed class DiffEngine : IDisposable
 
     /// <summary>
     /// Find the 'middle snake' of a diff. Returns (-1, -1) if there is none
-    /// (no commonality at all, or cancelled).
+    /// (no commonality at all, or the deadline has passed).
     /// </summary>
-    private static (int x, int y) FindMiddleSnake(ReadOnlySpan<char> text1, ReadOnlySpan<char> text2, CancellationToken token)
+    /// <exception cref="OperationCanceledException">The token was cancelled.</exception>
+    private static (int x, int y) FindMiddleSnake(ReadOnlySpan<char> text1, ReadOnlySpan<char> text2, long deadline, CancellationToken token)
     {
         var text1Length = text1.Length;
         var text2Length = text2.Length;
@@ -363,8 +390,9 @@ internal sealed class DiffEngine : IDisposable
             var k2End = 0;
             for (var d = 0; d < maxD; d++)
             {
-                // Bail out if cancelled.
-                if (token.IsCancellationRequested)
+                token.ThrowIfCancellationRequested();
+                // Bail out if the deadline has passed.
+                if (deadline != NoDeadline && Stopwatch.GetTimestamp() > deadline)
                 {
                     break;
                 }

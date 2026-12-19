@@ -154,25 +154,33 @@ public sealed record Patch(int Start1, int Length1, int Start2, int Length2, Imm
         return text.ToString();
     }
     /// <summary>
-    /// Compute a list of patches to turn text1 into text2.
-    /// A set of Diffs will be computed.
+    /// Compute the patches that turn <paramref name="text1"/> into <paramref name="text2"/>. The texts are diffed with
+    /// the line speed-up, the diff is cleaned up for readability and then for efficiency, and the patches are made from it.
     /// </summary>
-    /// <param name="text1">old text</param>
-    /// <param name="text2">new text</param>
-    /// <param name="diffTimeout">timeout in seconds</param>
-    /// <param name="diffEditCost">Cost of an empty edit operation in terms of edit characters.</param>
-    /// <returns>List of Patch objects</returns>
-    public static PatchList Compute(string text1, string text2, float diffTimeout = 0, int diffEditCost = 4)
+    /// <param name="text1">The old text.</param>
+    /// <param name="text2">The new text.</param>
+    /// <param name="options">The time limit, edit cost and margin; <see langword="null"/> for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the computation; cancellation throws, it does not shorten the search.</param>
+    /// <returns>The patches.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="text1"/> or <paramref name="text2"/> is null.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">An option is out of range.</exception>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
+    public static PatchList Compute(string text1, string text2, PatchOptions? options = null, CancellationToken cancellationToken = default)
     {
-        using var cts = diffTimeout <= 0
-            ? new CancellationTokenSource()
-            : new CancellationTokenSource(TimeSpan.FromSeconds(diffTimeout));
-        using var engine = new DiffEngine(text1, text2, diffTimeout > 0, cts.Token);
+        if (text1 is null) throw new ArgumentNullException(nameof(text1));
+        if (text2 is null) throw new ArgumentNullException(nameof(text2));
+        options ??= DefaultOptions;
+        options.Validate(nameof(options));
+        cancellationToken.ThrowIfCancellationRequested();
+
+        using var engine = new DiffEngine(text1, text2, DiffEngine.Deadline(options.Timeout), cancellationToken);
         engine.Compute(checklines: true);
         engine.CleanupSemantic();
-        engine.CleanupEfficiency(diffEditCost);
-        return FromDiffs(text1, engine.ToList());
+        engine.CleanupEfficiency(options.EditCost);
+        return FromDiffs(text1, engine.ToList(), options.Margin);
     }
+
+    private static readonly PatchOptions DefaultOptions = new();
 
     /// <summary>
     /// Compute a list of patches to turn text1 into text2.

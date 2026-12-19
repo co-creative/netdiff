@@ -68,10 +68,10 @@ Every method that takes diffs accepts any `IEnumerable<Diff>`, so diffs you buil
 
 On longer texts, `Compute` first compares the texts line by line, then compares the changed lines character by character. This is much faster on texts with many lines. The result is still correct, but it can be slightly longer than the shortest diff.
 
-Line mode is used when both texts are longer than 100 characters. Turn it off with `checklines: false`:
+Line mode is used when both texts are longer than 100 characters. Turn it off with `LineSpeedup = false`:
 
 ```csharp fragment
-var diffs = Diff.Compute(text1, text2, checklines: false);
+var diffs = Diff.Compute(text1, text2, new DiffOptions { LineSpeedup = false });
 ```
 
 ## Timeouts and cancellation
@@ -79,12 +79,12 @@ var diffs = Diff.Compute(text1, text2, checklines: false);
 Finding the shortest diff can take a long time on large texts that have little in common. Give `Compute` a time limit in seconds to put a bound on it:
 
 ```csharp fragment
-var diffs = Diff.Compute(text1, text2, timeoutInSeconds: 0.5f);
+var diffs = Diff.Compute(text1, text2, new DiffOptions { Timeout = TimeSpan.FromSeconds(0.5) });
 ```
 
 With a time limit, `Compute` also splits the texts on a long common substring when it finds one, which is faster but can give a longer diff. When the time is up, it stops looking for the shortest diff and returns the rest as one deletion and one insertion. The result is always a correct diff: `Text1()` and `Text2()` still give the two texts.
 
-To stop from your own code, pass a `CancellationToken`. Cancellation does not throw; it ends the search in the same way as a time limit:
+To stop from your own code, pass a `CancellationToken`. Cancellation throws an `OperationCanceledException`:
 
 ```csharp
 using Net.Code.DiffMatchPatch;
@@ -95,10 +95,12 @@ var text2 = "The quick red fox jumped over the lazy cat.";
 using var cancellation = new CancellationTokenSource();
 cancellation.Cancel();
 
-var diffs = Diff.Compute(text1, text2, checkLines: false, optimizeForSpeed: false, cancellation.Token);
-
-Console.WriteLine(diffs.Text1() == text1); // True
-Console.WriteLine(diffs.Text2() == text2); // True
+try
+{
+    Diff.Compute(text1, text2, cancellationToken: cancellation.Token);
+}
+catch (OperationCanceledException)
+{
+    Console.WriteLine("Cancelled"); // Cancelled
+}
 ```
-
-`optimizeForSpeed: true` turns on the common-substring split, as a time limit does.

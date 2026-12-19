@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
@@ -22,7 +23,7 @@ namespace Net.Code.DiffMatchPatch.Benchmark
         {
             var text1 = File.ReadAllText("Speedtest1.txt");
             var text2 = File.ReadAllText("Speedtest2.txt");
-            _patches = Patch.Compute(text1, text2, 5);
+            _patches = Patch.Compute(text1, text2, new PatchOptions { Timeout = TimeSpan.FromSeconds(5) });
             _exact = text1;
             _fuzzy = MakeFuzzy(text1);
             _failing = MakeFailing(text1);

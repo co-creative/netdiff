@@ -150,7 +150,7 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Diff.Delete("t"),
                 Diff.Insert("p")
             };
-            Assert.Equal(diffs, DiffAlgorithm.MyersDiffBisect(a, b, false, new CancellationToken()));
+            Assert.Equal(diffs, DiffAlgorithm.MyersDiffBisect(a, b, DiffEngine.NoDeadline, CancellationToken.None));
         }
 
 
@@ -161,7 +161,7 @@ namespace Net.Code.DiffMatchPatch.Tests
             var b = "map";
 
             var diffs = new List<Diff> { Diff.Delete("cat"), Diff.Insert("map") };
-            Assert.Equal(diffs, DiffAlgorithm.MyersDiffBisect(a, b, true, new CancellationToken(true)));
+            Assert.Equal(diffs, DiffAlgorithm.MyersDiffBisect(a, b, deadline: 0, CancellationToken.None));
         }
     }
 }

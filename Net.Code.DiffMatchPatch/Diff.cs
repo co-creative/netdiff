@@ -36,24 +36,40 @@ public readonly record struct Diff(Operation Operation, string Text)
     /// <summary>
     /// Find the differences between two texts.
     /// </summary>
-    /// <param name="text1">Old string to be diffed</param>
-    /// <param name="text2">New string to be diffed</param>
-    /// <param name="timeoutInSeconds">if specified, certain optimizations may be enabled to meet the time constraint, possibly resulting in a less optimal diff</param>
-    /// <param name="checklines">If false, then don't run a line-level diff first to identify the changed areas. If true, then run a faster slightly less optimal diff.</param>
-    public static DiffResult Compute(string text1, string text2, float timeoutInSeconds = 0f, bool checklines = true)
+    /// <param name="text1">The old text.</param>
+    /// <param name="text2">The new text.</param>
+    /// <param name="options">The granularity, cleanup and time limit; <see langword="null"/> for the defaults.</param>
+    /// <param name="cancellationToken">Cancels the computation; cancellation throws, it does not shorten the search.</param>
+    /// <returns>The diffs that turn <paramref name="text1"/> into <paramref name="text2"/>.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="text1"/> or <paramref name="text2"/> is null.</exception>
+    /// <exception cref="ArgumentOutOfRangeException">An option is out of range, such as a timeout that is not positive.</exception>
+    /// <exception cref="NotSupportedException">The granularity is <see cref="DiffGranularity.Word"/> or <see cref="DiffGranularity.Line"/>, which are not implemented yet.</exception>
+    /// <exception cref="OperationCanceledException"><paramref name="cancellationToken"/> was cancelled.</exception>
+    public static DiffResult Compute(string text1, string text2, DiffOptions? options = null, CancellationToken cancellationToken = default)
     {
-        using var cts = timeoutInSeconds <= 0
-            ? new CancellationTokenSource()
-            : new CancellationTokenSource(TimeSpan.FromSeconds(timeoutInSeconds));
-        return Compute(text1, text2, checklines, timeoutInSeconds > 0, cts.Token);
-    }
+        if (text1 is null) throw new ArgumentNullException(nameof(text1));
+        if (text2 is null) throw new ArgumentNullException(nameof(text2));
+        options ??= DefaultOptions;
+        options.Validate(nameof(options));
+        if (options.Granularity != DiffGranularity.Character)
+            throw new NotSupportedException($"{options.Granularity} granularity is not supported yet.");
+        cancellationToken.ThrowIfCancellationRequested();
 
-    public static DiffResult Compute(string text1, string text2, bool checkLines, bool optimizeForSpeed, CancellationToken token)
-    {
-        using var engine = new DiffEngine(text1, text2, optimizeForSpeed, token);
-        engine.Compute(checkLines);
+        using var engine = new DiffEngine(text1, text2, DiffEngine.Deadline(options.Timeout), cancellationToken);
+        engine.Compute(options.LineSpeedup);
+        switch (options.Cleanup)
+        {
+            case DiffCleanup.Semantic:
+                engine.CleanupSemantic();
+                break;
+            case DiffCleanup.Efficiency:
+                engine.CleanupEfficiency(options.EditCost);
+                break;
+        }
         return engine.ToDiffResult();
     }
+
+    private static readonly DiffOptions DefaultOptions = new();
 
     internal bool IsLargeDelete(int size) => Operation == Operation.Delete && TextLength > size;
 }
