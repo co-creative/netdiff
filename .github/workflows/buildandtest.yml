@@ -23,5 +23,7 @@ jobs:
       run: dotnet build Net.Code.DiffMatchPatch.slnx --no-restore -c Release
     - name: Test
       run: dotnet test Net.Code.DiffMatchPatch.slnx --no-build -c Release --verbosity normal
+    - name: Test against the netstandard2.1 build
+      run: dotnet test Net.Code.DiffMatchPatch.slnx -c Release --verbosity normal -p:LibraryTargetFramework=netstandard2.1
     - name: Pack
       run: dotnet pack Net.Code.DiffMatchPatch/Net.Code.DiffMatchPatch.csproj --no-build -c Release -o artifacts

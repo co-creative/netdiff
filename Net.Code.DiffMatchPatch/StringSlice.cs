@@ -21,7 +21,7 @@ internal readonly struct StringSlice : IEquatable<StringSlice>
     }
 
     public bool Equals(StringSlice other) => Span.SequenceEqual(other.Span);
-    public override bool Equals(object obj) => obj is StringSlice other && Equals(other);
+    public override bool Equals(object? obj) => obj is StringSlice other && Equals(other);
     public override int GetHashCode()
     {
         return TextUtil.OrdinalHash(Span);

@@ -3,6 +3,15 @@
   <PropertyGroup>
     <TargetFrameworks>net11.0</TargetFrameworks>
     <LangVersion>preview</LangVersion>
+    <!-- The review API is experimental; the tests use it knowingly. -->
+    <NoWarn>$(NoWarn);DMP0001</NoWarn>
+  </PropertyGroup>
+  <!--
+    The tests resolve the library's net10.0 build. To run them against another build of the library, pass
+    -p:LibraryTargetFramework=netstandard2.1 (see LibraryTargetTests).
+  -->
+  <PropertyGroup Condition="'$(LibraryTargetFramework)' != ''">
+    <DefineConstants>$(DefineConstants);LIBRARY_$(LibraryTargetFramework.Replace('.', '_').ToUpperInvariant())</DefineConstants>
   </PropertyGroup>
   <PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Debug|netcoreapp3.1|AnyCPU'">
     <NoWarn>1701;1702;IDE1006</NoWarn>
@@ -13,7 +22,9 @@
   <ItemGroup>
     <PackageReference Include="Markdig" Version="1.6.0" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
-    <ProjectReference Include="..\Net.Code.DiffMatchPatch\Net.Code.DiffMatchPatch.csproj" />
+    <ProjectReference Include="..\Net.Code.DiffMatchPatch\Net.Code.DiffMatchPatch.csproj">
+      <SetTargetFramework Condition="'$(LibraryTargetFramework)' != ''">TargetFramework=$(LibraryTargetFramework)</SetTargetFramework>
+    </ProjectReference>
     <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.0.1" />
     <PackageReference Include="xunit" Version="2.9.3" />
     <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5">
