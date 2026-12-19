@@ -138,6 +138,131 @@ public sealed record ChangeSet
         });
     }
 
+    /// <summary>
+    /// Map a position of the base text to the corresponding offset in the new text.
+    /// A position at the start or end of an edit's range, or strictly inside it, maps to the start of the edit's
+    /// replacement for <see cref="Association.Before"/> and to its end for <see cref="Association.After"/>;
+    /// at the end of a range that has no replacement, both are the same offset.
+    /// </summary>
+    /// <param name="position">An offset in the base text, in [0, <see cref="BaseLength"/>].</param>
+    /// <param name="association">Which side text inserted or replaced at the position ends up on.</param>
+    /// <returns>The offset in the new text, and whether the position lay strictly inside a replaced or deleted range.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// <paramref name="position"/> is outside [0, <see cref="BaseLength"/>], or <paramref name="association"/> is not a defined value.
+    /// </exception>
+    public MappedPosition MapPosition(int position, Association association)
+    {
+        if (position < 0 || position > BaseLength)
+            throw new ArgumentOutOfRangeException(nameof(position), position, $"Must be in [0, {BaseLength}].");
+        CheckAssociation(association, nameof(association));
+        return MapPosition(position, association, FirstEndingAtOrAfter(position));
+    }
+
+    /// <summary>
+    /// Map a range of the base text to the corresponding range of the new text, and report how the edits affect it
+    /// (see <see cref="MappedRangeKind"/>). Edits that only touch the range stay outside the mapped range; the mapped range
+    /// of a <see cref="MappedRangeKind.Modified"/> range covers the replacement text of every edit that enters it.
+    /// </summary>
+    /// <param name="start">The start of the range in the base text.</param>
+    /// <param name="length">The length of the range.</param>
+    /// <param name="emptyRangeAssociation">
+    /// For an empty range: the association its position is mapped with (see <see cref="MapPosition"/>). The default is
+    /// <see cref="Association.Before"/>.
+    /// </param>
+    /// <returns>The range in the new text and its kind.</returns>
+    /// <exception cref="ArgumentOutOfRangeException">
+    /// <paramref name="start"/> or <paramref name="length"/> is negative, the range ends after <see cref="BaseLength"/>,
+    /// or <paramref name="emptyRangeAssociation"/> is not a defined value.
+    /// </exception>
+    public MappedRange MapRange(int start, int length, Association emptyRangeAssociation = Association.Before)
+    {
+        if (start < 0 || start > BaseLength)
+            throw new ArgumentOutOfRangeException(nameof(start), start, $"Must be in [0, {BaseLength}].");
+        if (length < 0 || length > BaseLength - start)
+            throw new ArgumentOutOfRangeException(nameof(length), length, $"The range must end at or before {BaseLength}.");
+        CheckAssociation(emptyRangeAssociation, nameof(emptyRangeAssociation));
+
+        var first = FirstEndingAtOrAfter(start);
+        if (length == 0)
+        {
+            var mapped = MapPosition(start, emptyRangeAssociation, first);
+            var kind = first == Edits.Length || Edits[first].Start > start ? MappedRangeKind.Unchanged
+                : mapped.IsDeleted ? MappedRangeKind.Modified
+                : MappedRangeKind.Touched;
+            return new MappedRange(mapped.Position, 0, kind);
+        }
+
+        var end = start + length;
+        var last = FirstStartingAfter(end) - 1;
+        if (first > last)
+        {
+            var delta = DeltaBefore(first);
+            return new MappedRange(start + delta, length, MappedRangeKind.Unchanged);
+        }
+
+        var firstEnters = Enters(Edits[first], start, end);
+        var lastEnters = Enters(Edits[last], start, end);
+        var mappedStart = MapPosition(start, firstEnters ? Association.Before : Association.After, first).Position;
+        var endIndex = Edits[last].End >= end ? last : last + 1;
+        var mappedEnd = MapPosition(end, lastEnters ? Association.After : Association.Before, endIndex).Position;
+
+        MappedRangeKind rangeKind;
+        if (first == last && firstEnters && Edits[first].NewText.Length == 0 && Edits[first].Start <= start && Edits[first].End >= end)
+            rangeKind = MappedRangeKind.Deleted;
+        else if (firstEnters || lastEnters || last - first >= 2)
+            rangeKind = MappedRangeKind.Modified;
+        else
+            rangeKind = MappedRangeKind.Touched;
+        return new MappedRange(mappedStart, mappedEnd - mappedStart, rangeKind);
+
+        static bool Enters(TextEdit edit, int start, int end) => edit.Start < end && edit.End > start;
+    }
+
+    /// <summary>Map <paramref name="position"/>, given the index of the first edit that ends at or after it.</summary>
+    internal MappedPosition MapPosition(int position, Association association, int index)
+    {
+        if (index == Edits.Length || Edits[index].Start > position)
+            return new MappedPosition(position + DeltaBefore(index), false);
+        var edit = Edits[index];
+        var newStart = _newStarts[index];
+        var mapped = association == Association.Before ? newStart : newStart + edit.NewText.Length;
+        return new MappedPosition(mapped, position > edit.Start && position < edit.End);
+    }
+
+    /// <summary>The change in length caused by the edits before the edit at <paramref name="index"/>.</summary>
+    private int DeltaBefore(int index)
+        => index == Edits.Length ? NewLength - BaseLength : _newStarts[index] - Edits[index].Start;
+
+    /// <summary>The index of the first edit that ends at or after <paramref name="position"/>, or the number of edits.</summary>
+    internal int FirstEndingAtOrAfter(int position)
+    {
+        int lo = 0, hi = Edits.Length;
+        while (lo < hi)
+        {
+            var mid = (lo + hi) >>> 1;
+            if (Edits[mid].End < position) lo = mid + 1; else hi = mid;
+        }
+        return lo;
+    }
+
+    /// <summary>The index of the first edit that starts after <paramref name="position"/>, or the number of edits.</summary>
+    private int FirstStartingAfter(int position)
+    {
+        int lo = 0, hi = Edits.Length;
+        while (lo < hi)
+        {
+            var mid = (lo + hi) >>> 1;
+            if (Edits[mid].Start <= position) lo = mid + 1; else hi = mid;
+        }
+        return lo;
+    }
+
+    private static void CheckAssociation(Association association, string paramName)
+    {
+        if (association is not (Association.Before or Association.After))
+            throw new ArgumentOutOfRangeException(paramName, association, "Not a defined association.");
+    }
+
     private void CheckBaseText(string baseText, string paramName)
     {
         if (baseText is null) throw new ArgumentNullException(paramName);
