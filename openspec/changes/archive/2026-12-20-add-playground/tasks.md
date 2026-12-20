@@ -88,6 +88,6 @@
       each Visual tab's spec scenarios; a share link per tab restores its state; the Visual mode loads without Roslyn
       if D3 holds
 - [x] 6.2 Offline after load, keyboard only, and a real (non-headless) browser on desktop and mobile widths
-- [ ] 6.3 CI: `pages.yml` green on GitHub and the playground live on GitHub Pages
+- [x] 6.3 CI: `pages.yml` green on GitHub and the playground live on GitHub Pages
 - [x] 6.4 `dotnet build Net.Code.DiffMatchPatch.slnx -c Release` with no warnings, `openspec validate --all`, and
       `dotnet test Net.Code.DiffMatchPatch.slnx -c Release`
