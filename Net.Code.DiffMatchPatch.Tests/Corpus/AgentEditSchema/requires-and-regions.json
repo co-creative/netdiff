@@ -1,0 +1,11 @@
+{
+  "intents": [
+    { "id": "i1", "description": "Define the Customer", "requires": [] },
+    { "id": "i2", "description": "Use the defined term in clause 2.3", "requires": ["i1"],
+      "within": [ { "find": "2.3 Payment.", "after": " The Customer", "occurrence": 1 }, { "find": "receipt", "before": "date of ", "occurrence": "one" } ] }
+  ],
+  "edits": [
+    { "intentId": "i1", "find": "1. DEFINITIONS\n", "replace": "1. DEFINITIONS\n\"Customer\" means the party named in the Order Form.\n" },
+    { "intentId": "i2", "find": "the buyer", "replace": "the Customer", "before": "2.3 Payment. ", "occurrence": "all" }
+  ]
+}

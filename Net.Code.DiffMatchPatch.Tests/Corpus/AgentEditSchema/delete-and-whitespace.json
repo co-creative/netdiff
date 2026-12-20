@@ -1,0 +1,9 @@
+{
+  "intents": [
+    { "id": "cleanup", "description": "Remove the duplicated sentence" }
+  ],
+  "edits": [
+    { "intentId": "cleanup", "find": " The fee is payable monthly.", "replace": "", "after": "\n\n2.2", "occurrence": 1 },
+    { "intentId": "cleanup", "find": "\t", "replace": "    ", "occurrence": "all" }
+  ]
+}

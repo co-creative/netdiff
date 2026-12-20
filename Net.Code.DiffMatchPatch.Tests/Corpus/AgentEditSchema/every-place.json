@@ -1,0 +1,8 @@
+{
+  "intents": [
+    { "id": "i1", "description": "Rename the Seller to Supplier", "rationale": "The defined term changed.", "cohesion": "divisible", "producer": "drafting-agent" }
+  ],
+  "edits": [
+    { "intentId": "i1", "find": "Seller", "replace": "Supplier", "occurrence": "all" }
+  ]
+}

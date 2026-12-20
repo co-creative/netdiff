@@ -1,0 +1,9 @@
+{
+  "intents": [
+    { "id": "i1", "description": "Ninety days' notice for termination for convenience" }
+  ],
+  "edits": [
+    { "id": "e7", "intentId": "i1", "find": "thirty (30)", "replace": "ninety (90)", "before": "at any time by giving ", "after": " days' written notice", "occurrence": "one" },
+    { "intentId": "i1", "find": "thirty (30)", "replace": "ninety (90)", "occurrence": 2 }
+  ]
+}

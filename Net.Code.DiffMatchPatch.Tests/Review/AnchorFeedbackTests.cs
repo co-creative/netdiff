@@ -39,6 +39,36 @@ public class AnchorFeedbackTests
     }
 
     [Fact]
+    public void Json()
+    {
+        var p = Anchor(
+            new AgentEdit("i1", "Buyer", "Purchaser"),
+            new AgentEdit("i2", "pay within 30", "pay within 45"),
+            new AgentEdit("i2", "30 days", "60 days"));
+
+        using var feedback = System.Text.Json.JsonDocument.Parse(p.AnchorReport.ToFeedbackJson());
+
+        var edits = feedback.RootElement.GetProperty("unanchoredEdits").EnumerateArray().ToList();
+        Assert.Equal(2, edits.Count);
+        var ambiguous = edits[0];
+        Assert.Equal("e1", ambiguous.GetProperty("id").GetString());
+        Assert.Equal("i1", ambiguous.GetProperty("intentId").GetString());
+        Assert.Equal("ambiguous", ambiguous.GetProperty("reason").GetString());
+        var candidates = ambiguous.GetProperty("candidates").EnumerateArray().ToList();
+        Assert.Equal([(1, 5, 4, 5), (1, 41, 40, 5)], candidates.Select(c => (c.GetProperty("line").GetInt32(), c.GetProperty("column").GetInt32(), c.GetProperty("start").GetInt32(), c.GetProperty("length").GetInt32())));
+        Assert.StartsWith("Buyer shall pay", candidates[0].GetProperty("quote").GetString());
+        Assert.Equal(0, candidates[0].GetProperty("score").GetDouble());
+        Assert.Contains("\"occurrence\"", ambiguous.GetProperty("fix").GetString());
+        Assert.False(ambiguous.TryGetProperty("overlapsChangeId", out _));
+        Assert.Equal("overlaps", edits[1].GetProperty("reason").GetString());
+        Assert.Equal("c1", edits[1].GetProperty("overlapsChangeId").GetString());
+    }
+
+    [Fact]
+    public void EmptyJsonFeedbackWhenEveryEditIsExact()
+        => Assert.Equal("""{"unanchoredEdits":[]}""", Anchor(new AgentEdit("i2", "30 days", "45 days")).AnchorReport.ToFeedbackJson());
+
+    [Fact]
     public void FeedbackForEveryReason()
     {
         var p = Anchor(

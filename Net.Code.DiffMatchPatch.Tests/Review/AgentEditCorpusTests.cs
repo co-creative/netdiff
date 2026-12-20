@@ -59,7 +59,10 @@ public class AgentEditCorpusTests
         var baseText = root.GetProperty("base").GetString()!;
         var document = root.GetProperty("agentEdits");
 
-        var p = Proposal.FromEdits(baseText, ReadIntents(document), ReadEdits(document), options, new ProposalOptions { Id = caseId });
+        var parsed = AgentEditJson.Parse(document.GetRawText());
+        Assert.Empty(parsed.Errors);
+
+        var p = Proposal.FromEdits(baseText, parsed.Intents, parsed.Edits, options, new ProposalOptions { Id = caseId });
 
         // The outcome of each edit, in input order.
         var outcomes = expected.GetProperty(mode).EnumerateArray().ToList();
@@ -103,27 +106,4 @@ public class AgentEditCorpusTests
             .ToList();
         Assert.All(p.Changes, c => Assert.Contains(regions, r => c.Start <= r.End && c.End >= r.Start));
     }
-
-    private static IEnumerable<Intent> ReadIntents(JsonElement document)
-        => document.GetProperty("intents").EnumerateArray().Select(intent => new Intent(
-            intent.GetProperty("id").GetString()!,
-            intent.TryGetProperty("description", out var description) ? description.GetString()! : "")
-        {
-            Rationale = intent.TryGetProperty("rationale", out var rationale) ? rationale.GetString() : null,
-            Cohesion = intent.TryGetProperty("cohesion", out var cohesion) && cohesion.GetString() == "divisible" ? Cohesion.Divisible : Cohesion.Atomic,
-        }).ToList();
-
-    private static IEnumerable<AgentEdit> ReadEdits(JsonElement document)
-        => document.GetProperty("edits").EnumerateArray().Select(edit => new AgentEdit(
-            edit.GetProperty("intentId").GetString()!,
-            edit.GetProperty("find").GetString()!,
-            edit.GetProperty("replace").GetString()!)
-        {
-            Before = edit.TryGetProperty("before", out var before) ? before.GetString() : null,
-            After = edit.TryGetProperty("after", out var after) ? after.GetString() : null,
-            Occurrence = !edit.TryGetProperty("occurrence", out var occurrence) ? Occurrence.One
-                : occurrence.ValueKind == JsonValueKind.Number ? Occurrence.Nth(occurrence.GetInt32())
-                : occurrence.GetString() == "all" ? Occurrence.All
-                : Occurrence.One,
-        }).ToList();
 }

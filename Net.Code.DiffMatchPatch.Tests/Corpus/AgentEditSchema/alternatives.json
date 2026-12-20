@@ -1,0 +1,10 @@
+{
+  "intents": [
+    { "id": "i1", "description": "Forty-five days", "cohesion": "atomic" },
+    { "id": "i2", "description": "Sixty days" }
+  ],
+  "edits": [
+    { "intentId": "i1", "find": "thirty (30) days", "replace": "forty-five (45) days", "choiceKey": "term" },
+    { "intentId": "i2", "find": "thirty (30) days", "replace": "sixty (60) days", "choiceKey": "term" }
+  ]
+}
