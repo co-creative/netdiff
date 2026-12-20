@@ -6,7 +6,7 @@ This page gives the BenchmarkDotNet results for 2.0.0 and, where 2.0 changed an 
 
 ## Test setup
 
-All results on this page were measured on the same machine and toolchain:
+All results on this page, except [Review](#review), were measured on the same machine and toolchain:
 
 - Intel Core Ultra 7 268V 2.20 GHz, 8 cores, Windows 11 (10.0.26300)
 - .NET SDK 11.0.101, .NET 11.0.1, X64 RyuJIT x86-64-v3
@@ -91,6 +91,27 @@ Change sets over `Speedtest1.txt`, with generated edits (replace, insert or dele
 | `MapThrough` of two generated sets, with `BaseText` | 44.2 µs | 141 KB |
 | `MapThrough` of the diff's set through a generated set, with `BaseText` | 48.1 µs | 144 KB |
 
+## Review
+
+The [review API](REVIEW.md) on a generated text of about 1 MB: 16,000 lines, each with a unique number and pseudo-word, so that edits anchor at one place. Measured on another machine than the tables above, so the numbers are not comparable with them: AMD Ryzen 9 9900X3D, Windows 11, .NET SDK 11.0.100, .NET 11.0.0, X64 RyuJIT x86-64-v4, BenchmarkDotNet 0.15.8, `InProcessEmitToolchain`. The full output is `review.md` in the [baseline folder](https://github.com/jhgbrt/diff-match-patch/tree/master/Net.Code.DiffMatchPatch.PerformanceTest/Baseline).
+
+| Benchmark | Time | Allocated |
+|---|---|---|
+| `Proposal.FromEdits`, 1,000 exact edits | 46.4 ms | 2.3 MB |
+| `Proposal.FromEdits`, 1,000 edits anchored with white space normalised | 59.3 ms | 14.6 MB |
+| `Proposal.FromEdits`, 100 fuzzy edits (`AllowFuzzy`, threshold 0.2) | 2,167 ms | 212 MB |
+| `Render`, 10,000 changes | 1.58 ms | 4.9 MB |
+| `Review()`, 10,000 changes, with a brief | 12.5 ms | 19.6 MB |
+| 1,000 decisions, one after the other | 0.59 ms | 2.5 MB |
+| `Rebase` after 100 small base changes (a `ChangeSet`) | 10.4 ms | 22.1 MB |
+| `Rebase` after a rewrite of the middle third, `Line` granularity | 58.0 ms | 30.1 MB |
+| `Rebase` after a rewrite of the middle third, `Word` granularity | 936 ms | 32.7 MB |
+| `Merge` of two proposals of 5,000 changes, half overlapping | 6.28 ms | 10.1 MB |
+| `ProposalJson.Serialize`, 10,000 changes | 4.09 ms | 8.0 MB |
+| `ProposalJson.Deserialize`, 10,000 changes | 18.9 ms | 19.8 MB |
+
+A fuzzy edit searches the whole base with Bitap; exact and white-space anchoring are an `IndexOf` per edit. A rebase that computes the diff between the bases costs what that diff costs: the rewrite at the default `Character` granularity takes longer than the in-process benchmark allows, so it is not in the table (see [Rebase options](REVIEW_REBASE.md#options)).
+
 ## History: the range-based engine
 
 When the range-based engine was introduced, before 1.0.0, it was measured against the string-based engine before it, on the same speed-test files with a time limit of 5 seconds. The machine and toolchain of that run were not recorded, so these numbers are not comparable with the tables above:
@@ -110,7 +131,7 @@ cd Net.Code.DiffMatchPatch.PerformanceTest
 dotnet run -c Release -- --filter '*GranularityBenchmarks*'
 ```
 
-The project is a BenchmarkDotNet `BenchmarkSwitcher`: without a filter it asks which benchmarks to run. The classes are `DiffBenchmark`, `ApplyBenchmark`, `GranularityBenchmarks`, `MergeBenchmarks`, `UnifiedDiffBenchmarks` and `ChangeSetBenchmarks`. The benchmarks run in process (`InProcessEmitToolchain`), because BenchmarkDotNet 0.15 does not recognise `net11.0` for its out-of-process toolchain.
+The project is a BenchmarkDotNet `BenchmarkSwitcher`: without a filter it asks which benchmarks to run. The classes are `DiffBenchmark`, `ApplyBenchmark`, `GranularityBenchmarks`, `MergeBenchmarks`, `UnifiedDiffBenchmarks`, `ChangeSetBenchmarks` and `ReviewBenchmarks`. The benchmarks run in process (`InProcessEmitToolchain`), because BenchmarkDotNet 0.15 does not recognise `net11.0` for its out-of-process toolchain.
 
 ## Make diffs faster
 

@@ -61,11 +61,11 @@
 
 ## 9. Benchmarks
 
-- [ ] 9.1 Benchmark `FromEdits` with 1,000 exact, 1,000 whitespace-normalised and 100 fuzzy edits in a 1 MB text
-- [ ] 9.2 Benchmark `Render`, `Review()` and 1,000 decisions on a proposal with 10,000 changes
-- [ ] 9.3 Benchmark `Rebase` after 100 small base changes and after one large rewrite, and `Merge` of two 5,000-change proposals
-- [ ] 9.4 Benchmark `ProposalJson` serialize and deserialize of the 10,000-change proposal
-- [ ] 9.5 Publish the results that back any statement in the docs in `docs/PERFORMANCE.md`; make no claim without one
+- [x] 9.1 Benchmark `FromEdits` with 1,000 exact, 1,000 whitespace-normalised and 100 fuzzy edits in a 1 MB text
+- [x] 9.2 Benchmark `Render`, `Review()` and 1,000 decisions on a proposal with 10,000 changes
+- [x] 9.3 Benchmark `Rebase` after 100 small base changes and after one large rewrite, and `Merge` of two 5,000-change proposals
+- [x] 9.4 Benchmark `ProposalJson` serialize and deserialize of the 10,000-change proposal
+- [x] 9.5 Publish the results that back any statement in the docs in `docs/PERFORMANCE.md`; make no claim without one
 
 ## 10. Docs and release notes
 
@@ -78,5 +78,5 @@
 
 ## 11. Finish
 
-- [ ] 11.1 Run `openspec validate --all`
-- [ ] 11.2 Run `dotnet test Net.Code.DiffMatchPatch.slnx -c Release` and make it pass
+- [x] 11.1 Run `openspec validate --all`
+- [x] 11.2 Run `dotnet test Net.Code.DiffMatchPatch.slnx -c Release` and make it pass

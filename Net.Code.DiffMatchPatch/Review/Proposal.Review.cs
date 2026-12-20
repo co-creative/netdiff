@@ -124,11 +124,20 @@ public sealed partial record Proposal
         try
         {
             var regex = pattern.ToRegex(timeout);
+            // The matches and the changes are both in base order: a sweep. Changes that end before a match cannot
+            // overlap a later one, so the first of them are skipped for good.
+            var first = 0;
             for (var match = regex.Match(Base); match.Success; match = match.NextMatch())
             {
                 if (match.Length == 0) continue;
-                foreach (var change in underReview.Where(c => Overlaps(match.Index, match.Length, c.Start, c.Length)))
-                    hits.Add(_index.ChangeIndex[change.Id]);
+                var end = match.Index + match.Length;
+                while (first < underReview.Length && underReview[first].End < match.Index) first++;
+                for (var c = first; c < underReview.Length && underReview[c].Start <= end; c++)
+                {
+                    var change = underReview[c];
+                    if (Overlaps(match.Index, match.Length, change.Start, change.Length))
+                        hits.Add(_index.ChangeIndex[change.Id]);
+                }
             }
             var text = preview();
             var span = 0;

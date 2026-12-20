@@ -449,7 +449,6 @@ public sealed record ChangeSet
         var theirs = other.Edits;
         var candidate = 0; // the first edit of other that ends at or after the current edit's start
         int groupStart = -1, otherStart = 0, otherEnd = 0;
-        StringBuilder? text = null;
         for (var i = 0; i < Edits.Length; i++)
         {
             var edit = Edits[i];
@@ -488,11 +487,7 @@ public sealed record ChangeSet
             else if (baseText is null)
                 same = false;
             else
-            {
-                text ??= new StringBuilder();
-                same = GroupText(Edits, groupStart, thisEnd, baseText, start, end, text)
-                    == GroupText(theirs, otherStart, otherEnd, baseText, start, end, text);
-            }
+                same = GroupTextEquals(Edits, groupStart, thisEnd, theirs, otherStart, otherEnd, baseText, start, end);
             groups.Add(new ConflictGroup(groupStart, thisEnd, otherStart, otherEnd, start, end, same));
             groupStart = -1;
         }
@@ -506,19 +501,66 @@ public sealed record ChangeSet
         return adjacentEditsConflict && (x.End == y.Start || y.End == x.Start);
     }
 
-    /// <summary>The text from <paramref name="start"/> to <paramref name="end"/> of the base with the edits from <paramref name="from"/> to <paramref name="to"/> applied.</summary>
-    private static string GroupText(ImmutableArray<TextEdit> edits, int from, int to, string baseText, int start, int end, StringBuilder text)
+    /// <summary>
+    /// Whether two runs of edits over the same base give the same text from <paramref name="start"/> to
+    /// <paramref name="end"/>. Compared piece by piece (base text and new texts as spans), so a group as large as the
+    /// text allocates nothing; the lengths are compared first.
+    /// </summary>
+    private static bool GroupTextEquals(ImmutableArray<TextEdit> x, int xFrom, int xTo, ImmutableArray<TextEdit> y, int yFrom, int yTo, string baseText, int start, int end)
     {
-        text.Clear();
-        var position = start;
-        for (var i = from; i < to; i++)
+        if (GroupLength(x, xFrom, xTo, start, end) != GroupLength(y, yFrom, yTo, start, end)) return false;
+        var left = new GroupPieces(x, xFrom, xTo, baseText, start, end);
+        var right = new GroupPieces(y, yFrom, yTo, baseText, start, end);
+        var a = left.Next();
+        var b = right.Next();
+        while (true)
         {
-            text.Append(baseText, position, edits[i].Start - position).Append(edits[i].NewText);
-            position = edits[i].End;
+            if (a.IsEmpty && !left.Done) { a = left.Next(); continue; }
+            if (b.IsEmpty && !right.Done) { b = right.Next(); continue; }
+            if (a.IsEmpty || b.IsEmpty) return a.IsEmpty && b.IsEmpty;
+            var length = Math.Min(a.Length, b.Length);
+            if (!a[..length].SequenceEqual(b[..length])) return false;
+            a = a[length..];
+            b = b[length..];
         }
-        return text.Append(baseText, position, end - position).ToString();
     }
 
+    private static int GroupLength(ImmutableArray<TextEdit> edits, int from, int to, int start, int end)
+    {
+        var length = end - start;
+        for (var i = from; i < to; i++) length += edits[i].NewText.Length - edits[i].Length;
+        return length;
+    }
+
+    /// <summary>The pieces of a group's text in order: base text between the edits, and each edit's new text.</summary>
+    private ref struct GroupPieces(ImmutableArray<TextEdit> edits, int from, int to, string baseText, int start, int end)
+    {
+        private int _next = from;
+        private int _position = start;
+        private bool _inEdit;
+
+        public readonly bool Done => _next >= to && _position >= end && !_inEdit;
+
+        public ReadOnlySpan<char> Next()
+        {
+            if (_inEdit)
+            {
+                _inEdit = false;
+                var edit = edits[_next++];
+                _position = edit.End;
+                return edit.NewText.AsSpan();
+            }
+            if (_next < to)
+            {
+                var piece = baseText.AsSpan(_position, edits[_next].Start - _position);
+                _inEdit = true;
+                return piece;
+            }
+            var rest = baseText.AsSpan(_position, end - _position);
+            _position = end;
+            return rest;
+        }
+    }
     private void CheckBaseText(string baseText, string paramName)
     {
         if (baseText is null) throw new ArgumentNullException(paramName);

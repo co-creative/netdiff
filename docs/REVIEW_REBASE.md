@@ -51,6 +51,8 @@ Re-anchoring looks for the text the change replaced, exactly, in the new base. I
 | `AdjacentEditsConflict` | `false` | Whether a change of the base right next to a change makes it stale. Off: the person fixing the word next to a suggestion should not invalidate it. Two insertions at the same place always conflict. |
 | `Reanchor` | `true` | Whether conflicting changes are looked for again. |
 
+The diff between the bases has no time limit: a diff that gave up early would report changes that did not happen, and make changes stale for nothing. Its cost is that of [`Diff.Compute`](DIFFS.md) on the two bases, which grows with the size of what changed. For a large rewrite, pass the editor's `ChangeSet` (below), or a coarser `Granularity`: on a 1 MB base with its middle third rewritten, a rebase of 10,000 changes took 58 ms at `Line` and 936 ms at `Word` granularity ([Performance](PERFORMANCE.md#review)).
+
 ### Rebase with the editor's changes
 
 An editor knows exactly what changed; a diff only guesses. When you have the edits as a `ChangeSet`, pass it: `Rebase(newBase, baseChanges)`. It must turn the old base into the new one; otherwise `Rebase` throws `ArgumentException`.

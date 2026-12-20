@@ -105,6 +105,22 @@ namespace Net.Code.DiffMatchPatch.Tests
         }
 
         [Fact]
+        public void GroupTextsOfEqualLengthAreComparedPieceByPiece()
+        {
+            // base "abcdefghij"; ours "XY" for "bc" and "ZZ" for "gh": "XYdefZZ" over "bcdefgh". Theirs replaces it all.
+            const string text = "abcdefghij";
+            var ours = ChangeSet.Create(10, [new TextEdit(1, 2, "XY"), new TextEdit(6, 2, "ZZ")]);
+            var withText = new MapThroughOptions { BaseText = text };
+            Assert.All(ours.MapThrough(ChangeSet.Create(10, [new TextEdit(1, 7, "XYdefZZ")]), withText), m => Assert.Equal(EditMappingOutcome.AlreadyApplied, m.Outcome));
+            // Same length, one character different inside the base piece "def", at a piece boundary, at either end.
+            foreach (var other in new[] { "XYdeFZZ", "XYDefZZ", "XYdefZz", "xYdefZZ" })
+                Assert.All(ours.MapThrough(ChangeSet.Create(10, [new TextEdit(1, 7, other)]), withText), m => Assert.Equal(EditMappingOutcome.Conflict, m.Outcome));
+            // Theirs as two edits split elsewhere, giving the same text.
+            var split = ChangeSet.Create(10, [new TextEdit(1, 3, "XYd"), new TextEdit(5, 3, "fZZ")]);
+            Assert.All(ours.MapThrough(split, withText), m => Assert.Equal(EditMappingOutcome.AlreadyApplied, m.Outcome));
+        }
+
+        [Fact]
         public void AGroupThatProducesTheSameTextIsAlreadyApplied()
         {
             // base "abcdefghij"; ours changes "bc" and "ef", theirs "bcdef"; both give "aBCdEFghij".
