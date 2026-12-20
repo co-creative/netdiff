@@ -1,0 +1,128 @@
+@using System.Globalization
+@implements IDisposable
+
+@* The Patch tab (design D6): patches from text 1 to text 2, applied to text 3 with the thresholds the reader sets; the
+   result with each patch's range marked, and per patch what PatchApplyResult reports. *@
+
+<section class="inputs" aria-label="Texts">
+  <div class="toolbar">
+    <SamplePicker Tab="VisualTab.Patch" Selected="@SampleName" Picked="Picked" />
+    <label>Granularity
+      <select value="@_input.Granularity" @onchange="e => Option(_input with { Granularity = Enum.Parse<DiffGranularity>((string)e.Value!) })">
+        @foreach (var value in Enum.GetValues<DiffGranularity>()) { <option value="@value">@value</option> }
+      </select>
+    </label>
+    <label title="How close a match must be: 0 exact only, 1 anything.">Match threshold
+      <input type="number" min="0" max="1" step="0.05" value="@Number(_input.MatchThreshold)" @onchange="e => Threshold(e, match: true)" />
+    </label>
+    <label title="How much of a deleted text may differ before the patch fails: 0 exact only, 1 anything.">Delete threshold
+      <input type="number" min="0" max="1" step="0.05" value="@Number(_input.DeleteThreshold)" @onchange="e => Threshold(e, match: false)" />
+    </label>
+  </div>
+  <TextEditor Id="patch-a" Label="Text 1" Hint="the patches go from here…" Value="@_input.A" ValueChanged="text => Edited(_input with { A = text })" />
+  <TextEditor Id="patch-b" Label="Text 2" Hint="…to here" Value="@_input.B" ValueChanged="text => Edited(_input with { B = text })" />
+  <TextEditor Id="patch-t" Label="Text 3" Hint="the text they are applied to" Value="@_input.T" ValueChanged="text => Edited(_input with { T = text })" />
+  <div class="toolbar"><button type="button" class="secondary" @onclick="CopyText1">Copy text 1 to text 3</button></div>
+</section>
+
+<section class="results" aria-label="Patched text">
+  @if (_view.TooLarge)
+  {
+    <p class="error" role="alert">@_view.Message</p>
+  }
+  else
+  {
+    var result = _view.Result!;
+    <div class="toolbar">
+      <span class="status @(result.AllApplied ? "" : "error-flag")">
+        @(result.Patches.IsEmpty ? "No patches: text 1 and text 2 are equal." : $"{result.Patches.Count(p => p.Status is PatchApplyStatus.Exact or PatchApplyStatus.Fuzzy)} of {result.Patches.Length} patches applied")
+      </span>
+    </div>
+    <span class="editor">Result <span>each patch's result range marked</span></span>
+    <pre class="marked">@foreach (var segment in _view.Segments){@if (segment.PatchIndex is { } index){<mark class="patch-@(index % 6)" title="Patch @(index + 1)">@segment.Text</mark>}else{@segment.Text}}</pre>
+
+    @if (!result.Patches.IsEmpty)
+    {
+      <table class="outcomes">
+        <caption>PatchApplyResult.Patches</caption>
+        <thead><tr><th scope="col">Patch</th><th scope="col">Status</th><th scope="col">Expected start</th><th scope="col">Actual start</th><th scope="col">Drift</th><th scope="col">Match score</th><th scope="col">Edit distance</th></tr></thead>
+        <tbody>
+          @foreach (var outcome in result.Patches)
+          {
+            <tr class="@outcome.Status.ToString().ToLowerInvariant()">
+              <th scope="row"><mark class="patch-@(outcome.PatchIndex % 6)">@(outcome.PatchIndex + 1)</mark></th>
+              <td>@outcome.Status@if (outcome.FailureReason != PatchFailureReason.None){<span class="reason">: @outcome.FailureReason</span>}</td>
+              <td>@outcome.ExpectedStart</td>
+              <td>@outcome.ActualStart</td>
+              <td>@outcome.Drift</td>
+              <td>@outcome.MatchScore?.ToString("0.###", CultureInfo.InvariantCulture)</td>
+              <td>@outcome.EditDistance</td>
+            </tr>
+          }
+        </tbody>
+      </table>
+    }
+
+    <details>
+      <summary>Patch text</summary>
+      <pre class="output">@_view.PatchText</pre>
+    </details>
+  }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public PatchInput Input { get; set; } = null!;
+
+    [Parameter] public EventCallback<PatchInput> InputChanged { get; set; }
+
+    private readonly Pause _pause = new();
+    private PatchInput? _received;
+    private PatchInput _input = null!;
+    private PatchView _view = null!;
+
+    private string? SampleName => Samples.VisualFor(VisualTab.Patch).FirstOrDefault(s => s.A == _input.A && s.B == _input.B && s.C == _input.T)?.Name;
+
+    protected override void OnParametersSet()
+    {
+        if (Input != _received)
+        {
+            _received = Input;
+            if (Input != _input)
+            {
+                _input = Input;
+                _view = PatchView.Compute(_input);
+            }
+        }
+    }
+
+    private static string Number(float value) => value.ToString("0.##", CultureInfo.InvariantCulture);
+
+    private Task Threshold(ChangeEventArgs e, bool match)
+    {
+        if (!float.TryParse(e.Value as string, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) || value is < 0 or > 1)
+        {
+            return Task.CompletedTask;
+        }
+
+        return Option(match ? _input with { MatchThreshold = value } : _input with { DeleteThreshold = value });
+    }
+
+    private Task Picked(VisualSample sample) => Option(_input with { A = sample.A, B = sample.B, T = sample.C });
+
+    private Task CopyText1() => Option(_input with { T = _input.A });
+
+    private Task Option(PatchInput input)
+    {
+        _input = input;
+        _view = PatchView.Compute(input);
+        return InputChanged.InvokeAsync(input);
+    }
+
+    private Task Edited(PatchInput input)
+    {
+        _input = input;
+        return _pause.Then(() => Option(_input));
+    }
+
+    public void Dispose() => _pause.Dispose();
+}

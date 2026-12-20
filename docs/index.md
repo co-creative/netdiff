@@ -14,6 +14,7 @@ description: Diff, match and patch plain text in .NET. Compute the differences b
 <div class="actions">
 <a class="button primary large" href="QUICKSTART.html">Get started</a>
 <a class="button large" href="INSTALL.html">Install</a>
+<a class="button large" href="playground/">Try it in the browser</a>
 </div>
 <div class="install code-block"><code>dotnet add package Net.Code.DiffMatchPatch</code><button type="button" class="copy" aria-label="Copy command">Copy</button></div>
 </div>

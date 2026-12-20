@@ -1,4 +1,4 @@
-﻿#nullable enable
+#nullable enable
 
 using System;
 using System.Collections.Generic;
@@ -7,12 +7,12 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
-using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using Markdig;
 using Markdig.Syntax;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
+using Net.Code.DiffMatchPatch.Playground;
 using Xunit;
 
 namespace Net.Code.DiffMatchPatch.Tests.Documentation;
@@ -24,7 +24,7 @@ namespace Net.Code.DiffMatchPatch.Tests.Documentation;
 /// closing brace. A block marked <c>```csharp fragment</c> is skipped.
 /// </summary>
 [Collection(ConsoleCollection.Name)]
-public sealed partial class DocumentationSnippetTests
+public sealed class DocumentationSnippetTests
 {
     private static readonly string Docs = FindDocs();
 
@@ -83,7 +83,7 @@ public sealed partial class DocumentationSnippetTests
         var problems = new List<string>();
         foreach (var block in document.Descendants<FencedCodeBlock>())
         {
-            if (block.Info is not ("csharp" or "cs") || (block.Arguments ?? string.Empty).Contains("fragment", StringComparison.Ordinal))
+            if (!DocumentationExample.IsCompiled(block.Info ?? string.Empty, block.Arguments ?? string.Empty))
             {
                 continue;
             }
@@ -123,53 +123,8 @@ public sealed partial class DocumentationSnippetTests
         Assert.True(problems.Count == 0, string.Join(Environment.NewLine + Environment.NewLine, problems));
     }
 
-    [Fact]
-    public void The_output_comments_are_found()
-    {
-        var code = """
-            Console.WriteLine(1); // one
-            foreach (var x in new[] { 2, 3 })
-            {
-                Console.WriteLine(x);
-            }
-            // 2
-            // 3
-
-            // A remark before code, not output.
-            Console.Write("4\n");
-            // 4
-            """;
-
-        Assert.Equal(["one", "2", "3", "4"], ExpectedOutput(code));
-    }
-
-    /// <summary>The lines an example says it prints, in order.</summary>
-    internal static List<string> ExpectedOutput(string code)
-    {
-        var lines = code.ReplaceLineEndings("\n").Split('\n');
-        var expected = new List<string>();
-        for (var i = 0; i < lines.Length; i++)
-        {
-            var inline = PrintsComment().Match(lines[i]);
-            if (inline.Success)
-            {
-                expected.Add(inline.Groups["output"].Value.Trim());
-                continue;
-            }
-
-            var previous = lines[i].Trim();
-            if (previous == "}" || PrintsStatement().IsMatch(previous))
-            {
-                while (i + 1 < lines.Length && OutputLine().Match(lines[i + 1]) is { Success: true } output)
-                {
-                    expected.Add(output.Groups["output"].Value.Trim());
-                    i++;
-                }
-            }
-        }
-
-        return expected;
-    }
+    /// <summary>The lines an example says it prints, in order (the playground's rule, design D5).</summary>
+    internal static List<string> ExpectedOutput(string code) => DocumentationExample.ExpectedOutput(code);
 
     /// <summary>Compiles a complete program with the library and the implicit usings of a console project.</summary>
     internal static (byte[]? Image, IReadOnlyList<Diagnostic> Errors) Compile(string code)
@@ -250,15 +205,6 @@ public sealed partial class DocumentationSnippetTests
 
         throw new DirectoryNotFoundException("The docs folder was not found above the test output folder.");
     }
-
-    [GeneratedRegex(@"^\s*Console\.Write(Line)?\(.*\);\s*//\s*(?<output>.+)$")]
-    private static partial Regex PrintsComment();
-
-    [GeneratedRegex(@"^Console\.Write(Line)?\(.*\);$")]
-    private static partial Regex PrintsStatement();
-
-    [GeneratedRegex(@"^\s*//\s?(?<output>.*)$")]
-    private static partial Regex OutputLine();
 }
 
 /// <summary>Tests that redirect the console or change the current folder run one at a time.</summary>

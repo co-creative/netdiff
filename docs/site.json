@@ -1,5 +1,6 @@
 {
-  // The documentation website: built by Net.Code.DiffMatchPatch.Site from this folder, published by .github/workflows/pages.yml.
+  // The documentation website: built by Net.Code.DiffMatchPatch.Site from this folder, published by .github/workflows/pages.yml
+  // (tools/build-site.sh adds the playground).
   // Every Markdown page must be listed in a section or match an "unlisted" pattern; the build fails otherwise.
   "title": "Net.Code.DiffMatchPatch",
   "description": "Diff, match and patch plain text in .NET: compute the differences between two texts, turn them into patches, and apply those patches to text that has since changed.",
@@ -10,7 +11,8 @@
     { "title": "Get started", "section": "start" },
     { "title": "Guide", "section": "guide" },
     { "title": "Review", "section": "review" },
-    { "title": "Reference", "section": "reference" }
+    { "title": "Reference", "section": "reference" },
+    { "title": "Playground", "url": "playground/" }
   ],
   "sections": [
     {
@@ -19,7 +21,8 @@
       "pages": [
         { "path": "index.md", "title": "Overview" },
         "INSTALL.md",
-        "QUICKSTART.md"
+        "QUICKSTART.md",
+        "PLAYGROUND.md"
       ]
     },
     {
@@ -59,5 +62,7 @@
         { "path": "README.md", "title": "All pages" }
       ]
     }
-  ]
+  ],
+  // Published by tools/build-site.sh, not built from docs/: a docs-only build passes without it.
+  "optionalFolders": ["playground"]
 }

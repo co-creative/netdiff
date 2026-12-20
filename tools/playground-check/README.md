@@ -1,0 +1,13 @@
+# Playground browser checks
+
+Checks the published playground in headless Chrome or Edge (task 6.1 of `openspec/changes/add-playground`). Needs
+Node 22 or later and no packages: `cdp.mjs` drives the browser over the DevTools protocol, and `serve.mjs` serves the
+site under `/diff-match-patch/` with gzip, as GitHub Pages does.
+
+```bash
+tools/build-site.sh _site
+node tools/playground-check/check.mjs _site
+```
+
+Set `CHROME` to the browser's path when it is not in a usual place. Set `TIMING` to a C# file to run it in the Code
+mode first and print its output (the response-time measurement of the spike).

@@ -1,0 +1,56 @@
+<Project Sdk="Microsoft.NET.Sdk.BlazorWebAssembly">
+
+  <!-- The playground on the documentation site (/playground/): a Visual mode (diff, patch, merge and review of the
+       reader's texts) and a Code mode (the docs' C# examples, compiled with Roslyn and run in the browser). Published by
+       tools/build-site.sh; not packable. See openspec/changes/add-playground (design). -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
+    <!-- GitHub Pages compresses responses itself and never serves .br or .gz files. -->
+    <CompressionEnabled>false</CompressionEnabled>
+    <!-- The examples print in the invariant culture (DocumentationSnippetTests checks them that way): no ICU data. -->
+    <InvariantGlobalization>true</InvariantGlobalization>
+    <!-- Roslyn's messages in English only: no satellite assemblies. -->
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <!-- The review API is experimental; the playground follows it in the same commit when it changes. -->
+    <NoWarn>$(NoWarn);DMP0001</NoWarn>
+  </PropertyGroup>
+
+  <Import Project="PlaygroundAssemblies.props" />
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.1" />
+    <PackageReference Include="Microsoft.AspNetCore.Components.Gateway" Version="11.0.1" PrivateAssets="all" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\Net.Code.DiffMatchPatch\Net.Code.DiffMatchPatch.csproj" />
+    <ProjectReference Include="..\Net.Code.DiffMatchPatch.Playground.Compiler\Net.Code.DiffMatchPatch.Playground.Compiler.csproj" />
+  </ItemGroup>
+
+  <!-- Loaded when the Code mode opens (design D3): the compiler and what only Roslyn uses. CodeMode.LazyAssemblies
+       lists the same files. -->
+  <ItemGroup>
+    <BlazorWebAssemblyLazyLoad Include="Net.Code.DiffMatchPatch.Playground.Compiler.wasm;Microsoft.CodeAnalysis.wasm;Microsoft.CodeAnalysis.CSharp.wasm;System.Text.Encoding.CodePages.wasm;System.Private.Xml.wasm;System.Reflection.Metadata.wasm" />
+  </ItemGroup>
+
+  <!-- Kept whole for the reader's code (design D4). -->
+  <ItemGroup>
+    <TrimmerRootAssembly Include="@(PlaygroundAssembly);System.Private.CoreLib" />
+  </ItemGroup>
+
+  <!-- The samples: the runnable examples of the documentation pages (design D5), and the agent-edit corpus for the
+       Review tab (design D8). -->
+  <ItemGroup>
+    <EmbeddedResource Include="..\docs\**\*.md" LogicalName="docs/%(RecursiveDir)%(Filename)%(Extension)" Link="Docs\%(RecursiveDir)%(Filename)%(Extension)" />
+    <EmbeddedResource Include="..\Net.Code.DiffMatchPatch.Tests\Corpus\AgentEdits\*.json" Exclude="..\Net.Code.DiffMatchPatch.Tests\Corpus\AgentEdits\expected.json" LogicalName="corpus/%(Filename)%(Extension)" Link="Corpus\%(Filename)%(Extension)" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Net.Code.DiffMatchPatch.Tests" />
+  </ItemGroup>
+
+</Project>

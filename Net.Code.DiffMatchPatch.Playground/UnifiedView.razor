@@ -1,0 +1,28 @@
+@* A UnifiedDiff as the library models it: hunks with their ranges, lines with old and new numbers, inline changes. *@
+
+@if (Diff.Hunks.IsEmpty)
+{
+  <p class="hint">The texts are equal: no hunks.</p>
+}
+else
+{
+  <div class="unified" role="table" aria-label="Unified diff">
+    @foreach (var hunk in Diff.Hunks)
+    {
+      <div class="hunk-header" role="row"><span role="cell">@($"@@ -{hunk.OldStart},{hunk.OldCount} +{hunk.NewStart},{hunk.NewCount} @@")</span></div>
+      @foreach (var line in hunk.Lines)
+      {
+        <div class="line @line.Kind.ToString().ToLowerInvariant()" role="row">
+          <span class="number" role="cell">@line.OldLineNumber</span>
+          <span class="number" role="cell">@line.NewLineNumber</span>
+          <span class="sign" role="cell" aria-label="@line.Kind">@(line.Kind switch { DiffLineKind.Deleted => "-", DiffLineKind.Inserted => "+", _ => " " })</span>
+          <span class="text" role="cell">@foreach (var (text, changed) in Inline.Pieces(line)){@if (changed){<mark>@text</mark>}else{@text}}@if (line.LineEnding.Length == 0 && line.Kind != DiffLineKind.Context){<span class="no-eol" title="No line ending at the end of the text">⏎̸</span>}</span>
+        </div>
+      }
+    }
+  </div>
+}
+
+@code {
+    [Parameter, EditorRequired] public UnifiedDiff Diff { get; set; } = null!;
+}

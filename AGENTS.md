@@ -5,6 +5,7 @@
 - Tests: `Net.Code.DiffMatchPatch.Tests` (xUnit, `net11.0`; runs against the library's `net10.0` build, or its `netstandard2.1` build with `-p:LibraryTargetFramework=netstandard2.1`). `DocumentationSnippetTests` compiles every ```` ```csharp ```` block in `docs/` and checks the `// ...` output comments; mark deliberate excerpts ```` ```csharp fragment ````.
 - Benchmarks: `Net.Code.DiffMatchPatch.PerformanceTest` (BenchmarkDotNet). Results that back a claim go in `docs/PERFORMANCE.md`.
 - Docs: `docs/` (user-facing only), built into a site by `Net.Code.DiffMatchPatch.Site`; every page is listed in `docs/site.json`, and the build fails on broken links.
+- Playground: `Net.Code.DiffMatchPatch.Playground` (Blazor WebAssembly, `net11.0`) with `Net.Code.DiffMatchPatch.Playground.Compiler` (Roslyn, loaded when the Code mode opens); its logic is tested in `Net.Code.DiffMatchPatch.Tests/Playground`. Its Code samples are exactly the docs examples `DocumentationSnippetTests` runs (the rule is `DocumentationExample.cs`, shared with the site's "Try it" links). `tools/build-site.sh` publishes it into the site's `playground/` folder and builds the pages. Rebuild its editor bundle (`wwwroot/lib/codemirror`) with `tools/playground-editor/build.sh`, never by hand.
 - Build and test: `dotnet test Net.Code.DiffMatchPatch.slnx -c Release`, and against the `netstandard2.1` build: `dotnet test Net.Code.DiffMatchPatch.slnx -c Release -p:LibraryTargetFramework=netstandard2.1`.
 
 ## Rules

@@ -21,6 +21,21 @@
     <None Include="Corpus\AgentEdits\*.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="Corpus\AgentEditSchema\*.json" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
+  <!--
+    Tests/Playground: the playground and its compiler (internal, see their InternalsVisibleTo). They always use the
+    library's net10.0 build, so a run against another build leaves them out (two builds of one assembly would clash).
+  -->
+  <ItemGroup Condition="'$(LibraryTargetFramework)' == ''">
+    <ProjectReference Include="..\Net.Code.DiffMatchPatch.Playground\Net.Code.DiffMatchPatch.Playground.csproj" />
+    <ProjectReference Include="..\Net.Code.DiffMatchPatch.Playground.Compiler\Net.Code.DiffMatchPatch.Playground.Compiler.csproj" />
+    <!-- TryItLinkTests builds the site. An alias: the site compiles its own copy of DocumentationExample. -->
+    <ProjectReference Include="..\Net.Code.DiffMatchPatch.Site\Net.Code.DiffMatchPatch.Site.csproj" Aliases="site" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(LibraryTargetFramework)' != ''">
+    <Compile Remove="Playground\**" />
+    <!-- DocumentationSnippetTests uses the playground's predicate of which examples run (design D5). -->
+    <Compile Include="..\Net.Code.DiffMatchPatch.Playground\DocumentationExample.cs" Link="Documentation\DocumentationExample.cs" />
+  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="Markdig" Version="1.6.0" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />

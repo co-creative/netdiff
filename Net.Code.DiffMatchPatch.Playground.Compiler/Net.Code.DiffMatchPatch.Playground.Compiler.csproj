@@ -1,0 +1,40 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- The playground's Code mode: compiles the reader's C# with Roslyn and runs it. A separate assembly so that it,
+       Roslyn and the embedded reference assemblies load only when the Code mode opens (design D3). -->
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+    <NoWarn>$(NoWarn);DMP0001</NoWarn>
+  </PropertyGroup>
+
+  <Import Project="..\Net.Code.DiffMatchPatch.Playground\PlaygroundAssemblies.props" />
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
+    <ProjectReference Include="..\Net.Code.DiffMatchPatch\Net.Code.DiffMatchPatch.csproj" />
+  </ItemGroup>
+
+  <Target Name="EmbedPlaygroundReferences" AfterTargets="ResolveReferences" BeforeTargets="PrepareResources">
+    <ItemGroup>
+      <_PlaygroundReferenceName Include="@(PlaygroundAssembly)" />
+      <!-- Facades: only type forwards, which the compiler follows to the assemblies above. -->
+      <_PlaygroundReferenceName Include="netstandard;System.Runtime.Extensions;System.Threading.Tasks" Framework="true" />
+      <_PlaygroundReference Include="@(ReferencePath)" PlaygroundPath="%(FullPath)" />
+      <_PlaygroundReferenceByName Include="@(_PlaygroundReference->'%(Filename)')" />
+      <_PlaygroundUnused Include="@(_PlaygroundReferenceByName)" Exclude="@(_PlaygroundReferenceName)" />
+      <_PlaygroundUsed Include="@(_PlaygroundReferenceByName)" Exclude="@(_PlaygroundUnused)" />
+      <_PlaygroundEmbedded Include="@(_PlaygroundUsed->'%(PlaygroundPath)')" />
+      <EmbeddedResource Include="@(_PlaygroundEmbedded)" LogicalName="refs/%(Filename)%(Extension)" WithCulture="false" Type="Non-Resx" />
+    </ItemGroup>
+    <Error Condition="'@(_PlaygroundEmbedded->Count())' != '@(_PlaygroundReferenceName->Count())'" Text="The playground expects @(_PlaygroundReferenceName->Count()) reference assemblies and found @(_PlaygroundEmbedded->Count()): @(_PlaygroundEmbedded->'%(Filename)', ' ')" />
+  </Target>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Net.Code.DiffMatchPatch.Playground" />
+    <InternalsVisibleTo Include="Net.Code.DiffMatchPatch.Tests" />
+  </ItemGroup>
+
+</Project>

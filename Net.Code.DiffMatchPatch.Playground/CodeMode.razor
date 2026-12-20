@@ -1,0 +1,53 @@
+@using System.Reflection
+@using Microsoft.AspNetCore.Components.WebAssembly.Services
+@inject LazyAssemblyLoader Loader
+
+@* The Code mode: loads the compiler (Roslyn and the reference assemblies) on first use (design D3), then shows the
+   editor. CodeRunner is the only component that uses the compiler's types, so nothing touches them before they load. *@
+
+@if (_loaded)
+{
+    <CodeRunner InitialCode="@InitialCode" QueryChanged="QueryChanged" />
+}
+else
+{
+    <main class="playground">
+        <p class="loading" role="status">@_status</p>
+    </main>
+}
+
+@code {
+    /// <summary>The code to show, from the address; null for the default sample.</summary>
+    [Parameter] public string? InitialCode { get; set; }
+
+    /// <summary>Called with the sample and the code whenever they change.</summary>
+    [Parameter] public EventCallback<CodeState> QueryChanged { get; set; }
+
+    /// <summary>The assemblies loaded when the Code mode opens (the project's BlazorWebAssemblyLazyLoad items).</summary>
+    internal static readonly string[] LazyAssemblies =
+    [
+        "System.Reflection.Metadata.wasm", "System.Text.Encoding.CodePages.wasm", "System.Private.Xml.wasm",
+        "Microsoft.CodeAnalysis.wasm", "Microsoft.CodeAnalysis.CSharp.wasm", "Net.Code.DiffMatchPatch.Playground.Compiler.wasm",
+    ];
+
+    private static bool _loaded;
+    private string _status = "Loading the C# compiler (Roslyn) and the reference assemblies…";
+
+    protected override async Task OnInitializedAsync()
+    {
+        if (_loaded)
+        {
+            return;
+        }
+
+        try
+        {
+            await Loader.LoadAssembliesAsync(LazyAssemblies);
+            _loaded = true;
+        }
+        catch (Exception e)
+        {
+            _status = "The compiler failed to load: " + e.Message;
+        }
+    }
+}

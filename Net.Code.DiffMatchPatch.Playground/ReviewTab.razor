@@ -1,0 +1,278 @@
+@using System.Collections.Immutable
+@using System.Globalization
+@using Net.Code.DiffMatchPatch.Review
+@implements IDisposable
+
+@* The Review tab (design D8): an agent's edit document anchored in a base text; the report, the changes by intent with
+   the decisions the library allows, the feedback for the agent, and the text with the origin of every span. *@
+
+<section class="inputs" aria-label="Base and agent edits">
+  <div class="toolbar">
+    <SamplePicker Tab="VisualTab.Review" Selected="@SampleName" Picked="Picked" />
+    <label title="Anchor an edit whose find text differs from the base only in white space.">
+      <input type="checkbox" checked="@_input.WhitespaceNormalization" @onchange="e => Option(_input with { WhitespaceNormalization = (bool)e.Value!, Actions = [] })" /> White space
+    </label>
+    <label title="Anchor an edit whose find text is close to one place of the base (Bitap).">
+      <input type="checkbox" checked="@_input.Fuzzy" @onchange="e => Option(_input with { Fuzzy = (bool)e.Value!, Actions = [] })" /> Fuzzy
+    </label>
+    @if (_input.Fuzzy)
+    {
+      <label>Threshold
+        <input type="number" min="0" max="1" step="0.05" value="@_input.FuzzyThreshold.ToString("0.##", CultureInfo.InvariantCulture)" @onchange="Threshold" />
+      </label>
+    }
+  </div>
+  <TextEditor @ref="_baseEditor" Id="review-base" Label="Base" Hint="the text the agent was shown" Value="@_input.Base" ValueChanged="text => Edited(_input with { Base = text })" />
+  <TextEditor Id="review-edits" Label="Agent edits" Hint="JSON: intents and edits (find, replace)" Language="json" Value="@_input.Edits" ValueChanged="text => Edited(_input with { Edits = text })" />
+
+  <details class="brief" open="@(!_input.Protect.IsEmpty || !_input.Scope.IsEmpty || !_input.Preserve.IsEmpty)">
+    <summary>Brief <span>what the edits may touch</span></summary>
+    <div class="toolbar">
+      <button type="button" class="secondary" @onclick="() => AddRange(scope: false)" title="Select text in the base, then protect it.">Protect selection</button>
+      <button type="button" class="secondary" @onclick="() => AddRange(scope: true)" title="Select text in the base, then limit the edits to it.">Scope to selection</button>
+    </div>
+    <ul class="ranges">
+      @foreach (var (range, scope) in _input.Protect.Select(r => (r, false)).Concat(_input.Scope.Select(r => (r, true))))
+      {
+        <li>
+          <span class="kind">@(scope ? "Scope" : "Protect")</span> <q>@Quote(range)</q>
+          <button type="button" class="link" aria-label="Remove" @onclick="() => RemoveRange(range, scope)">✕</button>
+        </li>
+      }
+    </ul>
+    <span class="editor">Preserve patterns <span>one per line: name, a tab or " = ", regular expression</span></span>
+    <textarea rows="3" aria-label="Preserve patterns" value="@PreserveText" @onchange="PreserveChanged"></textarea>
+  </details>
+</section>
+
+<section class="results" aria-label="Review">
+  @if (_view.TooLarge)
+  {
+    <p class="error" role="alert">@_view.Message</p>
+  }
+  else if (!_view.ParseErrors.IsEmpty)
+  {
+    <p class="error" role="alert">The agent document has errors; nothing is anchored.</p>
+    <ul class="diagnostics">
+      @foreach (var error in _view.ParseErrors) { <li><code>@error.Path</code> @error.Message</li> }
+    </ul>
+  }
+  else if (_view.Proposal is null)
+  {
+    <p class="error" role="alert">@_view.Error</p>
+  }
+  else
+  {
+    var proposal = _view.Proposal;
+    @if (_view.Error is not null) { <p class="error" role="alert">@_view.Error</p> }
+    <div class="toolbar">
+      <div class="view-switch" role="tablist" aria-label="View">
+        @foreach (var (key, title) in Views)
+        {
+          <button type="button" role="tab" aria-selected="@(_shown == key)" @onclick="() => _shown = key">@title</button>
+        }
+      </div>
+      <span class="status">@proposal.Changes.Length changes · @proposal.UnanchoredEdits.Length unanchored · @_view.Report!.Items.Count(i => i.Kind != ReviewItemKind.Pending) to look at</span>
+      @if (!_input.Actions.IsEmpty)
+      {
+        <button type="button" class="secondary" @onclick="() => Option(_input with { Actions = [] })">Undo all decisions</button>
+      }
+    </div>
+
+    @if (_shown == "report")
+    {
+      <ol class="report">
+        @foreach (var item in _view.Report.Items)
+        {
+          <li class="item @(item.Kind == ReviewItemKind.Pending ? "pending" : "attention")">
+            <span class="kind">@item.Kind</span> @item.Message
+            @foreach (var id in item.ChangeIds) { <button type="button" class="link" @onclick="() => Show(id)">@id</button> }
+          </li>
+        }
+      </ol>
+    }
+    else if (_shown == "changes")
+    {
+      @foreach (var intent in proposal.Intents)
+      {
+        <article class="intent" aria-label="Intent @intent.Id">
+          <header>
+            <strong>@intent.Id</strong> @intent.Description
+            <span class="kind">@intent.Cohesion · @proposal.GetIntentStatus(intent.Id)</span>
+            <span class="actions">
+              @IntentButton(ReviewActionKind.AcceptIntent, intent.Id, "Accept all")
+              @IntentButton(ReviewActionKind.RejectIntent, intent.Id, "Reject all")
+              @IntentButton(ReviewActionKind.ReopenIntent, intent.Id, "Reopen all")
+              @if (intent.Cohesion == Cohesion.Atomic) { @IntentButton(ReviewActionKind.Split, intent.Id, "Split") }
+            </span>
+          </header>
+          @if (intent.Rationale is not null) { <p class="hint">@intent.Rationale</p> }
+          <ul class="changes">
+            @foreach (var change in proposal.Changes.Where(c => c.IntentId == intent.Id)) { @ChangeRow(change) }
+          </ul>
+        </article>
+      }
+      @if (proposal.Changes.Any(c => c.IntentId is null))
+      {
+        <article class="intent"><header><strong>No intent</strong></header><ul class="changes">@foreach (var change in proposal.Changes.Where(c => c.IntentId is null)) { @ChangeRow(change) }</ul></article>
+      }
+    }
+    else if (_shown == "feedback")
+    {
+      <pre class="output">@(_view.Feedback.Length == 0 ? "Every edit anchored exactly: no feedback for the agent." : _view.Feedback)</pre>
+      <p class="hint">AnchorReport.ToFeedback(): the text to send back to the agent, so it can correct the edits that did not anchor.</p>
+    }
+
+    <div class="toolbar">
+      <span class="editor">Text <span>hover a change for its origin</span></span>
+      <label><input type="checkbox" checked="@_input.Applied" @onchange="e => Option(_input with { Applied = (bool)e.Value! })" /> As applied <span class="hint">(pending changes left out)</span></label>
+    </div>
+    <pre class="marked provenance">@foreach (var span in _view.Rendered!.Spans){@if (span.Origin is ChangeOrigin origin){<mark class="@origin.State.ToString().ToLowerInvariant() @(origin.ChangeId == _focus ? "focus" : "")" title="@($"{origin.ChangeId}{(origin.IntentId is null ? "" : " · " + origin.IntentId)} · {origin.State}")">@_view.Rendered.Text.Substring(span.Start, span.Length)</mark>}else{@_view.Rendered.Text.Substring(span.Start, span.Length)}}</pre>
+  }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public ReviewInput Input { get; set; } = null!;
+
+    [Parameter] public EventCallback<ReviewInput> InputChanged { get; set; }
+
+    private static readonly (string Key, string Title)[] Views = [("report", "Report"), ("changes", "Changes"), ("feedback", "Feedback")];
+
+    private readonly Pause _pause = new();
+    private ReviewInput? _received;
+    private ReviewInput _input = null!;
+    private ReviewView _view = null!;
+    private TextEditor? _baseEditor;
+    private string _shown = "report";
+    private string? _focus;
+    private Dictionary<string, string> _modifying = new(StringComparer.Ordinal);
+
+    private string? SampleName => Samples.VisualFor(VisualTab.Review).FirstOrDefault(s => s.A == _input.Base && s.B == _input.Edits)?.Name;
+
+    private string PreserveText => string.Join("\n", _input.Preserve.Select(p => $"{p.Name} = {p.Pattern}"));
+
+    protected override void OnParametersSet()
+    {
+        if (Input != _received)
+        {
+            _received = Input;
+            if (Input != _input)
+            {
+                _input = Input;
+                _view = ReviewView.Compute(_input);
+            }
+        }
+    }
+
+    private RenderFragment ChangeRow(ProposedChange change) => __builder =>
+    {
+        var editing = _modifying.TryGetValue(change.Id, out var text);
+        <li class="change @change.State.ToString().ToLowerInvariant() @(change.Id == _focus ? "focus" : "")">
+          <span class="id">@change.Id</span>
+          <span class="kind">@change.State@if (change.Origin is { } origin){<text> · @origin.Method@(origin.Method == AnchorMethod.Fuzzy ? " " + origin.Score.ToString("P0", CultureInfo.InvariantCulture) : "")</text>}@if (change.ChoiceKey is not null){<text> · choice @change.ChoiceKey</text>}</span>
+          <span class="edit"><del>@_input.Base.Substring(Math.Min(change.Start, _input.Base.Length), Math.Min(change.Length, Math.Max(0, _input.Base.Length - change.Start)))</del> → <ins>@change.NewText</ins></span>
+          <span class="actions">
+            @ChangeButton(ReviewActionKind.Accept, change.Id, "Accept")
+            @ChangeButton(ReviewActionKind.Reject, change.Id, "Reject")
+            @if (change.ChoiceKey is not null) { @ChangeButton(ReviewActionKind.Choose, change.Id, "Choose") }
+            @ChangeButton(ReviewActionKind.Reopen, change.Id, "Reopen")
+            @{ var modifyRefusal = _view.Refusal(new ReviewAction(ReviewActionKind.Modify, change.Id)); }
+            <button type="button" disabled="@(modifyRefusal is not null)" title="@(modifyRefusal ?? "Replace the proposed text with your own")" @onclick="() => StartModify(change)">Modify</button>
+          </span>
+          @if (editing)
+          {
+            <span class="modify">
+              <input type="text" aria-label="New text for @change.Id" value="@text" @onchange="e => _modifying[change.Id] = (string)e.Value!" />
+              <button type="button" class="primary" @onclick="() => Decide(new ReviewAction(ReviewActionKind.Modify, change.Id, _modifying[change.Id]))">Save</button>
+              <button type="button" @onclick="() => _modifying.Remove(change.Id)">Cancel</button>
+            </span>
+          }
+        </li>
+    };
+
+    private RenderFragment ChangeButton(ReviewActionKind kind, string id, string title) => Button(new ReviewAction(kind, id), title);
+
+    private RenderFragment IntentButton(ReviewActionKind kind, string id, string title) => Button(new ReviewAction(kind, id), title);
+
+    // Enabled only when the library's check allows it; a refused action shows the library's reason.
+    private RenderFragment Button(ReviewAction action, string title) => __builder =>
+    {
+        var refusal = _view.Refusal(action);
+        <button type="button" disabled="@(refusal is not null)" title="@(refusal ?? title)" @onclick="() => Decide(action)">@title</button>
+    };
+
+    private void StartModify(ProposedChange change) => _modifying[change.Id] = change.NewText;
+
+    private Task Decide(ReviewAction action)
+    {
+        _modifying.Remove(action.Id);
+        return Option(_input with { Actions = _input.Actions.Add(action) });
+    }
+
+    private void Show(string changeId)
+    {
+        _focus = changeId;
+        _shown = "changes";
+    }
+
+    private string Quote(TextRange range)
+    {
+        var start = Math.Min(range.Start, _input.Base.Length);
+        var text = _input.Base.Substring(start, Math.Min(range.Length, _input.Base.Length - start));
+        return text.Length > 60 ? text[..57] + "…" : text;
+    }
+
+    private async Task AddRange(bool scope)
+    {
+        if (_baseEditor is null)
+        {
+            return;
+        }
+
+        var (start, end) = await _baseEditor.SelectionAsync();
+        if (end <= start)
+        {
+            return;
+        }
+
+        var range = new TextRange(start, end - start);
+        await Option(scope ? _input with { Scope = _input.Scope.Add(range) } : _input with { Protect = _input.Protect.Add(range) });
+    }
+
+    private Task RemoveRange(TextRange range, bool scope)
+        => Option(scope ? _input with { Scope = _input.Scope.Remove(range) } : _input with { Protect = _input.Protect.Remove(range) });
+
+    private Task PreserveChanged(ChangeEventArgs e)
+    {
+        var patterns = ((string)e.Value!).ReplaceLineEndings("\n").Split('\n', StringSplitOptions.RemoveEmptyEntries)
+            .Select(line => line.IndexOf('\t') is var tab and >= 0 ? (line[..tab], line[(tab + 1)..])
+                : line.IndexOf(" = ", StringComparison.Ordinal) is var eq and >= 0 ? (line[..eq], line[(eq + 3)..])
+                : (line, line))
+            .Select(p => new PreserveInput(p.Item1.Trim(), p.Item2))
+            .ToImmutableArray();
+        return Option(_input with { Preserve = patterns });
+    }
+
+    private Task Threshold(ChangeEventArgs e)
+        => double.TryParse(e.Value as string, NumberStyles.Float, CultureInfo.InvariantCulture, out var value) && value is >= 0 and <= 1
+            ? Option(_input with { FuzzyThreshold = value, Actions = [] })
+            : Task.CompletedTask;
+
+    // A new document or base gives new changes: the decisions on the old ones no longer apply.
+    private Task Picked(VisualSample sample) => Option(new ReviewInput(sample.A, sample.B));
+
+    private Task Option(ReviewInput input)
+    {
+        _input = input;
+        _view = ReviewView.Compute(input);
+        return InputChanged.InvokeAsync(input);
+    }
+
+    private Task Edited(ReviewInput input)
+    {
+        _input = input with { Actions = [] };
+        return _pause.Then(() => Option(_input));
+    }
+
+    public void Dispose() => _pause.Dispose();
+}

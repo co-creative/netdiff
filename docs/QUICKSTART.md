@@ -75,6 +75,8 @@ foreach (var diff in words.Where(d => d.Operation != Operation.Equal))
 
 ## What next
 
+- [Playground](PLAYGROUND.md): run these examples in your browser (each has a **Try it** link), or diff, patch, merge and review your own texts without code.
+
 - [Computing diffs](DIFFS.md): what a diff is, character, word and line granularity, timeouts and cancellation.
 - [Cleaning up diffs](CLEANUP.md): readable diffs and compact diffs.
 - [Making and applying patches](PATCHES.md): the patch API and the patch text format.

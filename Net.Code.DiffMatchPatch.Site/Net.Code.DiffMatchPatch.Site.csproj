@@ -16,6 +16,13 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- Which examples get a "Try it" link: the playground's rule (design D5 of add-playground). -->
+    <Compile Include="..\Net.Code.DiffMatchPatch.Playground\DocumentationExample.cs" Link="DocumentationExample.cs" />
+    <!-- TryItLinkTests builds the site; it references this project with an alias (see the test project). -->
+    <InternalsVisibleTo Include="Net.Code.DiffMatchPatch.Tests" />
+  </ItemGroup>
+
+  <ItemGroup>
     <Content Include="Theme\**" CopyToOutputDirectory="PreserveNewest" />
   </ItemGroup>
 

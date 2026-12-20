@@ -1,0 +1,132 @@
+@implements IDisposable
+
+@* The Merge tab (design D6): base, ours and theirs merged with Merge.Compute; the regions in base order with the
+   conflicts marked; each conflict resolved by the reader; the merged text from MergeResult.Resolve once all are. *@
+
+<section class="inputs" aria-label="Texts">
+  <div class="toolbar">
+    <SamplePicker Tab="VisualTab.Merge" Selected="@SampleName" Picked="Picked" />
+    <label>Granularity
+      <select value="@_input.Granularity" @onchange="e => Option(_input with { Granularity = Enum.Parse<DiffGranularity>((string)e.Value!), Resolutions = _input.Resolutions.Clear() })">
+        @foreach (var value in Enum.GetValues<DiffGranularity>()) { <option value="@value">@value</option> }
+      </select>
+    </label>
+    <label title="Whether changes on both sides that touch but do not overlap are a conflict.">
+      <input type="checkbox" checked="@_input.AdjacentChangesConflict" @onchange="e => Option(_input with { AdjacentChangesConflict = (bool)e.Value!, Resolutions = _input.Resolutions.Clear() })" />
+      Adjacent changes conflict
+    </label>
+  </div>
+  <TextEditor Id="merge-base" Label="Base" Value="@_input.Base" ValueChanged="text => Edited(_input with { Base = text })" />
+  <TextEditor Id="merge-ours" Label="Ours" Value="@_input.Ours" ValueChanged="text => Edited(_input with { Ours = text })" />
+  <TextEditor Id="merge-theirs" Label="Theirs" Value="@_input.Theirs" ValueChanged="text => Edited(_input with { Theirs = text })" />
+</section>
+
+<section class="results" aria-label="Merge">
+  @if (_view.TooLarge)
+  {
+    <p class="error" role="alert">@_view.Message</p>
+  }
+  else
+  {
+    var result = _view.Result!;
+    <div class="toolbar">
+      <span class="status @(_view.OpenConflicts > 0 ? "error-flag" : "")" role="status">
+        @(result.Conflicts.IsEmpty ? "No conflicts." : _view.OpenConflicts == 0 ? $"All {result.Conflicts.Length} conflicts resolved." : $"{_view.OpenConflicts} of {result.Conflicts.Length} conflicts to resolve.")
+      </span>
+    </div>
+    <span class="editor">Regions <span>in base order</span></span>
+    <ol class="regions">
+      @foreach (var region in result.Regions)
+      {
+        var index = _view.ConflictIndex(region);
+        <li class="region @region.Kind.ToString().ToLowerInvariant()">
+          <span class="kind">@region.Kind</span>
+          @if (region.Kind == MergeRegionKind.Conflict)
+          {
+            var resolution = _view.Resolutions.GetValueOrDefault(index);
+            <div class="sides">
+              <div><span class="side">Base</span><pre>@region.BaseText</pre></div>
+              <div><span class="side">Ours</span><pre>@region.OursText</pre></div>
+              <div><span class="side">Theirs</span><pre>@region.TheirsText</pre></div>
+            </div>
+            <div class="choices" role="radiogroup" aria-label="Resolve conflict @(index + 1)">
+              @foreach (var choice in Enum.GetValues<ConflictChoice>())
+              {
+                <label><input type="radio" name="conflict-@index" checked="@(resolution?.Choice == choice)" @onchange="() => Resolve(index, choice, resolution?.Text ?? region.OursText)" /> @Title(choice)</label>
+              }
+            </div>
+            @if (resolution?.Choice == ConflictChoice.Text)
+            {
+              <textarea aria-label="Text for conflict @(index + 1)" rows="3" value="@resolution.Text" @onchange="e => Resolve(index, ConflictChoice.Text, (string)e.Value!)"></textarea>
+            }
+          }
+          else
+          {
+            <pre>@(region.Kind switch { MergeRegionKind.Ours => region.OursText, MergeRegionKind.Theirs => region.TheirsText, MergeRegionKind.Both => region.OursText, _ => region.BaseText })</pre>
+          }
+        </li>
+      }
+    </ol>
+
+    <span class="editor">Merged text @if (_view.Merged is null) { <span>shown once every conflict is resolved</span> }</span>
+    @if (_view.Merged is not null)
+    {
+      <pre class="output">@_view.Merged</pre>
+    }
+  }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public MergeInput Input { get; set; } = null!;
+
+    [Parameter] public EventCallback<MergeInput> InputChanged { get; set; }
+
+    private readonly Pause _pause = new();
+    private MergeInput? _received;
+    private MergeInput _input = null!;
+    private MergeView _view = null!;
+
+    private string? SampleName => Samples.VisualFor(VisualTab.Merge).FirstOrDefault(s => s.A == _input.Base && s.B == _input.Ours && s.C == _input.Theirs)?.Name;
+
+    protected override void OnParametersSet()
+    {
+        if (Input != _received)
+        {
+            _received = Input;
+            if (Input != _input)
+            {
+                _input = Input;
+                _view = MergeView.Compute(_input);
+            }
+        }
+    }
+
+    private static string Title(ConflictChoice choice) => choice switch
+    {
+        ConflictChoice.OursThenTheirs => "Ours, then theirs",
+        ConflictChoice.TheirsThenOurs => "Theirs, then ours",
+        ConflictChoice.Text => "My own text",
+        _ => choice.ToString(),
+    };
+
+    private Task Resolve(int index, ConflictChoice choice, string text)
+        => Option(_input with { Resolutions = _input.Resolutions.SetItem(index, new ConflictResolution(choice, choice == ConflictChoice.Text ? text : "")) });
+
+    // New texts or options give new conflicts: the resolutions of the old ones no longer apply.
+    private Task Picked(VisualSample sample) => Option(_input with { Base = sample.A, Ours = sample.B, Theirs = sample.C, Resolutions = _input.Resolutions.Clear() });
+
+    private Task Option(MergeInput input)
+    {
+        _input = input;
+        _view = MergeView.Compute(input);
+        return InputChanged.InvokeAsync(input);
+    }
+
+    private Task Edited(MergeInput input)
+    {
+        _input = input with { Resolutions = input.Resolutions.Clear() };
+        return _pause.Then(() => Option(_input));
+    }
+
+    public void Dispose() => _pause.Dispose();
+}

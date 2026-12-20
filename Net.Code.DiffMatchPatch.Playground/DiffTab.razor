@@ -1,0 +1,121 @@
+@implements IDisposable
+
+@* The Diff tab (design D6): two texts, the granularity and cleanup, and the diff as marked text, as a unified diff with
+   inline changes, and as the delta, patch and unified diff texts the library writes. *@
+
+<section class="inputs" aria-label="Texts">
+  <div class="toolbar">
+    <SamplePicker Tab="VisualTab.Diff" Selected="@SampleName" Picked="Picked" />
+    <label>Granularity
+      <select value="@_input.Granularity" @onchange="e => Option(_input with { Granularity = Enum.Parse<DiffGranularity>((string)e.Value!) })">
+        @foreach (var value in Enum.GetValues<DiffGranularity>()) { <option value="@value">@value</option> }
+      </select>
+    </label>
+    <label>Cleanup
+      <select value="@_input.Cleanup" @onchange="e => Option(_input with { Cleanup = Enum.Parse<DiffCleanup>((string)e.Value!) })">
+        @foreach (var value in Enum.GetValues<DiffCleanup>()) { <option value="@value">@value</option> }
+      </select>
+    </label>
+  </div>
+  <TextEditor Id="diff-a" Label="Text 1" Value="@_input.A" ValueChanged="text => Edited(_input with { A = text })" />
+  <TextEditor Id="diff-b" Label="Text 2" Value="@_input.B" ValueChanged="text => Edited(_input with { B = text })" />
+</section>
+
+<section class="results" aria-label="Diff">
+  <div class="toolbar">
+    <div class="view-switch" role="tablist" aria-label="View">
+      @foreach (var (key, title) in Views)
+      {
+        <button type="button" role="tab" aria-selected="@(_shown == key)" @onclick="() => _shown = key">@title</button>
+      }
+    </div>
+    @if (_view.Diffs is not null)
+    {
+      <span class="status">
+        <span class="count eq">@_view.EqualLength equal</span>
+        <span class="count del">@_view.DeletedLength deleted</span>
+        <span class="count ins">@_view.InsertedLength inserted</span>
+        <span title="Diff.Compute stops refining after this time and returns a valid, less minimal diff.">· time limit @Limits.Timeout?.TotalSeconds s</span>
+      </span>
+    }
+  </div>
+
+  @if (_view.TooLarge)
+  {
+    <p class="error" role="alert">@_view.Message</p>
+  }
+  else if (_shown == "marked")
+  {
+    <pre class="marked" aria-label="Text 1 to text 2, deletions and insertions marked">@foreach (var diff in _view.Diffs!.Value){<span class="@Css(diff.Operation)">@diff.Text</span>}</pre>
+  }
+  else if (_shown == "unified")
+  {
+    <UnifiedView Diff="_view.Unified!" />
+  }
+  else
+  {
+    <pre class="output">@(_shown switch { "delta" => _view.Delta, "patch" => _view.PatchText, _ => _view.UnifiedText })</pre>
+    <p class="hint">@(_shown switch
+    {
+        "delta" => "DiffResult.ToDelta(): the diff as text 2 from text 1 (= keep, - delete, + insert).",
+        "patch" => "Patch.FromDiffs(text1, diffs).ToText(): the patch text of the original diff-match-patch.",
+        _ => "UnifiedDiff.ToText(): the unified diff format of diff -u and git.",
+    })</p>
+  }
+</section>
+
+@code {
+    [Parameter, EditorRequired] public DiffInput Input { get; set; } = null!;
+
+    [Parameter] public EventCallback<DiffInput> InputChanged { get; set; }
+
+    private static readonly (string Key, string Title)[] Views =
+        [("marked", "Marked"), ("unified", "Unified"), ("delta", "Delta"), ("patch", "Patch text"), ("unified-text", "Unified text")];
+
+    private readonly Pause _pause = new();
+    private DiffInput _input = null!;
+    private DiffView _view = null!;
+    private string _shown = "marked";
+
+    private string? SampleName => Samples.VisualFor(VisualTab.Diff).FirstOrDefault(s => s.A == _input.A && s.B == _input.B)?.Name;
+
+    private DiffInput? _received;
+
+    // Only an input from outside (a sample, a link, the first render) replaces the one being edited.
+    protected override void OnParametersSet()
+    {
+        if (Input != _received)
+        {
+            _received = Input;
+            if (Input != _input)
+            {
+                _input = Input;
+                _view = DiffView.Compute(_input);
+            }
+        }
+    }
+
+    private Task Picked(VisualSample sample) => Option(_input with { A = sample.A, B = sample.B });
+
+    private Task Option(DiffInput input)
+    {
+        _input = input;
+        _view = DiffView.Compute(input);
+        return InputChanged.InvokeAsync(input);
+    }
+
+    private Task Edited(DiffInput input)
+    {
+        _input = input;
+        return _pause.Then(() => Option(_input));
+    }
+
+    private static string Css(Operation operation) => operation switch
+    {
+        Operation.Delete => "del",
+        Operation.Insert => "ins",
+        _ => "eq",
+    };
+
+    public void Dispose() => _pause.Dispose();
+}

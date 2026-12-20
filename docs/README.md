@@ -7,6 +7,7 @@ The Net.Code.DiffMatchPatch documentation, published at [jhgbrt.github.io/diff-m
 - [Overview](index.md)
 - [Install](INSTALL.md): the package and the platforms it runs on.
 - [Quickstart](QUICKSTART.md): compare two texts, make a patch and apply it, in one small program.
+- [Playground](PLAYGROUND.md): diff, patch, merge and review your own texts in the browser, and run the examples of these pages.
 
 ## Guide
 

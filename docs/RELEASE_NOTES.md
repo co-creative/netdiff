@@ -21,6 +21,7 @@
   - JSON: `ProposalJson` stores proposals in the versioned format `"dmp.proposal/1"`; `AgentEditJson.Parse` reads agent output leniently, and `AgentEditJson.Schema` is the JSON Schema for tool definitions. Serialization works with trimming and native AOT.
 - **Targets and dependencies.** The package targets `net10.0` as well as `netstandard2.1`; the `net10.0` build is trimmable and AOT-compatible. It depends on System.Text.Json, besides System.Collections.Immutable; on `net10.0` both are part of the framework, so the packages are only referenced for `netstandard2.1`.
 - **XML documentation** on every public type and member, in the package.
+- **Playground.** The documentation site has a [playground](PLAYGROUND.md) that runs the library in the browser: diff, patch, merge and review your own texts, or run the C# examples of the pages, each of which has a **Try it** link.
 
 ### Breaking changes
 

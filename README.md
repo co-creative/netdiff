@@ -4,7 +4,7 @@
 
 It started as the C# port of Neil Fraser's [diff-match-patch](https://github.com/google/diff-match-patch). The algorithms and the text formats are the same; the API is a small object model with immutable results. The [release notes](https://jhgbrt.github.io/diff-match-patch/RELEASE_NOTES.html) list where 2.0 differs from 1.0 and from the original.
 
-**Documentation: [jhgbrt.github.io/diff-match-patch](https://jhgbrt.github.io/diff-match-patch/)**
+**Documentation: [jhgbrt.github.io/diff-match-patch](https://jhgbrt.github.io/diff-match-patch/)** · **[Playground](https://jhgbrt.github.io/diff-match-patch/playground/)**: diff, patch, merge and review your own texts, or run the examples, in the browser.
 
 ## Install
 
@@ -55,7 +55,7 @@ The documentation covers [diffs](https://jhgbrt.github.io/diff-match-patch/DIFFS
 ## Build
 
 - Build and test: `dotnet test Net.Code.DiffMatchPatch.slnx -c Release`
-- Documentation site: `dotnet run --project Net.Code.DiffMatchPatch.Site -c Release -- docs _site`, then serve `_site` over HTTP (for example `python -m http.server -d _site`). The build fails on broken links and on pages missing from `docs/site.json`.
+- Documentation site with the playground: `tools/build-site.sh _site` (the pages alone: `dotnet run --project Net.Code.DiffMatchPatch.Site -c Release -- docs _site`), then serve `_site` over HTTP (for example `python -m http.server -d _site`). The build fails on broken links and on pages missing from `docs/site.json`.
 - Documentation examples: `DocumentationSnippetTests` compiles every ```` ```csharp ```` block in `docs/` and runs those that state their output in `// ...` comments. Mark a block ```` ```csharp fragment ```` to skip it.
 - Benchmarks: from the `Net.Code.DiffMatchPatch.PerformanceTest` folder, `dotnet run -c Release -- --filter '*'`. See [Performance](https://jhgbrt.github.io/diff-match-patch/PERFORMANCE.html).
 

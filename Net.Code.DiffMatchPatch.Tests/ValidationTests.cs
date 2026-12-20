@@ -176,16 +176,17 @@ namespace Net.Code.DiffMatchPatch.Tests
         }
 
         [Fact]
-        public void PatchMarginBelowHalfTheBitapWidthSplitsLongPatches()
+        public async Task PatchMarginBelowHalfTheBitapWidthSplitsLongPatches()
         {
             var patches = Patch.Compute(LongText1, LongText2);
             Assert.Contains(patches, p => p.Length1 > 32);
 
             var task = RunGuarded(() => patches.Apply(LongText1, patchSettings: PatchSettings.Default with { PatchMargin = 15 }));
 
-            Assert.Equal(LongText2, task.Result.Text);
-            Assert.Contains(task.Result.Patches, p => p.Fragments.Length > 1);
-            Assert.True(task.Result.AllApplied);
+            var result = await task;
+            Assert.Equal(LongText2, result.Text);
+            Assert.Contains(result.Patches, p => p.Fragments.Length > 1);
+            Assert.True(result.AllApplied);
         }
     }
 }

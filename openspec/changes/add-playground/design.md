@@ -29,20 +29,34 @@ code fixes; calling an LLM; cancelling a running program in Code mode.
 
 ## Spike
 
-To do first (tasks 1.x); findings are recorded here before the rest is built. Nothing below is measured yet.
+Done first (tasks 1.x), on 20 December 2026: .NET SDK 11.0.100, Microsoft.CodeAnalysis.CSharp 5.0.0, Chrome headless,
+the site served under `/diff-match-patch/` with gzip as GitHub Pages serves it (`tools/playground-check/serve.mjs`).
 
-- The Code mode on the repository's SDK (11.0.1xx) with Microsoft.CodeAnalysis.CSharp at the version the test project
-  uses (5.0.0): compile and run the QUICKSTART example in a headless Chromium, with the output the page states.
-- Size: the published size and the compressed first-load size of (a) the Visual mode alone and (b) with the Code
-  mode, trimmed. yadal measured about 31 MB published and 11.5 MB compressed with Roslyn and SQLite; this playground
-  has no SQLite, so the figures are expected to differ and are not stated until measured.
-- Lazy loading of Roslyn (D3): whether `LazyAssemblyLoader` loads Roslyn and the compiler assembly on first use of
-  the Code mode, without a router, with trimming on; what it saves on the first load of the Visual mode.
-- Whether publishing needs a workload. It should not (no native code is linked, unlike yadal's SQLite); the spike
-  confirms it on a machine without `wasm-tools`.
-- The Visual mode's response time on the page's thread for texts of some hundred kilobytes, to set the input limit
-  and the pause before recomputing (D7).
+- **Code mode works.** The QUICKSTART example compiles (about 0.7 s on first compile in the browser) and prints the
+  output its page states. Every sample compiles with the embedded references and prints its page's output
+  (`SnippetCompilerTests`, which uses the same compiler and reference set as the browser).
+- **Lazy loading works with trimming (D3 holds).** `LazyAssemblyLoader` loads Roslyn and the compiler assembly when
+  the Code mode opens, without a router. The Visual mode loads none of them. Three framework assemblies that only
+  Roslyn uses (`System.Reflection.Metadata`, `System.Text.Encoding.CodePages`, `System.Private.Xml`) are lazy too;
+  that took the first load from 5.37 MB to 4.59 MB.
+- **Size**, trimmed, published 26 MB in all; transferred compressed: the Visual mode **4.59 MB** in 79 requests, and
+  opening the Code mode adds **4.98 MB**. The largest pieces are `System.Private.CoreLib` (1.6 MB compressed) and the
+  runtime (1.2 MB) on the first load, `Microsoft.CodeAnalysis.CSharp` on the second.
+- **No workload.** Publishing works on a machine without `wasm-tools`: nothing native is linked.
+- **Response time (D7).** Timed in the published playground (the Code mode runs on the same WebAssembly runtime
+  and thread as the Visual mode), prose-like text with about one word in 40 changed, time limit 2 s:
 
+  | Characters | Character diff | Word diff | Unified view | Patch and apply | Merge |
+  |---:|---:|---:|---:|---:|---:|
+  | 50,000 | 19 ms | 22 ms | 14 ms | 39 ms | 8 ms |
+  | 100,000 | 11 ms | 28 ms | 22 ms | 92 ms | 10 ms |
+  | 200,000 | 22 ms | 64 ms | 40 ms | 305 ms | 30 ms |
+  | 400,000 | 54 ms | 1,651 ms | 88 ms | 936 ms | 76 ms |
+
+  Up to 200,000 characters every operation stays within about 300 ms; at 400,000 a word diff takes over a second and
+  freezes the page while it runs. **The input limit is 200,000 characters per text and the pause 300 ms**
+  (`Limits` in `DiffView.cs`). These are the playground's settings, not claims about the library, so they are not
+  in `docs/PERFORMANCE.md`; `docs/PLAYGROUND.md` states the limit and no time.
 ## Decisions
 
 **D1. A hybrid: a Code mode and a Visual mode.** The playground has two modes, switched in its header.
@@ -152,9 +166,9 @@ Rendering: Razor markup with CSS classes, no component library, the site's colou
 (D9), plain text mode; the Review tab's agent document in JSON mode.
 
 **D7. Recompute after a pause, within the library's limits.** The Visual mode recomputes after a pause in typing
-(about 300 ms; the spike sets it) on the page's thread. Diffs set the library's time limit (`DiffOptions.Timeout`, which has no limit by
+(300 ms, set by the spike) on the page's thread. Diffs set the library's time limit (`DiffOptions.Timeout`, which has no limit by
 default) so a large input gives a valid but less minimal diff instead of hanging; the page says a limit is set. Inputs are
-capped at a size set in the spike; above it the tab says so and does not compute. Complexity is the library's
+capped at 200,000 characters per text (set by the spike); above it the tab says so and does not compute. Complexity is the library's
 (Myers' O(ND) diff, Bitap matching); the playground adds O(n) work to build view models and allocates one view model
 per result. No library hot path changes.
 
@@ -230,11 +244,12 @@ Additive. The site gains `/playground/` and "Try it" links; nothing else moves.
 
 ## Open Questions
 
-- **Split the Review tab into a follow-up change?** AGENTS.md asks to archive a change in the pull request that
-  finishes it. If `review-proposal-model` is not done when the rest of this change is, the Review tab's section (and
-  its requirement) moves to a change `add-playground-review`, and this change is archived without it. Decide when
-  sections 1 to 4 are done.
-- **Lazy loading (D3)** stands or falls with the spike; the fallback is yadal's up-front load.
-- **Visual samples for Diff, Patch and Merge:** taken from the examples' texts in `docs/` (embedded, so they stay in
-  step), or a small set of texts written for the playground (the original diff-match-patch demo texts are Apache-2.0
-  and could be used). Decide in task 2.1; the requirement only needs one sample per tab.
+Settled:
+
+- **Split the Review tab into a follow-up change?** No: `review-proposal-model` was done before sections 1 to 4, so
+  the Review tab ships in this change (task 5.5 not needed).
+- **Lazy loading (D3)** holds (Spike).
+- **Visual samples for Diff, Patch and Merge:** a small set of texts written for the playground (`Samples.cs`), two
+  per tab: short enough to read at a glance, chosen to show a word-level change, a patch that has to move, a conflict
+  and a clean merge. The docs' examples are C# programs whose texts are spread over code, so they make poor inputs.
+  The Review tab's samples are the agent-edit corpus, as D8 says.

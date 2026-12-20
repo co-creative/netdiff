@@ -1,0 +1,26 @@
+@* The sample list of a Visual tab: picking one replaces the tab's texts. Shows "Your texts" once they are edited. *@
+
+<label>Sample
+  <select value="@(Selected ?? "")" @onchange="Changed">
+    @foreach (var sample in Samples.VisualFor(Tab))
+    {
+      <option value="@sample.Name">@sample.Title</option>
+    }
+    @if (Selected is null)
+    {
+      <option value="">Your texts</option>
+    }
+  </select>
+</label>
+
+@code {
+    [Parameter, EditorRequired] public VisualTab Tab { get; set; }
+
+    /// <summary>The sample the texts are, or null when the reader edited them.</summary>
+    [Parameter] public string? Selected { get; set; }
+
+    [Parameter] public EventCallback<VisualSample> Picked { get; set; }
+
+    private Task Changed(ChangeEventArgs e)
+        => Samples.FindVisual(Tab, e.Value as string) is { } sample ? Picked.InvokeAsync(sample) : Task.CompletedTask;
+}

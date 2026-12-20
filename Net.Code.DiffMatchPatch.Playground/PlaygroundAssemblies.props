@@ -1,0 +1,9 @@
+<Project>
+  <!-- What the reader's code compiles against (embedded as reference assemblies in the compiler assembly) and what it
+       can use when it runs (kept whole by the trimmer in the playground). One list for both, so code that compiles
+       also finds its methods at run time (design D4). Imported by both playground projects. -->
+  <ItemGroup>
+    <PlaygroundAssembly Include="System.Runtime;System.Collections;System.Console;System.Linq;System.Memory;System.Text.RegularExpressions;System.Threading;System.Net.Http;System.Collections.Immutable;System.Text.Json" Framework="true" />
+    <PlaygroundAssembly Include="Net.Code.DiffMatchPatch" />
+  </ItemGroup>
+</Project>

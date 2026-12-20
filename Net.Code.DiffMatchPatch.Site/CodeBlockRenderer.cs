@@ -1,16 +1,22 @@
+using System.IO.Compression;
 using System.Net;
+using System.Text;
 using Markdig.Extensions.Yaml;
 using Markdig.Renderers;
 using Markdig.Renderers.Html;
 using Markdig.Syntax;
+using Net.Code.DiffMatchPatch.Playground;
 
 namespace Net.Code.DiffMatchPatch.Site;
 
 /// <summary>
 /// Renders fenced code blocks with build-time highlighting, a language label and a copy button. A block with
-/// <c>tab="Name"</c> joins the blocks around it in a tab strip (the page script groups them).
+/// <c>tab="Name"</c> joins the blocks around it in a tab strip (the page script groups them). A C# example the
+/// playground runs (design D5 of add-playground: not marked <c>fragment</c>, and stating what it prints) gets a "Try it"
+/// link that opens it in the playground's Code mode.
 /// </summary>
-internal sealed class SiteCodeBlockRenderer : HtmlObjectRenderer<CodeBlock>
+/// <param name="root">The prefix that leads from the page to the site root, such as <c>../</c>.</param>
+internal sealed class SiteCodeBlockRenderer(string root = "") : HtmlObjectRenderer<CodeBlock>
 {
     private static readonly Dictionary<string, string> Labels = new(StringComparer.OrdinalIgnoreCase)
     {
@@ -47,18 +53,23 @@ internal sealed class SiteCodeBlockRenderer : HtmlObjectRenderer<CodeBlock>
         }
 
         renderer.Write('>');
-        WriteHead(renderer, language);
+        WriteHead(renderer, language, Runnable(fenced, code) ? root + "playground/" + PlaygroundQuery(code) : null);
         WritePre(renderer, code, language);
         renderer.WriteLine("</div>");
     }
 
-    private static void WriteHead(HtmlRenderer renderer, string? language)
+    private static void WriteHead(HtmlRenderer renderer, string? language, string? tryIt)
     {
         var label = language is not null && Labels.TryGetValue(language, out var known) ? known : language?.ToUpperInvariant();
         renderer.Write("<div class=\"code-head\">");
         if (label is not null)
         {
             renderer.Write($"<span class=\"lang\">{WebUtility.HtmlEncode(label)}</span>");
+        }
+
+        if (tryIt is not null)
+        {
+            renderer.Write($"<a class=\"try\" href=\"{WebUtility.HtmlEncode(tryIt)}\">Try it</a>");
         }
 
         renderer.Write("<button type=\"button\" class=\"copy\" aria-label=\"Copy code\">Copy</button></div>");
@@ -70,6 +81,28 @@ internal sealed class SiteCodeBlockRenderer : HtmlObjectRenderer<CodeBlock>
         renderer.Write($"<pre><code{css}>");
         renderer.Write(Highlighter.ToHtml(code.TrimEnd('\n'), language));
         renderer.Write("</code></pre>");
+    }
+
+    /// <summary>
+    /// Whether the playground runs the block: the rule of DocumentationExample.cs (linked from the playground), which
+    /// the playground's samples and DocumentationSnippetTests use too.
+    /// </summary>
+    internal static bool Runnable(FencedCodeBlock? block, string code)
+        => block is not null && DocumentationExample.IsRunnable(block.Info ?? string.Empty, block.Arguments ?? string.Empty, code);
+
+    /// <summary>
+    /// The playground's share-link query for the code: UTF-8, raw deflate, base64url (as PlaygroundLink.Encode; a test
+    /// checks they agree), with line endings normalised to <c>\n</c> and one final line ending, as the samples are.
+    /// </summary>
+    internal static string PlaygroundQuery(string code)
+    {
+        using var buffer = new MemoryStream();
+        using (var deflate = new DeflateStream(buffer, CompressionLevel.SmallestSize, leaveOpen: true))
+        {
+            deflate.Write(Encoding.UTF8.GetBytes(code.ReplaceLineEndings("\n").TrimEnd('\n') + "\n"));
+        }
+
+        return "?code=" + Convert.ToBase64String(buffer.ToArray()).TrimEnd('=').Replace('+', '-').Replace('/', '_');
     }
 
     private static string? Argument(string? arguments, string name)
