@@ -5,7 +5,8 @@ namespace Net.Code.DiffMatchPatch.Review;
 /// <summary>
 /// What an agent claims to do with a group of changes: the unit a person reviews. Its status is derived from its changes
 /// (<see cref="Proposal.GetIntentStatus"/>), never set.
-/// Two intents are equal when their members are equal and their <see cref="Requires"/> lists hold the same ids in the same order.
+/// Two intents are equal when their members are equal and their <see cref="Requires"/> and <see cref="Within"/> lists
+/// hold the same values in the same order.
 /// </summary>
 /// <param name="Id">The id of the intent, unique in its proposal.</param>
 /// <param name="Description">What the intent does, in words for the reviewer.</param>
@@ -45,6 +46,18 @@ public sealed record Intent(string Id, string Description)
     public string? Producer { get; init; }
 
     /// <summary>
+    /// The regions of the base the agent claims the intent touches, anchored like edits; empty by default, and then the
+    /// intent's changes are not checked against regions. A change of the intent outside every anchored region is
+    /// reported by <see cref="Proposal.Review"/>.
+    /// </summary>
+    /// <exception cref="ArgumentException">The value contains null.</exception>
+    public ImmutableArray<RegionAnchor> Within
+    {
+        get => field.IsDefault ? ImmutableArray<RegionAnchor>.Empty : field;
+        init => field = !value.IsDefault && value.Contains(null!) ? throw new ArgumentException("The regions contain null.", nameof(Within)) : value;
+    }
+
+    /// <summary>
     /// The metadata of the reviewer's <see cref="Proposal.Split"/> that made this intent divisible, or <see langword="null"/>
     /// when it was not split.
     /// </summary>
@@ -60,6 +73,7 @@ public sealed record Intent(string Id, string Description)
             && Cohesion == other.Cohesion
             && Requires.SequenceEqual(other.Requires)
             && Producer == other.Producer
+            && Within.SequenceEqual(other.Within)
             && Equals(SplitBy, other.SplitBy);
 
     /// <summary>A hash code computed from the id, the description and the number of required intents.</summary>

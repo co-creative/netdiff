@@ -5,15 +5,32 @@ namespace Net.Code.DiffMatchPatch.Review;
 public sealed partial record Proposal
 {
     /// <summary>The agent edits that did not anchor, in input order.</summary>
-    public ImmutableArray<UnanchoredEdit> UnanchoredEdits => _anchoring.Unanchored;
+    public ImmutableArray<UnanchoredEdit> UnanchoredEdits => _details.Unanchored;
+
+    /// <summary>The region anchors of the intents' <see cref="Intent.Within"/> that did not anchor, in intent order.</summary>
+    public ImmutableArray<UnanchoredRegion> UnanchoredRegions => _details.UnanchoredRegions;
+
+    /// <summary>
+    /// The regions of the base an intent claims: the anchored ranges of its <see cref="Intent.Within"/>, in base order.
+    /// Empty when the intent claims none, or when none of its region anchors anchored.
+    /// </summary>
+    /// <param name="intentId">The id of the intent.</param>
+    /// <returns>The claimed regions.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="intentId"/> is null.</exception>
+    /// <exception cref="ArgumentException">The proposal has no intent with that id.</exception>
+    public ImmutableArray<TextRange> GetIntentRegions(string intentId)
+    {
+        IntentIndexOf(intentId);
+        return _details.Regions.TryGetValue(intentId, out var regions) ? regions : [];
+    }
 
     /// <summary>The edits that did not anchor and the changes that did not anchor exactly, with feedback for the agent.</summary>
     public AnchorReport AnchorReport
         => new(
             Base,
             Intents.Select(i => i.Id).ToImmutableArray(),
-            _anchoring.Options.MaxCandidates,
-            _anchoring.Unanchored,
+            _details.Options.MaxCandidates,
+            _details.Unanchored,
             Changes.Where(c => c.Origin is { Method: not AnchorMethod.Exact }).ToImmutableArray());
 
     /// <summary>
@@ -32,7 +49,7 @@ public sealed partial record Proposal
     public Proposal Reanchor(IEnumerable<AgentEdit> corrected)
     {
         if (corrected is null) throw new ArgumentNullException(nameof(corrected));
-        var unanchoredIds = new HashSet<string>(_anchoring.Unanchored.Select(u => u.Edit.Id!), StringComparer.Ordinal);
+        var unanchoredIds = new HashSet<string>(_details.Unanchored.Select(u => u.Edit.Id!), StringComparer.Ordinal);
         var edits = new List<AgentEdit>();
         var ids = new HashSet<string>(StringComparer.Ordinal);
         foreach (var edit in corrected)
@@ -44,18 +61,18 @@ public sealed partial record Proposal
             edits.Add(edit);
         }
 
-        var anchoring = new EditAnchoring(new EditAnchorer(Base, _anchoring.Options), Intents.Select(i => i.Id), _proposed);
+        var anchoring = new EditAnchoring(new EditAnchorer(Base, _details.Options), Intents.Select(i => i.Id), _proposed);
         foreach (var edit in edits)
             anchoring.Anchor(edit);
         var added = anchoring.Finish(new HashSet<string>(_proposed.Select(c => c.Id), StringComparer.Ordinal), out var stillUnanchored);
 
         var replacements = stillUnanchored.ToDictionary(u => u.Edit.Id!, StringComparer.Ordinal);
-        var unanchored = _anchoring.Unanchored
+        var unanchored = _details.Unanchored
             .Where(u => !ids.Contains(u.Edit.Id!) || replacements.ContainsKey(u.Edit.Id!))
             .Select(u => replacements.TryGetValue(u.Edit.Id!, out var replacement) ? replacement : u)
             .ToImmutableArray();
 
-        return Create(_attributedBase, Intents, _proposed.Concat(added), Id, new AnchorState(unanchored, _anchoring.Options), _decisions);
+        return Create(_attributedBase, Intents, _proposed.Concat(added), Id, _details with { Unanchored = unanchored }, _decisions);
     }
 
     /// <summary>
@@ -117,7 +134,7 @@ public sealed partial record Proposal
             intentArray,
             changes,
             proposalOptions?.Id ?? Guid.NewGuid().ToString("N"),
-            new AnchorState(unanchored, options),
+            WithRegions(new ProposalDetails { Options = options, Unanchored = unanchored }, anchoring.Anchorer, intentArray),
             ImmutableDictionary.Create<string, ChangeDecision>(StringComparer.Ordinal));
     }
 
@@ -136,14 +153,48 @@ public sealed partial record Proposal
         return list;
     }
 
-    /// <summary>The unanchored edits and the options they were anchored with, shared by the proposals derived by decisions.</summary>
-    internal sealed class AnchorState(ImmutableArray<UnanchoredEdit> unanchored, AnchorOptions options)
+    /// <summary>
+    /// Anchor the <see cref="Intent.Within"/> regions of every intent: the ranges of <see cref="RegionAnchor.Find"/> by
+    /// intent id, and the region anchors that did not anchor, in intent order.
+    /// </summary>
+    private static (ImmutableDictionary<string, ImmutableArray<TextRange>> Regions, ImmutableArray<UnanchoredRegion> Unanchored) AnchorRegions(
+        EditAnchorer anchorer, IEnumerable<Intent> intents)
     {
-        public static AnchorState None { get; } = new([], new AnchorOptions());
-
-        public ImmutableArray<UnanchoredEdit> Unanchored { get; } = unanchored;
-
-        public AnchorOptions Options { get; } = options;
+        var regions = ImmutableDictionary.CreateBuilder<string, ImmutableArray<TextRange>>(StringComparer.Ordinal);
+        var unanchored = ImmutableArray.CreateBuilder<UnanchoredRegion>();
+        foreach (var intent in intents)
+        {
+            if (intent.Within.IsEmpty) continue;
+            var ranges = new List<TextRange>();
+            foreach (var region in intent.Within)
+            {
+                var edit = region.ToEdit(intent.Id);
+                var (_, places) = anchorer.FindPlaces(edit);
+                var reason = places.Count == 0 ? UnanchoredReason.NotFound
+                    : region.Occurrence.Kind == OccurrenceKind.One && places.Count > 1 ? UnanchoredReason.Ambiguous
+                    : region.Occurrence.Kind == OccurrenceKind.Nth && region.Occurrence.N > places.Count ? UnanchoredReason.OccurrenceOutOfRange
+                    : (UnanchoredReason?)null;
+                if (reason is { } failed)
+                {
+                    var candidates = failed == UnanchoredReason.NotFound && !anchorer.Options.AllowFuzzy
+                        ? anchorer.FuzzyPlaces(edit).OrderBy(p => p.Score).ThenBy(p => p.MatchStart)
+                        : (IEnumerable<AnchorPlace>)places;
+                    unanchored.Add(new UnanchoredRegion(intent.Id, region, failed,
+                        candidates.Take(anchorer.Options.MaxCandidates).Select(p => anchorer.Candidate(p, p.Score)).ToImmutableArray()));
+                    continue;
+                }
+                var chosen = region.Occurrence.Kind switch
+                {
+                    OccurrenceKind.All => places,
+                    OccurrenceKind.Nth => [places[region.Occurrence.N - 1]],
+                    _ => places,
+                };
+                ranges.AddRange(chosen.Select(p => new TextRange(p.FindStart, p.FindEnd - p.FindStart)));
+            }
+            if (ranges.Count > 0)
+                regions[intent.Id] = ranges.OrderBy(r => r.Start).ThenBy(r => r.Length).Distinct().ToImmutableArray();
+        }
+        return (regions.ToImmutable(), unanchored.ToImmutable());
     }
 
     /// <summary>
@@ -153,6 +204,8 @@ public sealed partial record Proposal
     private sealed class EditAnchoring(EditAnchorer anchorer, IEnumerable<string> intentIds, IEnumerable<ProposedChange> existing)
     {
         private readonly HashSet<string> _intentIds = new(intentIds, StringComparer.Ordinal);
+
+        public EditAnchorer Anchorer => anchorer;
         private readonly List<Slot> _slots = existing.Select(c => new Slot(c.Start, c.Length, c.ChoiceKey, null) { Id = c.Id }).ToList();
         private readonly List<(UnanchoredEdit Edit, Slot? Overlapped)> _unanchored = [];
 

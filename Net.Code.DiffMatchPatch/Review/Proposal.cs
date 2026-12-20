@@ -21,7 +21,7 @@ public sealed partial record Proposal
     // The base with the origins of its characters: from an earlier round, or one base span for a string base.
     private readonly AttributedText _attributedBase;
     private readonly Lazy<ImmutableArray<ProposedChange>> _changes;
-    private readonly AnchorState _anchoring;
+    private readonly ProposalDetails _details;
 
     private Proposal(
         string id,
@@ -32,7 +32,7 @@ public sealed partial record Proposal
         ImmutableArray<ChoiceGroup> choiceGroups,
         ProposalIndex index,
         ImmutableDictionary<string, ChangeDecision> decisions,
-        AnchorState anchoring)
+        ProposalDetails details)
     {
         Id = id;
         _attributedBase = attributedBase;
@@ -43,7 +43,7 @@ public sealed partial record Proposal
         _proposed = proposed;
         _index = index;
         _decisions = decisions;
-        _anchoring = anchoring;
+        _details = details;
         _changes = new Lazy<ImmutableArray<ProposedChange>>(BuildChanges);
     }
 
@@ -113,7 +113,16 @@ public sealed partial record Proposal
     {
         if (intents is null) throw new ArgumentNullException(nameof(intents));
         if (changes is null) throw new ArgumentNullException(nameof(changes));
-        return Create(attributedBase, ToIntentArray(intents), changes, options?.Id ?? Guid.NewGuid().ToString("N"), AnchorState.None, ImmutableDictionary.Create<string, ChangeDecision>(StringComparer.Ordinal));
+        var intentArray = ToIntentArray(intents);
+        var anchorOptions = new AnchorOptions();
+        var details = WithRegions(new ProposalDetails { Options = anchorOptions }, new EditAnchorer(attributedBase.Text, anchorOptions), intentArray);
+        return Create(attributedBase, intentArray, changes, options?.Id ?? Guid.NewGuid().ToString("N"), details, ImmutableDictionary.Create<string, ChangeDecision>(StringComparer.Ordinal));
+    }
+
+    private static ProposalDetails WithRegions(ProposalDetails details, EditAnchorer anchorer, IEnumerable<Intent> intents)
+    {
+        var (regions, unanchored) = AnchorRegions(anchorer, intents);
+        return details with { Regions = regions, UnanchoredRegions = unanchored };
     }
 
     private static ImmutableArray<Intent> ToIntentArray(IEnumerable<Intent> intents)
@@ -129,7 +138,7 @@ public sealed partial record Proposal
         ImmutableArray<Intent> intentArray,
         IEnumerable<ProposedChange> changes,
         string id,
-        AnchorState anchoring,
+        ProposalDetails details,
         ImmutableDictionary<string, ChangeDecision> decisions)
     {
         var baseText = attributedBase.Text;
@@ -160,7 +169,7 @@ public sealed partial record Proposal
             .Select(members => new ChoiceGroup(sorted[members[0]].ChoiceKey!, members.Select(i => sorted[i].Id).ToImmutableArray()))
             .ToImmutableArray();
 
-        return new Proposal(id, attributedBase, ComputeBaseHash(baseText), intentArray, sorted, choiceGroups, index, decisions, anchoring);
+        return new Proposal(id, attributedBase, ComputeBaseHash(baseText), intentArray, sorted, choiceGroups, index, decisions, details);
     }
 
     /// <summary>Get a change with its state.</summary>
@@ -189,7 +198,7 @@ public sealed partial record Proposal
                     && _attributedBase.Equals(other._attributedBase)
                     && Intents.SequenceEqual(other.Intents)
                     && Changes.SequenceEqual(other.Changes)
-                    && UnanchoredEdits.SequenceEqual(other.UnanchoredEdits)));
+                    && _details.Equals(other._details)));
 
     /// <summary>A hash code computed from the id, the base and the number of changes.</summary>
     public override int GetHashCode() => HashCode.Combine(Id, Base, _proposed.Length);
