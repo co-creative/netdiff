@@ -137,7 +137,7 @@ public sealed partial record Proposal
         foreach (var c in _index.IntentChanges[intent])
         {
             var state = StateAt(c);
-            if (state is ChangeState.Accepted or ChangeState.Modified or ChangeState.Rejected)
+            if (state is ChangeState.Accepted or ChangeState.Modified || (state == ChangeState.Rejected && !WasStale(c)))
                 updates.Add((c, ChangeState.Pending, null));
             if (state is ChangeState.Accepted or ChangeState.Modified)
                 ReopenSuperseded(c, updates);

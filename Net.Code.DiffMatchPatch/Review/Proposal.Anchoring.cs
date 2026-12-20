@@ -266,7 +266,7 @@ public sealed partial record Proposal
 
         // The change for a place: Find's range replaced by Replace, without their common prefix and suffix; null when
         // the edit changes nothing there. An insertion is attached to the text before it when matched text precedes it.
-        private static Slot? Narrow(string baseText, AnchorPlace place, AgentEdit edit, AnchorOrigin origin)
+        internal static Slot? Narrow(string baseText, AnchorPlace place, AgentEdit edit, AnchorOrigin origin)
         {
             var matched = baseText.AsSpan(place.FindStart, place.FindEnd - place.FindStart);
             var replace = edit.Replace.AsSpan();

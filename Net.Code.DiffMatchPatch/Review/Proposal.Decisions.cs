@@ -119,6 +119,8 @@ public sealed partial record Proposal
         var state = StateAt(c);
         if (state is ChangeState.Stale or ChangeState.AlreadyApplied or ChangeState.Superseded)
             return Refuse($"The change '{IdAt(c)}' is {state} and cannot be accepted.");
+        if (WasStale(c))
+            return Refuse(StaleRejected(c));
         if (state is ChangeState.Accepted or ChangeState.Modified)
             return Unchanged;
         if (_index.ChangeGroup[c] >= 0)
@@ -149,6 +151,8 @@ public sealed partial record Proposal
         var state = StateAt(c);
         if (state is ChangeState.Stale or ChangeState.AlreadyApplied or ChangeState.Superseded)
             return Refuse($"The change '{IdAt(c)}' is {state} and cannot be modified.");
+        if (WasStale(c))
+            return Refuse(StaleRejected(c));
         var accepted = state is ChangeState.Accepted or ChangeState.Modified;
         if (_index.ChangeGroup[c] >= 0 && !accepted)
             return Refuse($"The change '{IdAt(c)}' is in the choice group '{_proposed[c].ChoiceKey}' and is not chosen; choose it with Choose before modifying it.");
@@ -166,6 +170,8 @@ public sealed partial record Proposal
             return Refuse($"The change '{IdAt(c)}' is Superseded; reopen the chosen change of the choice group '{_proposed[c].ChoiceKey}' instead.");
         if (state is ChangeState.Pending)
             return Unchanged;
+        if (WasStale(c))
+            return Refuse(StaleRejected(c));
         if (IsPartOfAtomicIntent(c))
             return Refuse($"The change '{IdAt(c)}' belongs to the atomic intent '{IntentIdAt(c)}', which is decided as a whole; use ReopenIntent, or Split the intent.");
         var updates = new List<(int, ChangeState, string?)> { (c, ChangeState.Pending, null) };
@@ -183,6 +189,8 @@ public sealed partial record Proposal
         var state = StateAt(c);
         if (state is ChangeState.Stale or ChangeState.AlreadyApplied)
             return Refuse($"The change '{IdAt(c)}' is {state} and cannot be chosen.");
+        if (WasStale(c))
+            return Refuse(StaleRejected(c));
         if (state is ChangeState.Accepted or ChangeState.Modified)
             return Unchanged;
         var updates = new List<(int, ChangeState, string?)> { (c, ChangeState.Accepted, null) };
@@ -282,6 +290,12 @@ public sealed partial record Proposal
     private string IdAt(int c) => _proposed[c].Id;
 
     private string? IntentIdAt(int c) => _proposed[c].IntentId;
+
+    // A change a rebase made stale has no valid place in the base: once rejected, it stays rejected.
+    private bool WasStale(int c) => _proposed[c].StaleRange is not null;
+
+    private string StaleRejected(int c)
+        => $"The change '{IdAt(c)}' was made stale by a rebase and was rejected; a stale change can only stay rejected.";
 
     private bool IsPartOfAtomicIntent(int c)
     {

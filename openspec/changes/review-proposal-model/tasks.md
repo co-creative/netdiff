@@ -39,10 +39,10 @@
 
 ## 6. Rebase and merge of proposals
 
-- [ ] 6.1 Write failing tests `RebaseTests` for every proposal-rebase scenario (moved change keeps its decision, already applied, stale with `StaleRange`, mismatched change set throws, moved sentence re-anchored and reset to `Pending`, re-anchoring off, rebase onto the same text, cancellation)
-- [ ] 6.2 Implement `Rebase` (both overloads), `RebaseOptions`, `RebaseResult` and `ChangeRebaseOutcome` on `ChangeSet.MapThrough` (design R12); turns 6.1 green
-- [ ] 6.3 Write failing tests `RebaseTests.BriefRangesMove` (scope moves, a modified range grows, a deleted range is removed and reported) and `RebaseTests.UnanchoredEditsRetry`; then map the brief and retry unanchored edits
-- [ ] 6.4 Write failing test `RebaseTests.ExternalOriginOnAttributedBase` (spec scenario "The person's edits during rebase"); then map base spans through the base change set
+- [x] 6.1 Write failing tests `RebaseTests` for every proposal-rebase scenario (moved change keeps its decision, already applied, stale with `StaleRange`, mismatched change set throws, moved sentence re-anchored and reset to `Pending`, re-anchoring off, rebase onto the same text, cancellation)
+- [x] 6.2 Implement `Rebase` (both overloads), `RebaseOptions`, `RebaseResult` and `ChangeRebaseOutcome` on `ChangeSet.MapThrough` (design R12); turns 6.1 green
+- [x] 6.3 Write failing tests `RebaseTests.BriefRangesMove` (scope moves, a modified range grows, a deleted range is removed and reported) and `RebaseTests.UnanchoredEditsRetry`; then map the brief and retry unanchored edits
+- [x] 6.4 Write failing test `RebaseTests.ExternalOriginOnAttributedBase` (spec scenario "The person's edits during rebase"); then map base spans through the base change set
 - [ ] 6.5 Write failing tests `ProposalMergeTests` (two agents, duplicates, different bases, id clash, joining an existing choice group, accepted changes reset); then implement `Proposal.Merge` (design R13)
 
 ## 7. Brief and review report

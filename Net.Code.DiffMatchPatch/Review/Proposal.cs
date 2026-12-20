@@ -118,7 +118,9 @@ public sealed partial record Proposal
         var intentArray = ToIntentArray(intents);
         var anchorOptions = new AnchorOptions();
         var details = WithRegions(new ProposalDetails { Options = anchorOptions }, new EditAnchorer(attributedBase.Text, anchorOptions), intentArray);
-        return Create(attributedBase, intentArray, changes, options?.Id ?? Guid.NewGuid().ToString("N"), details, ImmutableDictionary.Create<string, ChangeDecision>(StringComparer.Ordinal));
+        // Only a rebase makes a change stale; a change given by the application starts afresh.
+        var fresh = changes.Select(c => c?.StaleRange is null ? c : c with { StaleRange = null });
+        return Create(attributedBase, intentArray, fresh!, options?.Id ?? Guid.NewGuid().ToString("N"), details, ImmutableDictionary.Create<string, ChangeDecision>(StringComparer.Ordinal));
     }
 
     private static ProposalDetails WithRegions(ProposalDetails details, EditAnchorer anchorer, IEnumerable<Intent> intents)
@@ -165,7 +167,7 @@ public sealed partial record Proposal
             .Select(x => x.change)
             .ToImmutableArray();
 
-        CheckOverlaps(sorted);
+        CheckOverlaps(sorted, decisions);
         var index = ProposalIndex.Create(intentArray, sorted);
         var choiceGroups = index.GroupChanges
             .Select(members => new ChoiceGroup(sorted[members[0]].ChoiceKey!, members.Select(i => sorted[i].Id).ToImmutableArray()))
@@ -220,12 +222,15 @@ public sealed partial record Proposal
         static char HexDigit(int value) => (char)(value < 10 ? '0' + value : 'a' + value - 10);
     }
 
-    private static void CheckOverlaps(ImmutableArray<ProposedChange> sorted)
+    private static void CheckOverlaps(ImmutableArray<ProposedChange> sorted, ImmutableDictionary<string, ChangeDecision> decisions)
     {
         // The changes that can still overlap the current one: those that end after its start, and insertions at its start.
+        // Stale and already applied changes have no place in the base of their own and never render: they are left out.
         var active = new List<ProposedChange>();
         foreach (var change in sorted)
         {
+            if (change.StaleRange is not null || (decisions.TryGetValue(change.Id, out var decision) && decision.State is ChangeState.Stale or ChangeState.AlreadyApplied))
+                continue;
             active.RemoveAll(earlier => earlier.End < change.Start || (earlier.End == change.Start && earlier.Length > 0));
             foreach (var earlier in active)
             {

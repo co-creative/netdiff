@@ -64,6 +64,12 @@ public sealed record ProposedChange(string Id, string? IntentId, int Start, int 
     /// </summary>
     public AnchorOrigin? Origin { get; init; }
 
+    /// <summary>
+    /// For a change a rebase made <see cref="ChangeState.Stale"/>: its range in the base before that rebase, for display;
+    /// otherwise <see langword="null"/>. Such a change takes no part in rendering, and can only be rejected.
+    /// </summary>
+    public TextRange? StaleRange { get; internal init; }
+
     /// <summary>The state of the change; <see cref="ChangeState.Pending"/> until a decision is made.</summary>
     public ChangeState State { get; internal init; }
 
