@@ -176,6 +176,20 @@ public sealed partial record Proposal
         return new Proposal(id, attributedBase, ComputeBaseHash(baseText), intentArray, sorted, choiceGroups, index, decisions, details);
     }
 
+    /// <summary>A proposal from its stored parts, checked as <see cref="Create(AttributedText, ImmutableArray{Intent}, IEnumerable{ProposedChange}, string, ProposalDetails, ImmutableDictionary{string, ChangeDecision})"/> checks them.</summary>
+    internal static Proposal Restore(
+        AttributedText attributedBase,
+        ImmutableArray<Intent> intents,
+        IEnumerable<ProposedChange> changes,
+        string id,
+        ProposalDetails details,
+        ImmutableDictionary<string, ChangeDecision> decisions)
+        => Create(attributedBase, intents, changes, id, details, decisions);
+
+    internal ProposalDetails Details => _details;
+
+    internal AttributedText AttributedBase => _attributedBase;
+
     /// <summary>Get a change with its state.</summary>
     /// <param name="changeId">The id of the change.</param>
     /// <returns>The change.</returns>

@@ -53,8 +53,8 @@
 
 ## 8. JSON
 
-- [ ] 8.1 Write failing tests `ProposalJsonTests` (round trip, unresolved invariant, tampered base, newer format, unknown properties ignored, invalid structure with JSON path)
-- [ ] 8.2 Implement `ProposalJson` with a source-generated `JsonSerializerContext` (design R16); turns 8.1 green
+- [x] 8.1 Write failing tests `ProposalJsonTests` (round trip, unresolved invariant, tampered base, newer format, unknown properties ignored, invalid structure with JSON path)
+- [x] 8.2 Implement `ProposalJson` with a source-generated `JsonSerializerContext` (design R16); turns 8.1 green
 - [ ] 8.3 Write failing tests `AgentEditJsonTests` (one bad edit among good ones, not JSON, bare array, occurrence forms, intents); then implement `AgentEditJson.Parse`
 - [ ] 8.4 Write `AgentEditJson.Schema` and test `AgentEditJsonTests.SchemaAndParserAgree` over a checked-in corpus of schema-valid documents; implement `AnchorReport.ToFeedbackJson()` with test `AnchorFeedbackTests.Json`
 - [ ] 8.5 Add an AOT smoke test project that publishes with `PublishAot` in CI and round-trips a proposal; fail on trim or AOT warnings from the library
