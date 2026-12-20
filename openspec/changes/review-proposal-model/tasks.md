@@ -34,8 +34,8 @@
 
 ## 5. Hybrid input
 
-- [ ] 5.1 Write failing tests `HybridTests` (unclaimed change, unrealised claim, a claim that does not anchor, accepting everything renders the target, as a property over generated texts)
-- [ ] 5.2 Implement `Proposal.FromText` with `HybridOptions` (design R11); turns 5.1 green
+- [x] 5.1 Write failing tests `HybridTests` (unclaimed change, unrealised claim, a claim that does not anchor, accepting everything renders the target, as a property over generated texts)
+- [x] 5.2 Implement `Proposal.FromText` with `HybridOptions` (design R11); turns 5.1 green
 
 ## 6. Rebase and merge of proposals
 

@@ -168,28 +168,11 @@ public sealed partial record Proposal
             var ranges = new List<TextRange>();
             foreach (var region in intent.Within)
             {
-                var edit = region.ToEdit(intent.Id);
-                var (_, places) = anchorer.FindPlaces(edit);
-                var reason = places.Count == 0 ? UnanchoredReason.NotFound
-                    : region.Occurrence.Kind == OccurrenceKind.One && places.Count > 1 ? UnanchoredReason.Ambiguous
-                    : region.Occurrence.Kind == OccurrenceKind.Nth && region.Occurrence.N > places.Count ? UnanchoredReason.OccurrenceOutOfRange
-                    : (UnanchoredReason?)null;
-                if (reason is { } failed)
-                {
-                    var candidates = failed == UnanchoredReason.NotFound && !anchorer.Options.AllowFuzzy
-                        ? anchorer.FuzzyPlaces(edit).OrderBy(p => p.Score).ThenBy(p => p.MatchStart)
-                        : (IEnumerable<AnchorPlace>)places;
-                    unanchored.Add(new UnanchoredRegion(intent.Id, region, failed,
-                        candidates.Take(anchorer.Options.MaxCandidates).Select(p => anchorer.Candidate(p, p.Score)).ToImmutableArray()));
-                    continue;
-                }
-                var chosen = region.Occurrence.Kind switch
-                {
-                    OccurrenceKind.All => places,
-                    OccurrenceKind.Nth => [places[region.Occurrence.N - 1]],
-                    _ => places,
-                };
-                ranges.AddRange(chosen.Select(p => new TextRange(p.FindStart, p.FindEnd - p.FindStart)));
+                var location = anchorer.Locate(region.ToEdit(intent.Id));
+                if (location.Failure is { } failed)
+                    unanchored.Add(new UnanchoredRegion(intent.Id, region, failed, location.Candidates));
+                else
+                    ranges.AddRange(location.Chosen.Select(x => new TextRange(x.Place.FindStart, x.Place.FindEnd - x.Place.FindStart)));
             }
             if (ranges.Count > 0)
                 regions[intent.Id] = ranges.OrderBy(r => r.Start).ThenBy(r => r.Length).Distinct().ToImmutableArray();
@@ -217,34 +200,11 @@ public sealed partial record Proposal
                 return;
             }
 
-            var (method, places) = anchorer.FindPlaces(edit);
-            if (places.Count == 0)
+            var (method, chosen, failure, candidates) = anchorer.Locate(edit);
+            if (failure is { } reason)
             {
-                var closest = anchorer.Options.AllowFuzzy ? places : anchorer.FuzzyPlaces(edit);
-                Fail(edit, UnanchoredReason.NotFound, closest.OrderBy(p => p.Score).ThenBy(p => p.MatchStart).Select(p => anchorer.Candidate(p, p.Score)));
+                Fail(edit, reason, candidates);
                 return;
-            }
-
-            var chosen = new List<(AnchorPlace Place, int Number)>();
-            switch (edit.Occurrence.Kind)
-            {
-                case OccurrenceKind.All:
-                    chosen.AddRange(places.Select((p, i) => (p, i + 1)));
-                    break;
-                case OccurrenceKind.Nth when edit.Occurrence.N <= places.Count:
-                    chosen.Add((places[edit.Occurrence.N - 1], edit.Occurrence.N));
-                    break;
-                case OccurrenceKind.Nth:
-                    Fail(edit, UnanchoredReason.OccurrenceOutOfRange, places.Select(p => anchorer.Candidate(p, p.Score)));
-                    return;
-                default:
-                    if (places.Count > 1)
-                    {
-                        Fail(edit, UnanchoredReason.Ambiguous, places.Select(p => anchorer.Candidate(p, p.Score)));
-                        return;
-                    }
-                    chosen.Add((places[0], 1));
-                    break;
             }
 
             var slots = new List<Slot>();

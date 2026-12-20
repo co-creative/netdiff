@@ -21,12 +21,20 @@ internal sealed record ProposalDetails
     /// <summary>The region anchors that did not anchor, in intent order.</summary>
     public ImmutableArray<UnanchoredRegion> UnanchoredRegions { get; init; } = [];
 
+    /// <summary>The ids of the changes of a hybrid proposal that no claim explains, in base order.</summary>
+    public ImmutableArray<string> Unclaimed { get; init; } = [];
+
+    /// <summary>The claims of a hybrid proposal that the target does not bear out, in input order.</summary>
+    public ImmutableArray<UnrealisedClaim> UnrealisedClaims { get; init; } = [];
+
     /// <summary>Whether <paramref name="other"/> holds the same values; the options are not compared.</summary>
     public bool Equals(ProposalDetails? other)
         => other is not null
             && (ReferenceEquals(this, other)
                 || (Unanchored.SequenceEqual(other.Unanchored)
                     && UnanchoredRegions.SequenceEqual(other.UnanchoredRegions)
+                    && Unclaimed.SequenceEqual(other.Unclaimed)
+                    && UnrealisedClaims.SequenceEqual(other.UnrealisedClaims)
                     && Regions.Count == other.Regions.Count
                     && Regions.All(pair => other.Regions.TryGetValue(pair.Key, out var ranges) && ranges.SequenceEqual(pair.Value))));
 

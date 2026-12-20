@@ -7,6 +7,13 @@ namespace Net.Code.DiffMatchPatch.Review;
 internal readonly record struct AnchorPlace(int MatchStart, int MatchEnd, int FindStart, int FindEnd, double Score);
 
 /// <summary>
+/// Where an edit anchored: the method and the chosen places with their 1-based numbers, or, when it did not anchor, the
+/// reason and the candidates.
+/// </summary>
+internal readonly record struct AnchorLocation(
+    AnchorMethod Method, List<(AnchorPlace Place, int Number)> Chosen, UnanchoredReason? Failure, ImmutableArray<AnchorCandidate> Candidates);
+
+/// <summary>
 /// Finds the places of agent edits in one base text by the anchoring ladder: exact, white-space-normalised, then fuzzy.
 /// The normalised base and the line starts are built on first use; an instance is used from one thread at a time.
 /// </summary>
@@ -40,6 +47,36 @@ internal sealed class EditAnchorer(string baseText, AnchorOptions options)
             if (places.Count > 0) return (AnchorMethod.Fuzzy, places);
         }
         return (AnchorMethod.Exact, places);
+    }
+
+    /// <summary>
+    /// Anchor an edit by the ladder and apply its <see cref="AgentEdit.Occurrence"/>: the chosen places with their 1-based
+    /// numbers among the places found, or why there are none, with the candidates to report.
+    /// </summary>
+    public AnchorLocation Locate(AgentEdit edit)
+    {
+        var (method, places) = FindPlaces(edit);
+        if (places.Count == 0)
+        {
+            var closest = Options.AllowFuzzy ? places : FuzzyPlaces(edit);
+            return Failed(UnanchoredReason.NotFound, closest.OrderBy(p => p.Score).ThenBy(p => p.MatchStart));
+        }
+        switch (edit.Occurrence.Kind)
+        {
+            case OccurrenceKind.All:
+                return new AnchorLocation(method, places.Select((p, i) => (p, i + 1)).ToList(), null, []);
+            case OccurrenceKind.Nth when edit.Occurrence.N <= places.Count:
+                return new AnchorLocation(method, [(places[edit.Occurrence.N - 1], edit.Occurrence.N)], null, []);
+            case OccurrenceKind.Nth:
+                return Failed(UnanchoredReason.OccurrenceOutOfRange, places);
+            default:
+                return places.Count > 1
+                    ? Failed(UnanchoredReason.Ambiguous, places)
+                    : new AnchorLocation(method, [(places[0], 1)], null, []);
+        }
+
+        AnchorLocation Failed(UnanchoredReason reason, IEnumerable<AnchorPlace> candidates)
+            => new(method, [], reason, candidates.Take(Options.MaxCandidates).Select(p => Candidate(p, p.Score)).ToImmutableArray());
     }
 
     /// <summary>The 1-based line and column of an offset in the base.</summary>
