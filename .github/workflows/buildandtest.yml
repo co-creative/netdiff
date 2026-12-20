@@ -25,5 +25,9 @@ jobs:
       run: dotnet test Net.Code.DiffMatchPatch.slnx --no-build -c Release --verbosity normal
     - name: Test against the netstandard2.1 build
       run: dotnet test Net.Code.DiffMatchPatch.slnx -c Release --verbosity normal -p:LibraryTargetFramework=netstandard2.1
+    - name: Publish and run the native AOT smoke test (fails on trim or AOT warnings)
+      run: |
+        dotnet publish Net.Code.DiffMatchPatch.AotSmokeTest/Net.Code.DiffMatchPatch.AotSmokeTest.csproj -c Release -o aot
+        ./aot/Net.Code.DiffMatchPatch.AotSmokeTest
     - name: Pack
       run: dotnet pack Net.Code.DiffMatchPatch/Net.Code.DiffMatchPatch.csproj --no-build -c Release -o artifacts

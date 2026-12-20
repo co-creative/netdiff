@@ -1,4 +1,5 @@
 <Solution>
+  <Project Path="Net.Code.DiffMatchPatch.AotSmokeTest/Net.Code.DiffMatchPatch.AotSmokeTest.csproj" />
   <Project Path="Net.Code.DiffMatchPatch.PerformanceTest/Net.Code.DiffMatchPatch.PerformanceTest.csproj" />
   <Project Path="Net.Code.DiffMatchPatch.Site/Net.Code.DiffMatchPatch.Site.csproj" />
   <Project Path="Net.Code.DiffMatchPatch.Tests/Net.Code.DiffMatchPatch.Tests.csproj" />
