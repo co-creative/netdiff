@@ -43,7 +43,7 @@
 - [x] 6.2 Implement `Rebase` (both overloads), `RebaseOptions`, `RebaseResult` and `ChangeRebaseOutcome` on `ChangeSet.MapThrough` (design R12); turns 6.1 green
 - [x] 6.3 Write failing tests `RebaseTests.BriefRangesMove` (scope moves, a modified range grows, a deleted range is removed and reported) and `RebaseTests.UnanchoredEditsRetry`; then map the brief and retry unanchored edits
 - [x] 6.4 Write failing test `RebaseTests.ExternalOriginOnAttributedBase` (spec scenario "The person's edits during rebase"); then map base spans through the base change set
-- [ ] 6.5 Write failing tests `ProposalMergeTests` (two agents, duplicates, different bases, id clash, joining an existing choice group, accepted changes reset); then implement `Proposal.Merge` (design R13)
+- [x] 6.5 Write failing tests `ProposalMergeTests` (two agents, duplicates, different bases, id clash, joining an existing choice group, accepted changes reset); then implement `Proposal.Merge` (design R13)
 
 ## 7. Brief and review report
 

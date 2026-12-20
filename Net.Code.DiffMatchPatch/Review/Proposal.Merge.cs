@@ -1,0 +1,174 @@
+using System.Globalization;
+
+namespace Net.Code.DiffMatchPatch.Review;
+
+public sealed partial record Proposal
+{
+    /// <summary>
+    /// Merge another proposal over the same base into this one, for example the proposals of two agents. The result has
+    /// this proposal's id and base, the intents and changes of both with their decisions, and the union of both briefs
+    /// (an empty scope, the whole base, wins). A change of <paramref name="other"/> with the same range and replacement
+    /// as a change of this proposal is left out and listed in <see cref="ProposalMergeResult.Duplicates"/>. Changes that
+    /// overlap are put in one choice group: an existing group they belong to, or a new one with the key <c>"merge-1"</c>,
+    /// <c>"merge-2"</c>, ...; the changes of such a group are decided afresh: accepted, modified and superseded ones become
+    /// pending. A choice key of <paramref name="other"/> that this proposal also uses is renamed (<c>"key-2"</c>, ...),
+    /// because the two groups are not alternatives to each other unless their changes overlap. Ids are never renamed: an
+    /// application that runs several agents gives each its own prefix.
+    /// </summary>
+    /// <param name="other">A proposal over the same base text.</param>
+    /// <returns>The merged proposal and the duplicates.</returns>
+    /// <exception cref="ArgumentNullException"><paramref name="other"/> is null.</exception>
+    /// <exception cref="ArgumentException">
+    /// The bases differ, or the proposals have a change id (other than of a duplicate) or an intent id in common.
+    /// </exception>
+    public ProposalMergeResult Merge(Proposal other)
+    {
+        if (other is null) throw new ArgumentNullException(nameof(other));
+        if (other.BaseHash != BaseHash)
+            throw new ArgumentException("The proposals have different base texts.", nameof(other));
+
+        var mine = new HashSet<(int, int, string)>(_proposed.Select(c => (c.Start, c.Length, c.NewText)));
+        var duplicates = ImmutableArray.CreateBuilder<ProposedChange>();
+        var theirs = new List<ProposedChange>();
+        for (var i = 0; i < other._proposed.Length; i++)
+        {
+            var change = other._proposed[i];
+            if (mine.Contains((change.Start, change.Length, change.NewText)))
+                duplicates.Add(other.ChangeAt(i));
+            else
+                theirs.Add(change);
+        }
+
+        var changeIds = new HashSet<string>(_proposed.Select(c => c.Id), StringComparer.Ordinal);
+        foreach (var change in theirs.Where(c => !changeIds.Add(c.Id)))
+            throw new ArgumentException($"Both proposals have a change '{change.Id}'; give the changes of each agent their own prefix.", nameof(other));
+        var intentIds = new HashSet<string>(Intents.Select(i => i.Id), StringComparer.Ordinal);
+        foreach (var intent in other.Intents.Where(i => !intentIds.Add(i.Id)))
+            throw new ArgumentException($"Both proposals have an intent '{intent.Id}'; give the intents of each agent their own prefix.", nameof(other));
+
+        // The other proposal's choice keys: renamed where this proposal uses the same key, dropped where a duplicate
+        // left a group with one change.
+        var usedKeys = new HashSet<string>(_proposed.Concat(other._proposed).Select(c => c.ChoiceKey).OfType<string>(), StringComparer.Ordinal);
+        var myKeys = new HashSet<string>(_proposed.Select(c => c.ChoiceKey).OfType<string>(), StringComparer.Ordinal);
+        var renamed = new Dictionary<string, string>(StringComparer.Ordinal);
+        var keyCounts = theirs.Where(c => c.ChoiceKey is not null).GroupBy(c => c.ChoiceKey!).ToDictionary(g => g.Key, g => g.Count());
+        theirs = theirs.Select(change =>
+        {
+            if (change.ChoiceKey is not { } key) return change;
+            if (keyCounts[key] < 2) return change with { ChoiceKey = null };
+            if (!myKeys.Contains(key)) return change;
+            if (!renamed.TryGetValue(key, out var fresh))
+            {
+                var n = 2;
+                do fresh = key + "-" + (n++).ToString(CultureInfo.InvariantCulture);
+                while (!usedKeys.Add(fresh));
+                renamed.Add(key, fresh);
+            }
+            return change with { ChoiceKey = fresh };
+        }).ToList();
+
+        var decisions = _decisions.ToBuilder();
+        foreach (var change in theirs)
+        {
+            if (other._decisions.TryGetValue(change.Id, out var decision))
+                decisions[change.Id] = decision;
+        }
+
+        var all = _proposed.Concat(theirs).ToList();
+        GroupConflicts(all, _proposed.Length, decisions, usedKeys);
+
+        var details = _details with
+        {
+            Brief = UniteBriefs(Brief, other.Brief),
+            Unanchored = _details.Unanchored.AddRange(other._details.Unanchored),
+            Regions = _details.Regions.SetItems(other._details.Regions),
+            UnanchoredRegions = _details.UnanchoredRegions.AddRange(other._details.UnanchoredRegions),
+            Unclaimed = _details.Unclaimed.AddRange(other._details.Unclaimed.Where(changeIds.Contains)),
+            UnrealisedClaims = _details.UnrealisedClaims.AddRange(other._details.UnrealisedClaims),
+        };
+        var merged = Create(_attributedBase, Intents.AddRange(other.Intents), all, Id, details, decisions.ToImmutable());
+        return new ProposalMergeResult(merged, duplicates.ToImmutable());
+    }
+
+    /// <summary>
+    /// Put the changes of this proposal (the first <paramref name="mineCount"/>) and of the other that overlap into choice
+    /// groups, joining the groups they are already in, and decide those groups afresh.
+    /// </summary>
+    private static void GroupConflicts(List<ProposedChange> all, int mineCount, ImmutableDictionary<string, ChangeDecision>.Builder decisions, HashSet<string> usedKeys)
+    {
+        var parent = Enumerable.Range(0, all.Count).ToArray();
+        var conflicted = new bool[all.Count];
+
+        int Find(int x)
+        {
+            while (parent[x] != x) x = parent[x] = parent[parent[x]];
+            return x;
+        }
+
+        void Union(int x, int y) => parent[Find(x)] = Find(y);
+
+        bool Placed(int i)
+            => all[i].StaleRange is null && !(decisions.TryGetValue(all[i].Id, out var d) && d.State is ChangeState.Stale or ChangeState.AlreadyApplied);
+
+        // Changes of one choice group stay together.
+        var firstWithKey = new Dictionary<string, int>(StringComparer.Ordinal);
+        for (var i = 0; i < all.Count; i++)
+        {
+            if (all[i].ChoiceKey is not { } key) continue;
+            if (firstWithKey.TryGetValue(key, out var first)) Union(i, first);
+            else firstWithKey.Add(key, i);
+        }
+
+        // A sweep in base order finds the overlapping changes of the two proposals.
+        var order = Enumerable.Range(0, all.Count).Where(Placed)
+            .OrderBy(i => all[i].Start).ThenBy(i => all[i].Length == 0 ? 0 : 1).ToList();
+        var active = new List<int>();
+        foreach (var i in order)
+        {
+            var change = all[i];
+            active.RemoveAll(a => all[a].End < change.Start || (all[a].End == change.Start && all[a].Length > 0));
+            foreach (var a in active)
+            {
+                var earlier = all[a];
+                if ((a < mineCount) == (i < mineCount)) continue;
+                if (!Overlaps(earlier.Start, earlier.Length, change.Start, change.Length)) continue;
+                if (earlier.ChoiceKey is not null && earlier.ChoiceKey == change.ChoiceKey) continue;
+                Union(a, i);
+                conflicted[a] = conflicted[i] = true;
+            }
+            active.Add(i);
+        }
+
+        var components = Enumerable.Range(0, all.Count).GroupBy(Find).Where(g => g.Any(i => conflicted[i]));
+        var merge = 0;
+        foreach (var component in components)
+        {
+            var members = component.OrderBy(i => all[i].Start).ThenBy(i => i).ToList();
+            var key = members.Select(i => all[i].ChoiceKey).FirstOrDefault(k => k is not null);
+            if (key is null)
+            {
+                do key = "merge-" + (++merge).ToString(CultureInfo.InvariantCulture);
+                while (!usedKeys.Add(key));
+            }
+            foreach (var i in members)
+            {
+                all[i] = all[i] with { ChoiceKey = key };
+                if (decisions.TryGetValue(all[i].Id, out var decision) && decision.State is ChangeState.Accepted or ChangeState.Modified or ChangeState.Superseded)
+                    decisions.Remove(all[i].Id);
+            }
+        }
+    }
+
+    private static Brief UniteBriefs(Brief first, Brief second)
+    {
+        if (first.IsEmpty) return second;
+        if (second.IsEmpty) return first;
+        return new Brief
+        {
+            Scope = first.Scope.IsEmpty || second.Scope.IsEmpty ? [] : first.Scope.Concat(second.Scope).Distinct().ToImmutableArray(),
+            Protect = first.Protect.Concat(second.Protect).Distinct().ToImmutableArray(),
+            Preserve = first.Preserve.Concat(second.Preserve).Distinct().ToImmutableArray(),
+            Invariants = first.Invariants.Concat(second.Invariants).Distinct().ToImmutableArray(),
+        };
+    }
+}
