@@ -8,9 +8,9 @@ description: Diff, match and patch plain text in .NET. Compute the differences b
 <section class="hero">
 <div class="wrap">
 <div>
-<span class="badge"><b>2.0</b> · .NET Standard 2.1 · Apache 2.0</span>
+<span class="badge"><b>2.0</b> · .NET 10 · .NET Standard 2.1 · Apache 2.0</span>
 <h1>Diff, match and patch, <em>for .NET</em>.</h1>
-<p>Net.Code.DiffMatchPatch finds the differences between two texts, by character, word or line, turns them into patches, and applies those patches to a text that may have changed in the meantime. It merges two edited versions of a text with explicit conflicts, and gives a model of a diff that a UI can show. It is a C# evolution of Neil Fraser's <a href="https://github.com/google/diff-match-patch">diff-match-patch</a>: the same algorithms and text formats, with immutable results.</p>
+<p>Net.Code.DiffMatchPatch finds the differences between two texts, by character, word or line, turns them into patches, and applies those patches to a text that may have changed in the meantime. It merges two edited versions of a text with explicit conflicts, gives a model of a diff that a UI can show, and lets people review the changes agents propose. It is a C# evolution of Neil Fraser's <a href="https://github.com/google/diff-match-patch">diff-match-patch</a>: the same algorithms and text formats, with immutable results.</p>
 <div class="actions">
 <a class="button primary large" href="QUICKSTART.html">Get started</a>
 <a class="button large" href="INSTALL.html">Install</a>
@@ -54,6 +54,7 @@ foreach (var diff in diffs)
 <a class="card" href="CHANGE_SETS.html"><span class="eyebrow">Anchor</span><h3>Change sets</h3><p>Edits anchored to a base text. Map positions and ranges through them, compose them, undo them.</p><span class="more">Use change sets →</span></a>
 <a class="card" href="MERGE.html"><span class="eyebrow">Combine</span><h3>Merge texts</h3><p>Merge two edited versions of a text. Conflicts are reported, never resolved for you.</p><span class="more">Merge texts →</span></a>
 <a class="card" href="RENDERING.html"><span class="eyebrow">Show</span><h3>Render diffs</h3><p>Hunks, line numbers and inline word changes for a UI, and unified diff text for tools.</p><span class="more">Render diffs →</span></a>
+<a class="card" href="REVIEW.html"><span class="eyebrow">Review</span><h3>Review proposed changes</h3><p>Agents propose edits with their reasons; people accept, reject or rewrite them and see where every word came from.</p><span class="more">Review changes →</span></a>
 </div>
 </div>
 </section>
@@ -79,6 +80,32 @@ var result = patches.Apply("The quick brown fox jumps over the sleeping cat.");
 
 Console.WriteLine(result.Text); // The quick red fox jumps over the sleeping cat.
 Console.WriteLine(result.AllApplied); // True
+```
+
+</div>
+</div>
+</section>
+
+<section>
+<div class="wrap split">
+<div>
+<h2>Review what agents propose</h2>
+<p class="lead">An agent describes its changes as text to find and replace, grouped by intent. Edits it cannot place are not guessed: they come back with feedback the agent can act on.</p>
+<p>The reviewer decides per change or per intent, the brief checks what may and must not change, and the review report puts what needs attention first. Proposals survive changes to the text, and can be stored as JSON. <a href="REVIEW.html">Review proposed changes →</a></p>
+</div>
+<div>
+
+```csharp
+using Net.Code.DiffMatchPatch.Review;
+
+var proposal = Proposal.FromEdits(
+    "The Buyer shall pay within 30 days. The Buyer may terminate.",
+    [new Intent("i1", "Use the defined term Purchaser")],
+    [new AgentEdit("i1", "Buyer", "Purchaser") { Occurrence = Occurrence.All }]);
+
+var reviewed = proposal.AcceptIntent("i1");
+Console.WriteLine(reviewed.Apply());
+// The Purchaser shall pay within 30 days. The Purchaser may terminate.
 ```
 
 </div>

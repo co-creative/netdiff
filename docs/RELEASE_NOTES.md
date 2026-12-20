@@ -2,7 +2,7 @@
 
 ## 2.0.0
 
-2.0 adds word and line diffs, a structured result for `Apply`, change sets, three-way merge and a render model for diffs, and cleans up the API. It breaks the 1.0 API; the list below gives the migration for each break. The delta and patch text formats are unchanged: `ToDelta`, `FromDelta`, `PatchList.ToText` and `PatchList.Parse` read and write the same text as 1.0 and the original.
+2.0 adds word and line diffs, a structured result for `Apply`, change sets, three-way merge, a render model for diffs and an experimental API for reviewing the changes agents propose, and cleans up the API. It breaks the 1.0 API; the list below gives the migration for each break. The delta and patch text formats are unchanged: `ToDelta`, `FromDelta`, `PatchList.ToText` and `PatchList.Parse` read and write the same text as 1.0 and the original.
 
 ### New
 
@@ -12,6 +12,14 @@
 - **Three-way merge.** `Merge.Compute(baseText, ours, theirs, MergeOptions?, CancellationToken)` returns regions over the base, with conflicts that the caller resolves with `Resolve`. See [Merging texts](MERGE.md).
 - **Render model.** `UnifiedDiff.Create(oldText, newText, UnifiedDiffOptions?, CancellationToken)` returns hunks with context lines, line numbers and inline changes, and `ToText()` writes the unified diff text of GNU diff. See [Rendering diffs](RENDERING.md).
 - **Patch options.** `Patch.Compute(text1, text2, PatchOptions?, CancellationToken)` with `Timeout`, `EditCost` and `Margin`.
+- **Fuzzy search.** `Match.Find(text, pattern, expectedLocation, MatchSettings?)`, the original's `match_main`, returns the place and score of the best match. See [Finding a pattern](FUZZY_PATCHING.md#finding-a-pattern).
+- **Review of proposed changes (experimental).** The namespace `Net.Code.DiffMatchPatch.Review`, marked `[Experimental("DMP0001")]`: its API can still change in a 2.x minor version. See [Install](INSTALL.md#the-review-api-is-experimental).
+  - `Proposal`: an immutable set of changes over a base text, grouped by intent, with decisions (`Accept`, `Reject`, `Modify`, `Choose`, `Reopen`, per intent, `Split`) whose rules the proposal enforces, choice groups for alternatives, and rendering with the origin of every character (`AttributedText`). See [Reviewing proposed changes](REVIEW.md).
+  - Agent edits: `AgentEdit` (find, replace, context, occurrence) anchored exactly, with white space normalised, or fuzzily; edits that do not anchor are kept with candidates, `AnchorReport.ToFeedback()` and `ToFeedbackJson()` tell the agent how to fix them, and `Reanchor` takes the corrections. `Proposal.FromText` reads agents that return the whole text, with their claims. See [Agent edits](AGENT_EDITS.md).
+  - `Brief` (scope, protected ranges, preserved patterns, custom `IInvariant`s) and `Proposal.Review()`, a report that lists what needs attention first. See [Briefs and the review report](REVIEW_BRIEF.md).
+  - `Proposal.Rebase` onto a changed base, with the editor's change set or a diff, and `Proposal.Merge` of two proposals over one base. See [Rebasing and merging proposals](REVIEW_REBASE.md).
+  - JSON: `ProposalJson` stores proposals in the versioned format `"dmp.proposal/1"`; `AgentEditJson.Parse` reads agent output leniently, and `AgentEditJson.Schema` is the JSON Schema for tool definitions. Serialization works with trimming and native AOT.
+- **Targets and dependencies.** The package targets `net10.0` as well as `netstandard2.1`; the `net10.0` build is trimmable and AOT-compatible. It depends on System.Text.Json, besides System.Collections.Immutable; on `net10.0` both are part of the framework, so the packages are only referenced for `netstandard2.1`.
 - **XML documentation** on every public type and member, in the package.
 
 ### Breaking changes
@@ -39,13 +47,14 @@ The original is the reference for the algorithms and the text formats. 2.0 diffe
 
 - **V1. Word and line granularity** are options of `Diff.Compute`. The original has line mode only as a recipe (`diff_linesToChars`) and word mode as an exercise. Reason: diffs that people review need words and lines, and defining the tokens makes the results stable.
 - **V2. `Apply` reports per patch of the list**, with its fragments and a `Partial` status; the original returns a `bool` per fragment, after splitting patches longer than 32 characters. Statuses and positions ignore the padding `Apply` adds internally, so a patch whose text is found unchanged is `Exact` even where the original's code takes its path for imperfect matches. The text and which fragments apply are the same. Reason: a program must be able to map results to its own patches, and "exact" must mean that the patch's text was found unchanged.
-- **V3. `ChangeSet`, `Merge` and `UnifiedDiff`** have no counterpart in the original. Reason: reviewing and merging changes needs them.
+- **V3. `ChangeSet`, `Merge`, `UnifiedDiff` and the review API** have no counterpart in the original. Reason: reviewing and merging changes needs them.
 - **V4. Cancellation throws** `OperationCanceledException`; the time limit is `DiffOptions.Timeout`. The original has no cancellation, only `Diff_Timeout`. Reason: a cancelled operation must not look like a valid result.
 - **V5. `FromDelta` checks the whole delta** when it is called. The same exceptions, raised at the call.
 - **V6. Arguments are checked** and throw `ArgumentException`s where the original fails later or gives wrong results.
 - **V7. A patch margin of 0** makes patches without context. The original's `patch_addContext` loops forever with `Patch_Margin = 0`. Reason: a valid argument must not hang.
 - **V8. `PatchMargin` must be less than 16** for `Apply`, which throws `ArgumentOutOfRangeException` otherwise. With a margin of 16 or more (half the 32-bit width of the fuzzy match), `patch_splitMax` makes no progress and loops forever, in the original and in 1.0. Reason: an argument error is better than a hang.
 - **V9. The line speed-up gives the 1.0 results, not the original's.** With `LineSpeedup = true` (the default), the diff differs from the C# original's `diff_main` for 178 of the 1,200 pairs in the differential test corpus, mostly in how equalities are split, in a few cases in where an edit sits. Both are valid diffs. This is the 1.0 behaviour, unchanged in 2.0. With `LineSpeedup = false`, the result is the original's.
+- **V10. Agent edits longer than 32 characters are placed fuzzily** by matching their first 32 characters with Bitap and then checking the whole against the threshold with an edit distance. The original's `match_main` cannot match patterns longer than 32 characters; its `patch_apply` uses this head-and-tail approach for long deletions only. Reason: agents anchor on whole phrases and sentences, usually longer than 32 characters. This is the one place where the review API extends an algorithm of the original.
 
 ### Fixed
 

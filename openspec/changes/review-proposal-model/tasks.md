@@ -69,12 +69,12 @@
 
 ## 10. Docs and release notes
 
-- [ ] 10.1 Add `docs/REVIEW.md` (proposals, changes, states, intents, choice groups, decisions, rendering, provenance)
-- [ ] 10.2 Add `docs/AGENT_EDITS.md` (the edit language, anchoring methods, unanchored edits, the feedback loop with a worked example, hybrid input, JSON Schema for tool definitions)
-- [ ] 10.3 Add `docs/REVIEW_BRIEF.md` (scope, protect, preserve, invariants, the review report and its order) and `docs/REVIEW_REBASE.md` (rebase outcomes, re-anchoring, editor change sets, merging proposals, provenance across rounds)
-- [ ] 10.4 List the four pages in `docs/site.json` in a new "Review" section; update `docs/index.md` and `README.md` with a short review example
-- [ ] 10.5 Add the review features, the target and dependency change, `DMP0001`, and divergence V10 to the `## 2.0.0` section of `docs/RELEASE_NOTES.md`; add V10 to `docs/COMING_FROM_GOOGLE.md`
-- [ ] 10.6 Check every new ```` ```csharp ```` block compiles with `DocumentationSnippetTests` (suppressing `DMP0001` in the snippet project) and the site builds without broken links
+- [x] 10.1 Add `docs/REVIEW.md` (proposals, changes, states, intents, choice groups, decisions, rendering, provenance)
+- [x] 10.2 Add `docs/AGENT_EDITS.md` (the edit language, anchoring methods, unanchored edits, the feedback loop with a worked example, hybrid input, JSON Schema for tool definitions)
+- [x] 10.3 Add `docs/REVIEW_BRIEF.md` (scope, protect, preserve, invariants, the review report and its order) and `docs/REVIEW_REBASE.md` (rebase outcomes, re-anchoring, editor change sets, merging proposals, provenance across rounds)
+- [x] 10.4 List the four pages in `docs/site.json` in a new "Review" section; update `docs/index.md` and `README.md` with a short review example
+- [x] 10.5 Add the review features, the target and dependency change, `DMP0001`, and divergence V10 to the `## 2.0.0` section of `docs/RELEASE_NOTES.md`; add V10 to `docs/COMING_FROM_GOOGLE.md`
+- [x] 10.6 Check every new ```` ```csharp ```` block compiles with `DocumentationSnippetTests` (suppressing `DMP0001` in the snippet project) and the site builds without broken links
 
 ## 11. Finish
 

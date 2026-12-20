@@ -156,3 +156,16 @@ Console.WriteLine(strict.Patches[0].FailureReason); // NoMatch
 ## When a patch does not apply
 
 A patch that does not apply leaves the text as it was at that place. The patches after it are still tried. `Apply` never throws because a patch did not match; check the outcomes to find out which changes were lost.
+
+## Finding a pattern
+
+`Match.Find(text, pattern, expectedLocation)` is the fuzzy search `Apply` uses, the original's `match_main`: the best place of a pattern of at most 32 characters, near the place it is expected, with errors allowed up to the `MatchSettings` threshold. It returns a `MatchResult` with the `Index` and the `Score` (0 is a perfect match), or `null` when no place is close enough:
+
+```csharp
+using Net.Code.DiffMatchPatch;
+
+var match = Match.Find("The quick brown fox jumps over the lazy dog.", "quikc brown", 0);
+
+Console.WriteLine(match?.Index); // 4
+Console.WriteLine(Match.Find("The quick brown fox", "purple", 0) is null); // True
+```

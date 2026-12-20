@@ -9,6 +9,7 @@
   "tabs": [
     { "title": "Get started", "section": "start" },
     { "title": "Guide", "section": "guide" },
+    { "title": "Review", "section": "review" },
     { "title": "Reference", "section": "reference" }
   ],
   "sections": [
@@ -34,6 +35,17 @@
         { "path": "MERGE.md", "title": "Merging texts" },
         { "path": "RENDERING.md", "title": "Rendering diffs" },
         { "path": "FORMATS.md", "title": "Text formats and HTML" }
+      ]
+    },
+    {
+      "id": "review",
+      "searchWeight": 1.2,
+      "title": "Review",
+      "pages": [
+        { "path": "REVIEW.md", "title": "Reviewing proposed changes" },
+        { "path": "AGENT_EDITS.md", "title": "Agent edits" },
+        { "path": "REVIEW_BRIEF.md", "title": "Briefs and the review report" },
+        { "path": "REVIEW_REBASE.md", "title": "Rebasing and merging proposals" }
       ]
     },
     {
