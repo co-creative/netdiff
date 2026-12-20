@@ -8,6 +8,9 @@ internal sealed record ProposalDetails
 {
     public static ProposalDetails None { get; } = new();
 
+    /// <summary>The person's brief.</summary>
+    public Brief Brief { get; init; } = Brief.Empty;
+
     /// <summary>The options the edits and regions were anchored with.</summary>
     public AnchorOptions Options { get; init; } = new();
 
@@ -31,7 +34,8 @@ internal sealed record ProposalDetails
     public bool Equals(ProposalDetails? other)
         => other is not null
             && (ReferenceEquals(this, other)
-                || (Unanchored.SequenceEqual(other.Unanchored)
+                || (Brief.Equals(other.Brief)
+                    && Unanchored.SequenceEqual(other.Unanchored)
                     && UnanchoredRegions.SequenceEqual(other.UnanchoredRegions)
                     && Unclaimed.SequenceEqual(other.Unclaimed)
                     && UnrealisedClaims.SequenceEqual(other.UnrealisedClaims)

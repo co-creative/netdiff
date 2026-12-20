@@ -27,7 +27,7 @@
 - [x] 4.4 Implement whitespace-normalised anchoring with a lazily built normalised base and offset map (design R9); test `AnchoringTests.WhitespaceNormalized` (spec scenario, plus tabs, CRLF and leading and trailing whitespace)
 - [x] 4.5 Implement fuzzy anchoring (match distance `int.MaxValue`, candidates collected by searching before and after each place found; head match and edit-distance check for patterns over 32 characters, divergence V10); tests `AnchoringTests.FuzzyIsOptIn`, `AnchoringTests.ExactWinsOverFuzzy`, `AnchoringTests.LongPatternFuzzy` (a 60-character anchor with one changed character anchors; one with half its characters changed does not)
 - [x] 4.6 Write failing tests `AnchoringTests.InsertionAssociation` (insertion anchored on preceding text is `Before`, at the start of its anchor is `After`); then set `Association` when narrowing (design R8)
-- [ ] 4.7 Write failing tests `IntentRegionTests` (change inside its region, change outside, region that does not anchor, intent without `Within`, insertion at a region boundary); then implement `RegionAnchor`, `Intent.Within`, `GetIntentRegions` and the `OutsideIntentRegion` and `UnanchoredRegion` report items (design R18)
+- [x] 4.7 Write failing tests `IntentRegionTests` (change inside its region, change outside, region that does not anchor, intent without `Within`, insertion at a region boundary); then implement `RegionAnchor`, `Intent.Within`, `GetIntentRegions` and the `OutsideIntentRegion` and `UnanchoredRegion` report items (design R18)
 - [x] 4.8 Build an agent-edit corpus under `Net.Code.DiffMatchPatch.Tests/Corpus/AgentEdits/`: real edit attempts by agents of several models (Claude Haiku, Sonnet and Opus subagents), each given a base text and an editing instruction and asked to answer in the agent edit language, recorded verbatim with the intended result. Cover the known failure patterns: whitespace and indentation drift, re-wrapped lines, stale base text (the agent sees an older version), non-unique anchors, truncated anchors, wrong line endings, hallucinated context. Record for each case the model, the date and how it was produced; base texts are written for the corpus (project licence). No case is edited by hand after the agent answered
 - [x] 4.9 Write `AgentEditCorpusTests`: for each corpus case, the anchoring outcome (method, place or unanchored reason) is the expected one, and no case anchors at a place other than the intended one (a wrong place is a test failure even when the outcome is fuzzy)
 - [x] 4.10 Write failing tests `AnchorFeedbackTests` (feedback for an ambiguous and a not-found edit, empty feedback when every edit is exact, quotes cut at 40 characters, line and column with CRLF) and `ReanchorTests` (repair loop, unknown id throws, a corrected edit that still fails stays unanchored); then implement `AnchorReport`, `ToFeedback` and `Reanchor`
@@ -47,9 +47,9 @@
 
 ## 7. Brief and review report
 
-- [ ] 7.1 Write failing tests `BriefTests` for every review-brief violation scenario (empty brief, out of scope, protected, pattern altered, pattern introduced, rejected change not checked, failing invariant, regex timeout, invariant naming an unknown change)
-- [ ] 7.2 Implement `Brief`, `PreservePattern`, `IInvariant`, `InvariantContext`, `InvariantViolation`, `Violation` and the checks (design R14); turns 7.1 green
-- [ ] 7.3 Write failing tests `ReviewReportTests` (attention first, nothing to flag, order within groups by base position, counts); then implement `Review()` and `ReviewReport`
+- [x] 7.1 Write failing tests `BriefTests` for every review-brief violation scenario (empty brief, out of scope, protected, pattern altered, pattern introduced, rejected change not checked, failing invariant, regex timeout, invariant naming an unknown change)
+- [x] 7.2 Implement `Brief`, `PreservePattern`, `IInvariant`, `InvariantContext`, `InvariantViolation`, `Violation` and the checks (design R14); turns 7.1 green
+- [x] 7.3 Write failing tests `ReviewReportTests` (attention first, nothing to flag, order within groups by base position, counts); then implement `Review()` and `ReviewReport`
 
 ## 8. JSON
 

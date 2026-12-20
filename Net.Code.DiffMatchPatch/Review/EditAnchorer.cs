@@ -235,7 +235,8 @@ internal sealed class EditAnchorer(string baseText, AnchorOptions options)
         return chars2;
     }
 
-    private static int[] LineStarts(string text)
+    /// <summary>The offsets where the lines of a text start; "\r\n", "\n" and "\r" end a line.</summary>
+    public static int[] LineStarts(string text)
     {
         var starts = new List<int> { 0 };
         for (var i = 0; i < text.Length; i++)

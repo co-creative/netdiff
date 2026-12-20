@@ -22,6 +22,8 @@ public sealed partial record Proposal
     private readonly AttributedText _attributedBase;
     private readonly Lazy<ImmutableArray<ProposedChange>> _changes;
     private readonly ProposalDetails _details;
+    // The line starts of the base, built on first use by the review.
+    private int[]? _lineStarts;
 
     private Proposal(
         string id,
