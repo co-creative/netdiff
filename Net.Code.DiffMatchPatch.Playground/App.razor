@@ -1,35 +1,19 @@
 @inject IJSRuntime JS
 @inject NavigationManager Navigation
 
-@* The playground (design D1): the site's header with the mode switch, then the Visual mode's tabs or the Code mode.
+@* The playground (design D1): the mode switch and the share link, then the Visual mode's tabs or the Code mode. The
+   site's header comes before the app: the site build puts it in index.html.
    The state lives here and in the address (design D10): every change replaces the query string. *@
 
 <PageTitle>Playground · Net.Code.DiffMatchPatch</PageTitle>
 
-<header class="site-header">
-  <div class="brand-group">
-    <a class="home-link" href="https://jhgbrt.github.io/" aria-label="jhgbrt: all projects"><svg class="mark" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8" fill="#5b3fd9" stroke="none" /><path d="M8 22 15 11 24 20" stroke="#fff" stroke-width="2.5" fill="none" /><circle cx="8" cy="22" r="3.5" fill="#fff" stroke="none" /><circle cx="15" cy="11" r="3.5" fill="#fff" stroke="none" /><circle cx="24" cy="20" r="3.5" fill="#fff" stroke="none" /></svg><span>jhgbrt</span></a>
-    <span class="slash" aria-hidden="true">/</span>
-    <a class="brand" href="../">Net.Code.DiffMatchPatch</a>
+<div class="mode-bar">
+  <div class="mode-switch" role="group" aria-label="Mode">
+    <button type="button" aria-pressed="@(_state.Mode == PlaygroundMode.Visual)" @onclick="() => Update(_state with { Mode = PlaygroundMode.Visual })">Visual</button>
+    <button type="button" aria-pressed="@(_state.Mode == PlaygroundMode.Code)" @onclick="() => Update(_state with { Mode = PlaygroundMode.Code })">Code</button>
   </div>
-  <nav class="tabs" aria-label="Site">
-    <a href="../">Get started</a>
-    <a href="../DIFFS.html">Guide</a>
-    <a href="../REVIEW.html">Review</a>
-    <a href="../COMING_FROM_GOOGLE.html">Reference</a>
-    <a href="./" aria-current="page">Playground</a>
-  </nav>
-  <div class="tools">
-    <div class="mode-switch" role="group" aria-label="Mode">
-      <button type="button" aria-pressed="@(_state.Mode == PlaygroundMode.Visual)" @onclick="() => Update(_state with { Mode = PlaygroundMode.Visual })">Visual</button>
-      <button type="button" aria-pressed="@(_state.Mode == PlaygroundMode.Code)" @onclick="() => Update(_state with { Mode = PlaygroundMode.Code })">Code</button>
-    </div>
-    <button type="button" class="copy-link" @onclick="CopyLink" title="Copy a link to what is shown">@_copied</button>
-    <button type="button" class="theme-toggle" aria-label="Switch between light and dark" @onclick="ToggleTheme">
-      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3a9 9 0 1 0 9 9 7 7 0 0 1-9-9Z" /></svg>
-    </button>
-  </div>
-</header>
+  <button type="button" class="copy-link" @onclick="CopyLink" title="Copy a link to what is shown">@_copied</button>
+</div>
 
 @if (PlaygroundLink.IsLong(_query))
 {
@@ -106,8 +90,6 @@ else
             _copied = "Copy failed: use the address bar";
         }
     }
-
-    private Task ToggleTheme() => Js("playground.toggleTheme");
 
     // The page keeps working when a script fails (a blocked clipboard, an old browser).
     private async Task Js(string identifier, params object?[] args)

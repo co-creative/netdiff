@@ -15,6 +15,10 @@ context: |
   editor bundle is rebuilt with tools/playground-editor/build.sh, never edited by hand. Releases: a v<version> tag runs .github/workflows/release.yml; release notes in
   docs/RELEASE_NOTES.md. The original diff-match-patch is the behavioural reference for algorithms and formats.
   Rules: see AGENTS.md.
+  Delivery: no branches or pull requests; commits go straight to master, and every push deploys the site and playground.
+  A release is an explicit step (tools/release.sh <version>, RELEASING.md): it dates the '## Unreleased' section of
+  docs/RELEASE_NOTES.md, tags v<version>, and release.yml publishes to nuget.org. Changes users notice go under
+  '## Unreleased'; docs write {{version}} instead of a version number.
 
 rules:
   proposal:

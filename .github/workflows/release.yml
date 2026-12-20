@@ -1,11 +1,9 @@
 name: Release
 
-# Publishes Net.Code.DiffMatchPatch to nuget.org when a version tag such as v1.0.0 is pushed.
-# Authentication uses nuget.org trusted publishing: the job exchanges its GitHub OIDC token
-# for a one-hour API key, so the repository stores no NuGet API key. The matching policy on
-# nuget.org names owner jhgbrt, repository diff-match-patch, workflow file release.yml and
-# environment release.
-
+# Publishes Net.Code.DiffMatchPatch to nuget.org when a version tag such as v1.2.3 is pushed (RELEASING.md).
+# Authentication uses nuget.org trusted publishing: the job exchanges its GitHub OIDC token for a short-lived API key,
+# so the repository stores no NuGet API key. The matching policy on nuget.org names owner jhgbrt, repository
+# diff-match-patch, workflow file release.yml and environment release.
 on:
   push:
     tags:
@@ -21,52 +19,57 @@ jobs:
     permissions:
       contents: read
       id-token: write # lets NuGet/login request the OIDC token
-
+      actions: write # starts the Pages workflow once nuget.org serves the version
     steps:
-      - name: Checkout
-        uses: actions/checkout@v7
-
-      - name: Setup .NET
-        uses: actions/setup-dotnet@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-dotnet@0f4a354dd5547a28c70b7853dbd95d5b67886e73 # v6.1.0
         with:
           global-json-file: global.json
-
-      - name: Check tag matches version
+      - name: Check that the tag matches the version
         run: |
           version=$(dotnet msbuild Net.Code.DiffMatchPatch/Net.Code.DiffMatchPatch.csproj -getProperty:Version)
           if [ "v$version" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match Version $version in Net.Code.DiffMatchPatch.csproj."
+            echo "::error::Tag $GITHUB_REF_NAME does not match version $version (Version in Net.Code.DiffMatchPatch.csproj)."
             exit 1
           fi
-
-      - name: Restore
-        run: dotnet restore Net.Code.DiffMatchPatch.slnx
-
       - name: Build
-        run: dotnet build Net.Code.DiffMatchPatch.slnx --configuration Release --no-restore
-
+        run: dotnet build Net.Code.DiffMatchPatch.slnx -c Release
       - name: Test
-        run: dotnet test Net.Code.DiffMatchPatch.slnx --configuration Release --no-build
-
+        run: dotnet test Net.Code.DiffMatchPatch.slnx -c Release --no-build
       - name: Test against the netstandard2.1 build
-        run: dotnet test Net.Code.DiffMatchPatch.slnx --configuration Release -p:LibraryTargetFramework=netstandard2.1
-
+        run: dotnet test Net.Code.DiffMatchPatch.slnx -c Release -p:LibraryTargetFramework=netstandard2.1
       - name: Pack
-        run: dotnet pack Net.Code.DiffMatchPatch/Net.Code.DiffMatchPatch.csproj --configuration Release --no-build --output artifacts
-
-      - name: Keep packages
-        uses: actions/upload-artifact@v7
+        run: dotnet pack Net.Code.DiffMatchPatch/Net.Code.DiffMatchPatch.csproj -c Release --no-build -o artifacts
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: packages
           path: artifacts/
-
+          if-no-files-found: error
       - name: NuGet login
         id: login
-        uses: NuGet/login@v1
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1.2.0
         with:
           user: ${{ secrets.NUGET_USER }} # nuget.org profile name, not the email address
-
-      # Pushing a .nupkg also pushes the .snupkg next to it. --skip-duplicate lets a re-run
-      # finish a release that stopped part-way.
+      # Pushing a .nupkg also pushes the .snupkg next to it. --skip-duplicate lets a re-run finish a release that
+      # stopped part-way.
       - name: Push
-        run: dotnet nuget push "artifacts/Net.Code.DiffMatchPatch.${GITHUB_REF_NAME#v}.nupkg" --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
+        run: |
+          for package in Net.Code.DiffMatchPatch; do
+            dotnet nuget push "artifacts/$package.${GITHUB_REF_NAME#v}.nupkg" --api-key "${{ steps.login.outputs.NUGET_API_KEY }}" --source https://api.nuget.org/v3/index.json --skip-duplicate
+          done
+      # The site shows the latest version on nuget.org (tools/build-site.sh): deploy it again once nuget.org serves
+      # this one. A new version takes a few minutes, a new package ID up to an hour.
+      - name: Wait for nuget.org to serve the version
+        run: |
+          for attempt in $(seq 1 120); do
+            if curl -fsS https://api.nuget.org/v3-flatcontainer/net.code.diffmatchpatch/index.json | grep -qF "\"${GITHUB_REF_NAME#v}\""; then
+              exit 0
+            fi
+            sleep 30
+          done
+          echo "::error::nuget.org does not serve ${GITHUB_REF_NAME#v} after an hour; run the Pages workflow once it does."
+          exit 1
+      - name: Deploy the site with the new version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run pages.yml --ref master --repo "$GITHUB_REPOSITORY"

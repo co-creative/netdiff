@@ -1,4 +1,4 @@
-/* Net.Code.ADONet playground: the layout. Colours, fonts and the header come from the site's stylesheet
+/* Net.Code.DiffMatchPatch playground: the layout. Colours, fonts and the header come from the site's stylesheet
    (../assets/site.css), so the playground follows the site's palette and its light/dark choice. */
 html, body { height: 100%; }
 body { display: flex; flex-direction: column; }
@@ -14,7 +14,7 @@ body { display: flex; flex-direction: column; }
 .toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem 1rem; }
 .toolbar label { display: inline-flex; align-items: center; gap: .45rem; color: var(--muted); font-size: .85rem; font-weight: 600; }
 .toolbar .source { font-size: .85rem; }
-select, .playground button, .site-header .tools > button.copy-link, input[type=number], input[type=text], textarea {
+select, .playground button, .mode-bar .copy-link, input[type=number], input[type=text], textarea {
   font: inherit; font-size: .88rem; color: var(--heading); background: var(--panel);
   border: 1px solid var(--line-strong); border-radius: 8px; padding: .32rem .6rem;
 }
@@ -71,7 +71,9 @@ select { max-width: 32rem; }
   .output { min-height: 14rem; }
 }
 
-/* The mode switch and share link in the header. */
+/* The mode switch and the share link, above the Visual mode's tabs or the Code mode. */
+.mode-bar { display: flex; align-items: center; gap: .75rem; padding: .6rem 1.1rem 0; background: var(--bg); }
+.mode-bar .copy-link { margin-left: auto; }
 .mode-switch { display: inline-flex; border: 1px solid var(--line-strong); border-radius: 8px; overflow: hidden; }
 .mode-switch button { font: inherit; font-size: .85rem; font-weight: 650; padding: .3rem .75rem; border: 0; background: var(--panel); color: var(--muted); cursor: pointer; }
 .mode-switch button[aria-pressed=true] { background: var(--accent); color: var(--accent-ink); }

@@ -1,15 +1,9 @@
-// Net.Code.DiffMatchPatch playground: keeps the address in step with the page, copies share links and switches the theme
-// like the documentation site does.
+// Net.Code.DiffMatchPatch playground: keeps the address in step with the page and copies share links.
 window.playground = {
   setQuery(query) {
     history.replaceState(null, "", location.pathname + query);
   },
   copy(text) {
     return navigator.clipboard.writeText(text);
-  },
-  toggleTheme() {
-    const next = document.documentElement.dataset.theme === "light" ? "dark" : "light";
-    document.documentElement.dataset.theme = next;
-    localStorage.setItem("theme", next);
   },
 };

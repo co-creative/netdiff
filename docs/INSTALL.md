@@ -10,14 +10,14 @@ dotnet add package Net.Code.DiffMatchPatch
 
 ```xml tab="PackageReference"
 <ItemGroup>
-  <PackageReference Include="Net.Code.DiffMatchPatch" Version="2.0.0" />
+  <PackageReference Include="Net.Code.DiffMatchPatch" Version="{{version}}" />
 </ItemGroup>
 ```
 
 ```xml tab="Central package management"
 <!-- Directory.Packages.props -->
 <ItemGroup>
-  <PackageVersion Include="Net.Code.DiffMatchPatch" Version="2.0.0" />
+  <PackageVersion Include="Net.Code.DiffMatchPatch" Version="{{version}}" />
 </ItemGroup>
 
 <!-- In the project file -->

@@ -25,7 +25,7 @@ public sealed partial class TryItLinkTests : IDisposable
     [Fact]
     public void The_try_it_links_are_the_code_samples_each_opening_its_own()
     {
-        var result = SiteBuilder.Build(FindDocs(), _output.FullName);
+        var result = SiteBuilder.Build(FindDocs(), _output.FullName, version: "1.2.3");
 
         Assert.Empty(result.Errors);
         var links = Directory.EnumerateFiles(_output.FullName, "*.html", SearchOption.AllDirectories)
