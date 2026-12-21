@@ -1,4 +1,4 @@
-# diff-match-patch
+# Net.Code.DiffMatchPatch
 
 `Net.Code.DiffMatchPatch` is a C# library for diffing, matching and patching plain text. It finds the differences between two texts, by character, word or line, turns them into patches, and applies those patches to a text that may have changed in the meantime, reporting how and where each patch applied. It also merges two edited versions of a text with explicit conflicts, maps positions through edits, gives a model of a line diff (hunks, line numbers, inline changes) that a UI can show, and has an experimental API for reviewing the changes agents propose.
 
@@ -54,8 +54,10 @@ The documentation covers [diffs](https://co-creative.github.io/netdiff/DIFFS.htm
 
 ## Build
 
-- Build and test: `dotnet test Net.Code.DiffMatchPatch.slnx -c Release`
-- Documentation site with the playground: `tools/build-site.sh _site` (the pages alone: `dotnet run --project Net.Code.DiffMatchPatch.Site -c Release -- docs _site`), then serve `_site` over HTTP (for example `python -m http.server -d _site`). The build fails on broken links and on pages missing from `docs/site.json`.
+The shared build, site builder, workflows and release come from the co-creative library kit (`kit.json`; `RELEASING.md`). Restoring needs the co-creative package feed in `nuget.config`: see `RELEASING.md`, "Setup".
+
+- Build and test: `dotnet test --solution Net.Code.DiffMatchPatch.slnx -c Release`; the tests against the `netstandard2.1` build and the native AOT smoke test: `bash tools/ci-extra.sh`.
+- Documentation site with the playground: `dotnet dnx CoCreative.LibraryKit --yes -- site _site` (the pages alone: `dotnet run --project Net.Code.DiffMatchPatch.Site -c Release -- docs _site`), then serve `_site` over HTTP (for example `python -m http.server -d _site`). The build fails on broken links and on pages missing from `docs/site.json`.
 - Documentation examples: `DocumentationSnippetTests` compiles every ```` ```csharp ```` block in `docs/` and runs those that state their output in `// ...` comments. Mark a block ```` ```csharp fragment ```` to skip it.
 - Benchmarks: from the `Net.Code.DiffMatchPatch.PerformanceTest` folder, `dotnet run -c Release -- --filter '*'`. See [Performance](https://co-creative.github.io/netdiff/PERFORMANCE.html).
 

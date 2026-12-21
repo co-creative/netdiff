@@ -2,7 +2,7 @@
 
   <!-- The playground on the documentation site (/playground/): a Visual mode (diff, patch, merge and review of the
        reader's texts) and a Code mode (the docs' C# examples, compiled with Roslyn and run in the browser). Published by
-       tools/build-site.sh; not packable. See openspec/changes/add-playground (design). -->
+       kit site (the library kit); not packable. See openspec/changes/add-playground (design). -->
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
     <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>

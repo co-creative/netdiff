@@ -1,5 +1,5 @@
 // Checks the published playground in headless Chrome (add-playground task 6.1). Build the site first
-// (tools/build-site.sh _site), then: node tools/playground-check/check.mjs _site
+// (dotnet dnx CoCreative.LibraryKit --yes -- site _site), then: node tools/playground-check/check.mjs _site
 //
 // - The Visual mode loads without the compiler (design D3) and shows the Diff tab's sample.
 // - Every "Try it" link of the site opens its sample in the Code mode, runs it, and prints what its page states.
@@ -13,7 +13,7 @@ import { launch } from "./cdp.mjs";
 import { serve } from "./serve.mjs";
 
 const site = process.argv[2] ?? "_site";
-const base = "http://127.0.0.1:8765/diff-match-patch/";
+const base = "http://127.0.0.1:8765/netdiff/";
 const playground = base + "playground/";
 let failures = 0;
 
