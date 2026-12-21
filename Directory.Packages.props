@@ -13,7 +13,7 @@
     <PackageVersion Include="Markdig" Version="1.8.0" />
     <PackageVersion Include="TUnit" Version="1.95.9" />
     <!-- The documentation site (the co-creative feed, nuget.config). -->
-    <PackageVersion Include="CoCreative.DocSite" Version="1.0.11" />
+    <PackageVersion Include="CoCreative.DocSite" Version="1.0.12" />
     <!-- Benchmarks. -->
     <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
   </ItemGroup>
