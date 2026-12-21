@@ -15,8 +15,8 @@ same way, from `co-creative/library-kit`.
 4. Read access for this repository to the packages `CoCreative.DocSite` and `CoCreative.LibraryKit` (each package's
    settings on GitHub, *Manage Actions access*), so CI can restore them with `GITHUB_TOKEN`.
 5. Locally, `gh auth refresh -h github.com -s read:packages` once per machine; then give NuGet the token per command,
-   without storing it: `env "NuGetPackageSourceCredentials_co-creative=Username=<github user>;Password=$(gh auth token -h github.com)" dotnet build`
-   (the variable name has a hyphen, so `export` can't set it; `env` can).
+   without storing it: `export NuGetPackageSourceCredentials_CoCreative="Username=<github user>;Password=$(gh auth token -h github.com)"`
+   in the shell you build in (never in a file).
 
 ## Between releases
 
