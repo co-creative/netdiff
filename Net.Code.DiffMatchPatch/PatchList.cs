@@ -646,10 +646,10 @@ internal static class PatchListExtensions
                         }
                     }
                 }
-                
+
                 // Compute the head context for the next patch.
                 precontext = thediffs.Text2();
-                
+
                 // if (thediffs.Text2() != precontext) throw new E
                 precontext = precontext[Math.Max(0, precontext.Length - patchMargin)..];
 

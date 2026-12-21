@@ -2,7 +2,7 @@ using Xunit;
 
 namespace Net.Code.DiffMatchPatch.Tests
 {
-    
+
     public class TextUtilTests
     {
         [Fact]

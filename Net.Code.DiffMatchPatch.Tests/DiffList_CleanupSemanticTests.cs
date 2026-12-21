@@ -3,7 +3,7 @@ using Xunit;
 
 namespace Net.Code.DiffMatchPatch.Tests
 {
-    
+
     public class DiffList_CleanupSemanticTests
     {
         [Fact]
@@ -64,10 +64,10 @@ namespace Net.Code.DiffMatchPatch.Tests
             {
                 Diff.Delete("abc"),
                 Diff.Insert("b")
-            }, diffs);            
+            }, diffs);
         }
 
-        
+
 
         [Fact]
         public void BackpassElimination()

@@ -79,7 +79,7 @@ namespace Net.Code.DiffMatchPatch.Tests
             var result = d.Compress("a");
             Assert.Equal("\u0000", result);
         }
-        
+
         [Fact]
         public void Compress_MultipleLines()
         {

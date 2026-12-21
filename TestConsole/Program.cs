@@ -1,10 +1,9 @@
-using Net.Code.DiffMatchPatch;
-
 using System;
 using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.IO;
 using System.Linq;
+using Net.Code.DiffMatchPatch;
 namespace System.Runtime.CompilerServices
 {
     public class IsExternalInit { }

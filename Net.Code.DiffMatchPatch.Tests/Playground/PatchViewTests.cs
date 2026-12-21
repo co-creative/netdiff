@@ -85,7 +85,8 @@ public sealed class PatchViewTests
         var input = new PatchInput(
             "The quick brown fox jumps over the lazy dog.",
             "That quick brown fox jumped over a lazy dog.",
-            "The quick red rabbit jumps over the tired tiger.") { MatchThreshold = 0.05f };
+            "The quick red rabbit jumps over the tired tiger.")
+        { MatchThreshold = 0.05f };
 
         Assert.Contains(PatchView.Compute(input).Result!.Patches, p => p.Status == PatchApplyStatus.Failed);
     }

@@ -4,7 +4,7 @@ using Xunit;
 
 namespace Net.Code.DiffMatchPatch.Tests
 {
-    
+
     public class TextUtilHalfMatchTests
     {
         [Fact]
@@ -85,10 +85,10 @@ namespace Net.Code.DiffMatchPatch.Tests
         [Fact]
         public void WhenSubstringIsMoreThanHalfTheOriginalStringMultipleMatchesReturnsLongestSubstring3()
         {
- 
+
             var result = TextUtil.HalfMatch("-=-=-=-=-=-=-=-=-=-=-=-=y", "-=-=-=-=-=-=-=yy");
             Assert.Equal(new HalfMatchResult("-=-=-=-=-=", "", "", "y", "-=-=-=-=-=-=-=y"), result);
-       }
+        }
 
         [Fact]
         public void WhenSubstringIsMoreThanHalfTheOriginalStringNonOptimal()
@@ -131,7 +131,7 @@ namespace Net.Code.DiffMatchPatch.Tests
         }
 
 
-        protected string[] diff_halfMatch(string text1, string text2)
+        protected string[]? diff_halfMatch(string text1, string text2)
         {
             string longtext = text1.Length > text2.Length ? text1 : text2;
             string shorttext = text1.Length > text2.Length ? text2 : text1;
@@ -141,23 +141,24 @@ namespace Net.Code.DiffMatchPatch.Tests
             }
 
             // First check if the second quarter is the seed for a half-match.
-            string[] hm1 = diff_halfMatchI(longtext, shorttext,
+            string[]? hm1 = diff_halfMatchI(longtext, shorttext,
                                            (longtext.Length + 3) / 4);
             // Check again based on the third quarter.
-            string[] hm2 = diff_halfMatchI(longtext, shorttext,
+            string[]? hm2 = diff_halfMatchI(longtext, shorttext,
                                            (longtext.Length + 1) / 2);
             string[] hm;
-            if (hm1 == null && hm2 == null)
+            if (hm1 == null)
             {
-                return null;
+                if (hm2 == null)
+                {
+                    return null;
+                }
+
+                hm = hm2;
             }
             else if (hm2 == null)
             {
                 hm = hm1;
-            }
-            else if (hm1 == null)
-            {
-                hm = hm2;
             }
             else
             {
@@ -187,7 +188,7 @@ namespace Net.Code.DiffMatchPatch.Tests
          *     suffix of longtext, the prefix of shorttext, the suffix of shorttext
          *     and the common middle.  Or null if there was no match.
          */
-        private string[] diff_halfMatchI(string longtext, string shorttext, int i)
+        private string[]? diff_halfMatchI(string longtext, string shorttext, int i)
         {
             // Start with a 1/4 length Substring at position i as a seed.
             string seed = longtext.Substring(i, longtext.Length / 4);
@@ -214,7 +215,7 @@ namespace Net.Code.DiffMatchPatch.Tests
             }
             if (best_common.Length * 2 >= longtext.Length)
             {
-                return new string[]{best_longtext_a, best_longtext_b,best_shorttext_a, best_shorttext_b, best_common};
+                return new string[] { best_longtext_a, best_longtext_b, best_shorttext_a, best_shorttext_b, best_common };
             }
             else
             {

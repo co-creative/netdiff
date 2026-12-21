@@ -5,7 +5,7 @@ using Xunit;
 
 namespace Net.Code.DiffMatchPatch.Tests
 {
-    
+
     public class DiffList_CleanupMergeTests
     {
         [Fact]
@@ -15,7 +15,7 @@ namespace Net.Code.DiffMatchPatch.Tests
             // Null case.
             var result = new List<Diff>().CleanupMerge().ToList();
             var expected = new List<Diff>();
-            
+
             Assert.Equal(expected, result);
         }
 
@@ -23,8 +23,8 @@ namespace Net.Code.DiffMatchPatch.Tests
         public void CleanupMerge_AlreadyCleaned_ReturnsSameList()
         {
             var result = new List<Diff> { Diff.Equal("a"), Diff.Delete("b"), Diff.Insert("c") }.CleanupMerge().ToList();
-            
-            var expected = new[] {Diff.Equal("a"), Diff.Delete("b"), Diff.Insert("c")};
+
+            var expected = new[] { Diff.Equal("a"), Diff.Delete("b"), Diff.Insert("c") };
 
             Assert.Equal(expected, result);
         }
@@ -93,7 +93,7 @@ namespace Net.Code.DiffMatchPatch.Tests
             Assert.Equal(
                 new List<Diff> { Diff.Equal("xa"), Diff.Delete("d"), Diff.Insert("b"), Diff.Equal("cy") }, diffs);
         }
-        
+
 
         [Fact]
         public void SlideEditLeft()
@@ -107,7 +107,7 @@ namespace Net.Code.DiffMatchPatch.Tests
         [Fact]
         public void SlideEditRight()
         {
- 
+
             // Slide edit right.
             var diffs = new List<Diff> { Diff.Equal("c"), Diff.Insert("ab"), Diff.Equal("a") }.CleanupMerge().ToList();
             Assert.Equal(new List<Diff> { Diff.Equal("ca"), Diff.Insert("ba") }, diffs);
@@ -194,5 +194,5 @@ namespace Net.Code.DiffMatchPatch.Tests
         }
 
     }
-    
+
 }

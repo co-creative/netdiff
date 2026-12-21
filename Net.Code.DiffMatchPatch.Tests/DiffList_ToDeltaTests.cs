@@ -26,7 +26,7 @@ namespace Net.Code.DiffMatchPatch.Tests
         {
             var text1 = diffs.Text1();
             Assert.Equal("jumps over the lazy", text1);
-            
+
         }
 
         [Fact]
@@ -47,9 +47,9 @@ namespace Net.Code.DiffMatchPatch.Tests
         public void FromDelta_GeneratesExpectedDiffs()
         {
             var delta = diffs.ToDelta();
-            var result  = DiffList.FromDelta(diffs.Text1(), delta);
+            var result = DiffList.FromDelta(diffs.Text1(), delta);
             Assert.Equal(diffs, result.ToList());
-            
+
         }
         [Fact]
         public void FromDelta_InputTooLong_Throws()
@@ -65,7 +65,7 @@ namespace Net.Code.DiffMatchPatch.Tests
         public void FromDelta_InvalidInput_Throws()
         {
             var delta = "=x";
-            Assert.Throws<ArgumentException>(() => 
+            Assert.Throws<ArgumentException>(() =>
                 DiffList.FromDelta("", delta).ToList()
             );
         }

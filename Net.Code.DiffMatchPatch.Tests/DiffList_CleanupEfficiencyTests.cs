@@ -3,7 +3,7 @@ using Xunit;
 
 namespace Net.Code.DiffMatchPatch.Tests
 {
-    
+
     public class DiffList_CleanupEfficiencyTests
     {
         [Fact]
@@ -33,7 +33,7 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Diff.Equal("wxyz"),
                 Diff.Delete("cd"),
                 Diff.Insert("34")
-            }, diffs);            
+            }, diffs);
         }
 
         [Fact]
@@ -51,7 +51,7 @@ namespace Net.Code.DiffMatchPatch.Tests
             {
                 Diff.Delete("abxyzcd"),
                 Diff.Insert("12xyz34")
-            }, diffs);            
+            }, diffs);
         }
 
         [Fact]
@@ -68,7 +68,7 @@ namespace Net.Code.DiffMatchPatch.Tests
             {
                 Diff.Delete("xcd"),
                 Diff.Insert("12x34")
-            }, diffs);            
+            }, diffs);
         }
 
         [Fact]
@@ -88,7 +88,7 @@ namespace Net.Code.DiffMatchPatch.Tests
             {
                 Diff.Delete("abxyzcd"),
                 Diff.Insert("12xy34z56")
-            }, diffs);            
+            }, diffs);
         }
 
         [Fact]

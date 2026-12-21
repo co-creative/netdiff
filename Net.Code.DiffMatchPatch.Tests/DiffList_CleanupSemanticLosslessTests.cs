@@ -4,7 +4,7 @@ using Xunit;
 
 namespace Net.Code.DiffMatchPatch.Tests
 {
-    
+
     public class DiffList_CleanupSemanticLosslessTests
     {
         [Fact]
@@ -227,6 +227,6 @@ namespace Net.Code.DiffMatchPatch.Tests
             }, diffs);
         }
 
-       
+
     }
 }

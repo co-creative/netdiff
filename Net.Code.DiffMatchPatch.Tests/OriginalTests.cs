@@ -1,5 +1,5 @@
-﻿using Xunit;
 using Original;
+using Xunit;
 
 namespace Net.Code.DiffMatchPatch.Original.Tests
 {
@@ -9,7 +9,7 @@ namespace Net.Code.DiffMatchPatch.Original.Tests
         [Fact]
         public void AllOriginalTestsPass()
         {
-            diff_match_patchTest.OriginalMain(null);
+            diff_match_patchTest.OriginalMain([]);
         }
     }
 }

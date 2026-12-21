@@ -6,7 +6,7 @@ using Xunit;
 
 namespace Net.Code.DiffMatchPatch.Tests
 {
-    
+
     public class DiffList_CharsToLinesTests
     {
         [Fact]
@@ -18,7 +18,7 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Diff.Equal("\u0001\u0002\u0001"),
                 Diff.Insert("\u0002\u0001\u0002")
             };
-            var tmpVector = new List<string> {"", "alpha\n", "beta\n"};
+            var tmpVector = new List<string> { "", "alpha\n", "beta\n" };
             var expected = new List<Diff>
             {
                 Diff.Equal("alpha\nbeta\nalpha\n"),
@@ -48,13 +48,13 @@ namespace Net.Code.DiffMatchPatch.Tests
             var chars = charList.ToString();
             Assert.Equal(n, chars.Length);
             tmpVector.Insert(0, "");
-            var diffs = new []
+            var diffs = new[]
             {
                 Diff.Delete(chars)
             };
-            
+
             var result = diffs.CharsToLines(tmpVector).ToList();
-            
+
             var expected = new List<Diff>
             {
                 Diff.Delete(lines)

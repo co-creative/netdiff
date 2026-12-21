@@ -419,7 +419,7 @@ namespace Net.Code.DiffMatchPatch.Tests
             var boolArray = results.Patches.SelectMany(p => p.Fragments).Select(f => f.Status != PatchApplyStatus.Failed).ToArray();
             var resultStr = results.Text + "\t" + boolArray[0] + "\t" + boolArray[1];
             Assert.Equal("That quick red rabbit jumped over a tired tiger.\tTrue\tTrue", resultStr);
-                    }
+        }
 
         [Fact]
         public void Apply_FailedMatch()
@@ -430,7 +430,7 @@ namespace Net.Code.DiffMatchPatch.Tests
             var boolArray = results.Patches.SelectMany(p => p.Fragments).Select(f => f.Status != PatchApplyStatus.Failed).ToArray();
             var resultStr = results.Text + "\t" + boolArray[0] + "\t" + boolArray[1];
             Assert.Equal("I am the very model of a modern major general.\tFalse\tFalse", resultStr);
-                    }
+        }
 
         [Fact]
         public void Apply_BigDeleteSmallChange()
@@ -547,7 +547,7 @@ namespace Net.Code.DiffMatchPatch.Tests
             Assert.Equal(diffs,
                 Diff.Compute("a [[Pennsylvania]] and [[New", " and [[Pennsylvania]]", new DiffOptions { LineSpeedup = false }));
         }
-    
+
         [Fact]
         public void Parse_InvalidPatchMode_Throws()
         {
