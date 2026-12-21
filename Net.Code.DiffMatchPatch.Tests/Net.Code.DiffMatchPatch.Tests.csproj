@@ -24,7 +24,7 @@
   <ItemGroup Condition="'$(LibraryTargetFramework)' == ''">
     <ProjectReference Include="..\Net.Code.DiffMatchPatch.Playground\Net.Code.DiffMatchPatch.Playground.csproj" />
     <ProjectReference Include="..\Net.Code.DiffMatchPatch.Playground.Compiler\Net.Code.DiffMatchPatch.Playground.Compiler.csproj" />
-    <!-- TryItLinkTests builds the site. An alias: the site compiles its own copy of DocumentationExample. -->
+    <!-- TryItLinkTests builds the site with its extension. An alias: the site compiles its own copy of DocumentationExample. -->
     <ProjectReference Include="..\Net.Code.DiffMatchPatch.Site\Net.Code.DiffMatchPatch.Site.csproj" Aliases="site" />
   </ItemGroup>
   <ItemGroup Condition="'$(LibraryTargetFramework)' != ''">

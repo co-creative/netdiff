@@ -1,12 +1,18 @@
 {
-  // The documentation website: built by Net.Code.DiffMatchPatch.Site from this folder, published by .github/workflows/pages.yml
-  // (tools/build-site.sh adds the playground).
+  // The documentation website: built by Net.Code.DiffMatchPatch.Site (CoCreative.DocSite) from this folder; kit site
+  // publishes the playground and builds it, .github/workflows/pages.yml publishes it.
   // Every Markdown page must be listed in a section or match an "unlisted" pattern; the build fails otherwise.
   "title": "Net.Code.DiffMatchPatch",
   "description": "Diff, match and patch plain text in .NET: compute the differences between two texts, turn them into patches, and apply those patches to text that has since changed.",
-  "repository": "https://github.com/jhgbrt/diff-match-patch",
+  "repository": "https://github.com/co-creative/netdiff",
   "branch": "master",
-  "siteUrl": "https://jhgbrt.github.io/diff-match-patch/",
+  "siteUrl": "https://co-creative.github.io/netdiff/",
+  "nuget": "Net.Code.DiffMatchPatch",
+  "license": "Apache 2.0",
+  "favicon": "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='8' fill='#5b3fd9'/><path d='M16 7v10M11 12h10M11 23h10' stroke='white' stroke-width='2.6' stroke-linecap='round'/></svg>",
+  "search": { "examples": ["patch", "delta"] },
+  // "Try it" on the C# examples; TryItExtension keeps it only on those the playground runs.
+  "tryIt": {},
   "tabs": [
     { "title": "Get started", "section": "start" },
     { "title": "Guide", "section": "guide" },
@@ -63,6 +69,6 @@
       ]
     }
   ],
-  // Published by tools/build-site.sh, not built from docs/: a docs-only build passes without it.
+  // Published by kit site, not built from docs/: a docs-only build passes without it.
   "optionalFolders": ["playground"]
 }
