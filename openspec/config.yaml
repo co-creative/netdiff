@@ -2,27 +2,32 @@ schema: spec-driven
 
 # Project context, shown to agents when they create change artifacts.
 context: |
-  Net.Code.DiffMatchPatch: a C# library for diffing, matching and patching plain text, evolved from Neil Fraser's
-  diff-match-patch (same algorithms and text formats; small object model with immutable results, allocation-conscious
-  diff engine). Released as 1.0.0 on nuget.org (package Net.Code.DiffMatchPatch, targets netstandard2.1 and net10.0,
-  nullable, C# preview; dependencies System.Collections.Immutable and System.Text.Json, framework assemblies on net10.0).
-  Tests: xUnit in Net.Code.DiffMatchPatch.Tests (net11.0), run against the net10.0 build and, with
-  -p:LibraryTargetFramework=netstandard2.1, the netstandard2.1 build, including DocumentationSnippetTests that compile every ```csharp block in docs/. Benchmarks: Net.Code.DiffMatchPatch.PerformanceTest
-  (BenchmarkDotNet). Docs site built from docs/ by Net.Code.DiffMatchPatch.Site (navigation in docs/site.json), deployed
-  by .github/workflows/pages.yml through tools/build-site.sh, which also publishes the playground
-  (Net.Code.DiffMatchPatch.Playground, Blazor WebAssembly, with Net.Code.DiffMatchPatch.Playground.Compiler for its Code
-  mode) into the site's playground/ folder; its Code samples are the docs examples DocumentationSnippetTests runs, and its
-  editor bundle is rebuilt with tools/playground-editor/build.sh, never edited by hand. Releases: a v<version> tag runs .github/workflows/release.yml; release notes in
-  docs/RELEASE_NOTES.md. The original diff-match-patch is the behavioural reference for algorithms and formats.
-  Rules: see AGENTS.md.
-  Delivery: no branches or pull requests; commits go straight to master, and every push deploys the site and playground.
-  A release is an explicit step (tools/release.sh <version>, RELEASING.md): it dates the '## Unreleased' section of
-  docs/RELEASE_NOTES.md, tags v<version>, and release.yml publishes to nuget.org. Changes users notice go under
-  '## Unreleased'; docs write {{version}} instead of a version number.
+  Net.Code.DiffMatchPatch (repository co-creative/netdiff, one of the co-creative .NET libraries): a C# library for
+  diffing, matching and patching plain text, evolved from Neil Fraser's diff-match-patch (same algorithms and text
+  formats; small object model with immutable results, allocation-conscious diff engine), with change sets, three-way
+  merge, a render model and an experimental review API (DMP0001). Released as 2.0.0 on nuget.org (package
+  Net.Code.DiffMatchPatch, targets netstandard2.1 and net10.0; dependencies System.Collections.Immutable and
+  System.Text.Json, framework assemblies on net10.0). The original diff-match-patch is the behavioural reference for
+  algorithms and formats.
+  The shared build, site builder, workflows and release come from the library kit (co-creative/library-kit, `kit`
+  run as `dotnet dnx CoCreative.LibraryKit --yes -- <command>`); kit.json describes the repository and `kit check`
+  runs in CI. Version in Directory.Build.props; package versions in Directory.Packages.props.
+  Tests: TUnit on Microsoft.Testing.Platform in Net.Code.DiffMatchPatch.Tests (net11.0), run against the net10.0
+  build and, in tools/ci-extra.sh, the netstandard2.1 build (-p:LibraryTargetFramework=netstandard2.1), including
+  DocumentationSnippetTests that compile every ```csharp block in docs/; tools/ci-extra.sh also runs the native AOT
+  smoke test. Benchmarks: Net.Code.DiffMatchPatch.PerformanceTest (BenchmarkDotNet).
+  Docs site: docs/ (navigation in docs/site.json), built by `kit site` with the host Net.Code.DiffMatchPatch.Site
+  (CoCreative.DocSite and TryItExtension) after publishing the playground (Net.Code.DiffMatchPatch.Playground, Blazor
+  WebAssembly, with Net.Code.DiffMatchPatch.Playground.Compiler for its Code mode) into playground/; its Code samples
+  are the docs examples DocumentationSnippetTests runs, and its editor bundle is rebuilt with
+  tools/playground-editor/build.sh, never edited by hand. Site: https://co-creative.github.io/netdiff/.
+  Rules, delivery (push to master) and release (`kit release <version>`, only when asked): see AGENTS.md, compiled by
+  APM from the harness and .apm/instructions/diff-match-patch.instructions.md. Changes users notice go under
+  '## Unreleased' in docs/RELEASE_NOTES.md; docs write {{version}} instead of a version number.
 
 rules:
   proposal:
-    - State the impact on the public API (breaking or not; from 1.0.0 on a break needs a major version), on the delta and patch text formats, on docs and the site, and the non-goals.
+    - State the impact on the public API (breaking or not; a break needs a major version and a docs/MIGRATING_TO_<N>.md page; the review API may change in a 2.x minor version while it is experimental), on the delta and patch text formats, on docs and the site, and the non-goals.
     - Name every behavioural divergence from the original diff-match-patch and why.
     - Keep the package on the targets netstandard2.1 and net10.0 and add no dependency beyond System.Collections.Immutable and System.Text.Json unless the proposal argues for it.
     - No speed or allocation claim without a BenchmarkDotNet result published in docs/PERFORMANCE.md.
@@ -31,4 +36,4 @@ rules:
     - Say how the change keeps results immutable and thread-safe to share.
   tasks:
     - Test first (red, green, refactor); each task names its tests.
-    - Include the docs, docs/site.json, docs/RELEASE_NOTES.md and benchmark tasks the change needs, and a final `dotnet test Net.Code.DiffMatchPatch.slnx -c Release` task.
+    - Include the docs, docs/site.json, docs/RELEASE_NOTES.md and benchmark tasks the change needs, and a final task that runs `dotnet test --solution Net.Code.DiffMatchPatch.slnx -c Release` and `bash tools/ci-extra.sh`.
