@@ -10,7 +10,7 @@
   <Import Project="..\Net.Code.DiffMatchPatch.Playground\PlaygroundAssemblies.props" />
 
   <ItemGroup>
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
     <ProjectReference Include="..\Net.Code.DiffMatchPatch\Net.Code.DiffMatchPatch.csproj" />
   </ItemGroup>
 

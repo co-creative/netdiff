@@ -33,14 +33,14 @@
     <Compile Include="..\Net.Code.DiffMatchPatch.Playground\DocumentationExample.cs" Link="Documentation\DocumentationExample.cs" />
   </ItemGroup>
   <ItemGroup>
-    <PackageReference Include="Markdig" Version="1.6.0" />
-    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" Version="5.0.0" />
+    <PackageReference Include="Markdig" />
+    <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
     <ProjectReference Include="..\Net.Code.DiffMatchPatch\Net.Code.DiffMatchPatch.csproj">
       <SetTargetFramework Condition="'$(LibraryTargetFramework)' != ''">TargetFramework=$(LibraryTargetFramework)</SetTargetFramework>
     </ProjectReference>
-    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.0.1" />
-    <PackageReference Include="xunit" Version="2.9.3" />
-    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5">
+    <PackageReference Include="Microsoft.NET.Test.Sdk" />
+    <PackageReference Include="xunit" />
+    <PackageReference Include="xunit.runner.visualstudio">
       <PrivateAssets>all</PrivateAssets>
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
