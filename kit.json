@@ -1,0 +1,12 @@
+{
+  "repository": "co-creative/netdiff",
+  "defaultBranch": "master",
+  "solution": "Net.Code.DiffMatchPatch.slnx",
+  "packages": ["Net.Code.DiffMatchPatch"],
+  "versionProject": "Net.Code.DiffMatchPatch/Net.Code.DiffMatchPatch.csproj",
+  "site": {
+    "host": "Net.Code.DiffMatchPatch.Site/Net.Code.DiffMatchPatch.Site.csproj",
+    "playground": "Net.Code.DiffMatchPatch.Playground/Net.Code.DiffMatchPatch.Playground.csproj"
+  },
+  "formerRepositories": ["jhgbrt/diff-match-patch", "co-creative/diff-match-patch"]
+}

@@ -196,6 +196,8 @@ benchmark/
 # Documentation site output
 _site/
 artifacts/
+# The native AOT smoke test (tools/ci-extra.sh)
+/aot/
 
 # APM dependencies
 apm_modules/
