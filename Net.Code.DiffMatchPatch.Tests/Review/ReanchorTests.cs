@@ -2,59 +2,56 @@
 
 using System;
 using System.Linq;
-
+using System.Threading.Tasks;
 using Net.Code.DiffMatchPatch.Review;
-
-using Xunit;
-
 using static Net.Code.DiffMatchPatch.Tests.Review.AnchoringTests;
 
 namespace Net.Code.DiffMatchPatch.Tests.Review;
 
 public class ReanchorTests
 {
-    [Fact]
-    public void RepairLoop()
+    [Test]
+    public async Task RepairLoop()
     {
         var p = Anchor(new AgentEdit("i1", "Buyer", "Purchaser"));
-        var e1 = Assert.Single(p.UnanchoredEdits).Edit;
+        var e1 = (await Assert.That(p.UnanchoredEdits).HasSingleItem()).Edit;
 
         var repaired = p.Reanchor([e1 with { After = " shall" }]);
 
-        Assert.Empty(repaired.UnanchoredEdits);
-        var change = Assert.Single(repaired.Changes);
-        Assert.Equal((4, "e1"), (change.Start, change.Origin!.EditId));
-        Assert.Equal("", repaired.AnchorReport.ToFeedback());
-        Assert.Single(p.UnanchoredEdits);
+        await Assert.That(repaired.UnanchoredEdits).IsEmpty();
+        var change = await Assert.That(repaired.Changes).HasSingleItem();
+        await Assert.That((change.Start, change.Origin!.EditId)).IsEqualTo((4, "e1"));
+        await Assert.That(repaired.AnchorReport.ToFeedback()).IsEqualTo("");
+        await Assert.That(p.UnanchoredEdits).HasSingleItem();
     }
 
-    [Fact]
+    [Test]
     public void UnknownIdThrows()
     {
         var p = Anchor(new AgentEdit("i2", "30 days", "45 days"), new AgentEdit("i1", "Buyer", "Purchaser"));
 
-        Assert.Throws<ArgumentException>(() => p.Reanchor([new AgentEdit("i1", "Buyer", "Purchaser") { Id = "e9" }]));
-        Assert.Throws<ArgumentException>(() => p.Reanchor([new AgentEdit("i2", "30 days", "60 days") { Id = "e1" }]));
-        Assert.Throws<ArgumentException>(() => p.Reanchor([new AgentEdit("i1", "Buyer", "Purchaser")]));
-        Assert.Throws<ArgumentException>(() => p.Reanchor([p.UnanchoredEdits[0].Edit, p.UnanchoredEdits[0].Edit]));
-        Assert.Throws<ArgumentException>(() => p.Reanchor([null!]));
-        Assert.Throws<ArgumentNullException>(() => p.Reanchor(null!));
+        Assert.ThrowsExactly<ArgumentException>(() => p.Reanchor([new AgentEdit("i1", "Buyer", "Purchaser") { Id = "e9" }]));
+        Assert.ThrowsExactly<ArgumentException>(() => p.Reanchor([new AgentEdit("i2", "30 days", "60 days") { Id = "e1" }]));
+        Assert.ThrowsExactly<ArgumentException>(() => p.Reanchor([new AgentEdit("i1", "Buyer", "Purchaser")]));
+        Assert.ThrowsExactly<ArgumentException>(() => p.Reanchor([p.UnanchoredEdits[0].Edit, p.UnanchoredEdits[0].Edit]));
+        Assert.ThrowsExactly<ArgumentException>(() => p.Reanchor([null!]));
+        Assert.ThrowsExactly<ArgumentNullException>(() => p.Reanchor(null!));
     }
 
-    [Fact]
-    public void ACorrectedEditThatStillFailsStaysUnanchored()
+    [Test]
+    public async Task ACorrectedEditThatStillFailsStaysUnanchored()
     {
         var p = Anchor(new AgentEdit("i1", "Buyer", "Purchaser"));
 
         var q = p.Reanchor([p.UnanchoredEdits[0].Edit with { Find = "Seller" }]);
 
-        var unanchored = Assert.Single(q.UnanchoredEdits);
-        Assert.Equal(("e1", "Seller", UnanchoredReason.NotFound), (unanchored.Edit.Id, unanchored.Edit.Find, unanchored.Reason));
-        Assert.Empty(q.Changes);
+        var unanchored = await Assert.That(q.UnanchoredEdits).HasSingleItem();
+        await Assert.That((unanchored.Edit.Id, unanchored.Edit.Find, unanchored.Reason)).IsEqualTo(("e1", "Seller", UnanchoredReason.NotFound));
+        await Assert.That(q.Changes).IsEmpty();
     }
 
-    [Fact]
-    public void DecisionsAndIdsAreKept()
+    [Test]
+    public async Task DecisionsAndIdsAreKept()
     {
         var p = Anchor(
             new AgentEdit("i2", "30 days", "45 days"),
@@ -64,32 +61,31 @@ public class ReanchorTests
 
         var q = p.Reanchor([p.UnanchoredEdits[0].Edit with { Occurrence = Occurrence.All }]);
 
-        Assert.Equal([("c2", 4, ChangeState.Pending), ("c1", 27, ChangeState.Accepted), ("c3", 40, ChangeState.Pending)],
-            q.Changes.Select(c => (c.Id, c.Start, c.State)));
-        Assert.Equal(["e3"], q.UnanchoredEdits.Select(u => u.Edit.Id));
-        Assert.Equal(p.Id, q.Id);
+        await Assert.That(q.Changes.Select(c => (c.Id, c.Start, c.State))).IsEquivalentTo([("c2", 4, ChangeState.Pending), ("c1", 27, ChangeState.Accepted), ("c3", 40, ChangeState.Pending)], CollectionOrdering.Matching);
+        await Assert.That(q.UnanchoredEdits.Select(u => u.Edit.Id!)).IsEquivalentTo(["e3"], CollectionOrdering.Matching);
+        await Assert.That(q.Id).IsEqualTo(p.Id);
     }
 
-    [Fact]
-    public void ACorrectedEditMayOverlapAnAnchoredChange()
+    [Test]
+    public async Task ACorrectedEditMayOverlapAnAnchoredChange()
     {
         var p = Anchor(new AgentEdit("i2", "30 days", "45 days"), new AgentEdit("i1", "Buyer", "Purchaser"));
 
         var q = p.Reanchor([p.UnanchoredEdits[0].Edit with { Find = "within 30", Replace = "within 60" }]);
 
-        var unanchored = Assert.Single(q.UnanchoredEdits);
-        Assert.Equal((UnanchoredReason.Overlaps, "c1"), (unanchored.Reason, unanchored.OverlapsChangeId));
+        var unanchored = await Assert.That(q.UnanchoredEdits).HasSingleItem();
+        await Assert.That((unanchored.Reason, unanchored.OverlapsChangeId)).IsEqualTo((UnanchoredReason.Overlaps, "c1"));
     }
 
-    [Fact]
-    public void ReanchorUsesTheProposalsOptions()
+    [Test]
+    public async Task ReanchorUsesTheProposalsOptions()
     {
         var p = Anchor(Base, new AnchorOptions { AllowFuzzy = true, MatchThreshold = 0.25 }, new AgentEdit("i1", "Buyer", "Purchaser"));
 
         var q = p.Reanchor([p.UnanchoredEdits[0].Edit with { Find = "Buyer shal" }]);
 
-        Assert.Equal(AnchorMethod.Exact, Assert.Single(q.Changes).Origin!.Method);
+        await Assert.That((await Assert.That(q.Changes).HasSingleItem()).Origin!.Method).IsEqualTo(AnchorMethod.Exact);
         var r = p.Reanchor([p.UnanchoredEdits[0].Edit with { Find = "Buyer shalt" }]);
-        Assert.Equal(AnchorMethod.Fuzzy, Assert.Single(r.Changes).Origin!.Method);
+        await Assert.That((await Assert.That(r.Changes).HasSingleItem()).Origin!.Method).IsEqualTo(AnchorMethod.Fuzzy);
     }
 }

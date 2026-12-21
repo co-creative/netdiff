@@ -1,114 +1,114 @@
-using Xunit;
+using System.Threading.Tasks;
 
 namespace Net.Code.DiffMatchPatch.Tests
 {
 
     public class TextUtilTests
     {
-        [Fact]
-        public void CommonOverlapEmptyStringNoOverlap()
+        [Test]
+        public async Task CommonOverlapEmptyStringNoOverlap()
         {
             // Detect any suffix/prefix overlap.
             // Null case.
-            Assert.Equal(0, TextUtil.CommonOverlap("", "abcd"));
+            await Assert.That(TextUtil.CommonOverlap("", "abcd")).IsEqualTo(0);
         }
-        [Fact]
-        public void CommonOverlapFirstIsPrefixOfSecondFullOverlap()
+        [Test]
+        public async Task CommonOverlapFirstIsPrefixOfSecondFullOverlap()
         {
 
             // Whole case.
-            Assert.Equal(3, TextUtil.CommonOverlap("abc", "abcd"));
+            await Assert.That(TextUtil.CommonOverlap("abc", "abcd")).IsEqualTo(3);
         }
-        [Fact]
-        public void CommonOverlapRecurringPatternOverlap()
+        [Test]
+        public async Task CommonOverlapRecurringPatternOverlap()
         {
 
-            Assert.Equal(4, TextUtil.CommonOverlap("xyz1212", "1212abc"));
+            await Assert.That(TextUtil.CommonOverlap("xyz1212", "1212abc")).IsEqualTo(4);
         }
-        [Fact]
-        public void CommonOverlapDisjunctStringsNoOverlap()
+        [Test]
+        public async Task CommonOverlapDisjunctStringsNoOverlap()
         {
 
             // No overlap.
-            Assert.Equal(0, TextUtil.CommonOverlap("123456", "abcd"));
+            await Assert.That(TextUtil.CommonOverlap("123456", "abcd")).IsEqualTo(0);
         }
-        [Fact]
-        public void CommonOverlapPatternInTheMiddle_NoOverlap()
+        [Test]
+        public async Task CommonOverlapPatternInTheMiddle_NoOverlap()
         {
 
-            Assert.Equal(0, TextUtil.CommonOverlap("123456xxx", "efgxxxabcd"));
+            await Assert.That(TextUtil.CommonOverlap("123456xxx", "efgxxxabcd")).IsEqualTo(0);
         }
-        [Fact]
-        public void CommonOverlapFirstEndsWithStartOfSecondOverlap()
+        [Test]
+        public async Task CommonOverlapFirstEndsWithStartOfSecondOverlap()
         {
 
             // Overlap.
-            Assert.Equal(3, TextUtil.CommonOverlap("123456xyz", "xyzabcd"));
+            await Assert.That(TextUtil.CommonOverlap("123456xyz", "xyzabcd")).IsEqualTo(3);
         }
-        [Fact]
-        public void CommonOverlapUnicodeLigaturesAndComponentLettersNoOverlap()
+        [Test]
+        public async Task CommonOverlapUnicodeLigaturesAndComponentLettersNoOverlap()
         {
             // Unicode.
             // Some overly clever languages (C#) may treat ligatures as equal to their
             // component letters.  E.g. U+FB01 == 'fi'
-            Assert.Equal(0, TextUtil.CommonOverlap("fi", "\ufb01i"));
+            await Assert.That(TextUtil.CommonOverlap("fi", "\ufb01i")).IsEqualTo(0);
         }
 
-        [Fact]
-        public void CommonPrefixDisjunctStringsNoCommonPrefix()
+        [Test]
+        public async Task CommonPrefixDisjunctStringsNoCommonPrefix()
         {
             // Detect any common suffix.
             // Null case.
-            Assert.Equal(0, TextUtil.CommonPrefix("abc", "xyz"));
+            await Assert.That(TextUtil.CommonPrefix("abc", "xyz")).IsEqualTo(0);
         }
 
-        [Fact]
-        public void CommonPrefixBothStringsStartWithSameCommonPrefixIsDetected()
+        [Test]
+        public async Task CommonPrefixBothStringsStartWithSameCommonPrefixIsDetected()
         {
             // Non-null case.
-            Assert.Equal(4, TextUtil.CommonPrefix("1234abcdef", "1234xyz"));
+            await Assert.That(TextUtil.CommonPrefix("1234abcdef", "1234xyz")).IsEqualTo(4);
         }
-        [Fact]
-        public void CommonPrefixBothStringsStartWithSameCommonPrefixIsDetected2()
+        [Test]
+        public async Task CommonPrefixBothStringsStartWithSameCommonPrefixIsDetected2()
         {
             // Non-null case.
-            Assert.Equal(4, TextUtil.CommonPrefix("abc1234abcdef", "efgh1234xyz", 3, 4));
+            await Assert.That(TextUtil.CommonPrefix("abc1234abcdef", "efgh1234xyz", 3, 4)).IsEqualTo(4);
         }
 
-        [Fact]
-        public void CommonPrefixFirstStringIsSubstringOfSecondCommonPrefixIsDetected()
+        [Test]
+        public async Task CommonPrefixFirstStringIsSubstringOfSecondCommonPrefixIsDetected()
         {
 
             // Whole case.
-            Assert.Equal(4, TextUtil.CommonPrefix("1234", "1234xyz"));
+            await Assert.That(TextUtil.CommonPrefix("1234", "1234xyz")).IsEqualTo(4);
         }
 
-        [Fact]
-        public void CommonSuffixDisjunctStringsNoCommonSuffix()
+        [Test]
+        public async Task CommonSuffixDisjunctStringsNoCommonSuffix()
         {
             // Detect any common suffix.
             // Null case.
-            Assert.Equal(0, TextUtil.CommonSuffix("abc", "xyz"));
+            await Assert.That(TextUtil.CommonSuffix("abc", "xyz")).IsEqualTo(0);
         }
 
-        [Fact]
-        public void CommonSuffixBothStringsEndWithSameCommonSuffixIsDetected()
+        [Test]
+        public async Task CommonSuffixBothStringsEndWithSameCommonSuffixIsDetected()
         {
             // Non-null case.
-            Assert.Equal(4, TextUtil.CommonSuffix("abcdef1234", "xyz1234"));
+            await Assert.That(TextUtil.CommonSuffix("abcdef1234", "xyz1234")).IsEqualTo(4);
         }
-        [Fact]
-        public void CommonSuffixBothStringsEndWithSameCommonSuffixIsDetected2()
+        [Test]
+        public async Task CommonSuffixBothStringsEndWithSameCommonSuffixIsDetected2()
         {
             // Non-null case.
-            Assert.Equal(4, TextUtil.CommonSuffix("abcdef1234abcd", "xyz1234efgh", 10, 7));
+            await Assert.That(TextUtil.CommonSuffix("abcdef1234abcd", "xyz1234efgh", 10, 7)).IsEqualTo(4);
         }
 
-        [Fact]
-        public void CommonSuffixFirstStringIsSubstringOfSecondCommonSuffixIsDetected()
+        [Test]
+        public async Task CommonSuffixFirstStringIsSubstringOfSecondCommonSuffixIsDetected()
         {
             // Whole case.
-            Assert.Equal(4, TextUtil.CommonSuffix("1234", "xyz1234"));
+            await Assert.That(TextUtil.CommonSuffix("1234", "xyz1234")).IsEqualTo(4);
         }
     }
 }

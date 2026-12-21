@@ -1,37 +1,37 @@
 using System.Collections.Generic;
 using System.Linq;
-using Xunit;
+using System.Threading.Tasks;
 
 namespace Net.Code.DiffMatchPatch.Tests
 {
 
     public class DiffList_CleanupSemanticLosslessTests
     {
-        [Fact]
-        public void EmptyList_WhenCleaned_RemainsEmptyList()
+        [Test]
+        public async Task EmptyList_WhenCleaned_RemainsEmptyList()
         {
             // Slide Diffs to match logical boundaries.
             // Null case.
             var diffs = new List<Diff>().CleanupSemanticLossless().ToList();
-            Assert.Equal(new List<Diff>(), diffs);
+            await Assert.That(diffs).IsEquivalentTo(new List<Diff>(), CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void SingleDiff_WhenCleaned_Remains()
+        [Test]
+        public async Task SingleDiff_WhenCleaned_Remains()
         {
             // Blank lines.
             var diffs = new List<Diff>
             {
                 Diff.Equal("AAA"),
             }.CleanupSemanticLossless().ToList();
-            Assert.Equal(new List<Diff>
+            await Assert.That(diffs).IsEquivalentTo(new List<Diff>
             {
                 Diff.Equal("AAA"),
-            }, diffs);
+            }, CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void TwoDiffs_WhenCleaned_Remains()
+        [Test]
+        public async Task TwoDiffs_WhenCleaned_Remains()
         {
             // Blank lines.
             var diffs = new List<Diff>
@@ -39,14 +39,14 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Diff.Equal("AAA"),
                 Diff.Insert("BBB"),
             }.CleanupSemanticLossless().ToList();
-            Assert.Equal(new List<Diff>
+            await Assert.That(diffs).IsEquivalentTo(new List<Diff>
             {
                 Diff.Equal("AAA"),
                 Diff.Insert("BBB"),
-            }, diffs);
+            }, CollectionOrdering.Matching);
         }
-        [Fact]
-        public void ThreeDiffs_WhenCleaned_Remains()
+        [Test]
+        public async Task ThreeDiffs_WhenCleaned_Remains()
         {
             // Blank lines.
             var diffs = new List<Diff>
@@ -55,36 +55,36 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Diff.Insert("BBB"),
                 Diff.Delete("CCC"),
             }.CleanupSemanticLossless().ToList();
-            Assert.Equal(new List<Diff>
+            await Assert.That(diffs).IsEquivalentTo(new List<Diff>
             {
                 Diff.Equal("AAA"),
                 Diff.Insert("BBB"),
                 Diff.Delete("CCC"),
-            }, diffs);
+            }, CollectionOrdering.Matching);
         }
-        [Fact]
-        public void FourDiffs_WhenCleaned_Remains()
+        [Test]
+        public async Task FourDiffs_WhenCleaned_Remains()
         {
             // Blank lines.
             var diffs = new List<Diff>
-            {
-                Diff.Equal("AAA"),
-                Diff.Insert("BBB"),
-                Diff.Delete("CCC"),
-                Diff.Equal("DDD"),
-            }.CleanupSemanticLossless().ToList();
-            Assert.Equal(new List<Diff>
             {
                 Diff.Equal("AAA"),
                 Diff.Insert("BBB"),
                 Diff.Delete("CCC"),
                 Diff.Equal("DDD"),
-            }, diffs);
+            }.CleanupSemanticLossless().ToList();
+            await Assert.That(diffs).IsEquivalentTo(new List<Diff>
+            {
+                Diff.Equal("AAA"),
+                Diff.Insert("BBB"),
+                Diff.Delete("CCC"),
+                Diff.Equal("DDD"),
+            }, CollectionOrdering.Matching);
         }
 
 
-        [Fact]
-        public void BlankLines()
+        [Test]
+        public async Task BlankLines()
         {
             // Blank lines.
             var diffs = new List<Diff>
@@ -93,16 +93,16 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Diff.Insert("\r\nDDD\r\n\r\nBBB"),
                 Diff.Equal("\r\nEEE")
             }.CleanupSemanticLossless().ToList();
-            Assert.Equal(new List<Diff>
+            await Assert.That(diffs).IsEquivalentTo(new List<Diff>
             {
                 Diff.Equal("AAA\r\n\r\n"),
                 Diff.Insert("BBB\r\nDDD\r\n\r\n"),
                 Diff.Equal("BBB\r\nEEE")
-            }, diffs);
+            }, CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void NoCleanup()
+        [Test]
+        public async Task NoCleanup()
         {
             // Line boundaries.
             var diffs = new List<Diff>
@@ -113,19 +113,19 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Diff.Insert("FFF GGG\r\n"),
                 Diff.Equal("HHH III"),
             }.CleanupSemanticLossless().ToList();
-            Assert.Equal(new List<Diff>
+            await Assert.That(diffs).IsEquivalentTo(new List<Diff>
             {
                 Diff.Equal("AAA\r\n"),
                 Diff.Insert("BBB DDD\r\n"),
                 Diff.Equal("BBB EEE\r\n"),
                 Diff.Insert("FFF GGG\r\n"),
                 Diff.Equal("HHH III"),
-            }, diffs);
+            }, CollectionOrdering.Matching);
 
         }
 
-        [Fact]
-        public void LineBoundaries()
+        [Test]
+        public async Task LineBoundaries()
         {
 
             // Line boundaries.
@@ -135,16 +135,16 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Diff.Insert(" DDD\r\nBBB"),
                 Diff.Equal(" EEE")
             }.CleanupSemanticLossless().ToList();
-            Assert.Equal(new List<Diff>
+            await Assert.That(diffs).IsEquivalentTo(new List<Diff>
             {
                 Diff.Equal("AAA\r\n"),
                 Diff.Insert("BBB DDD\r\n"),
                 Diff.Equal("BBB EEE")
-            }, diffs);
+            }, CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void WordBoundaries()
+        [Test]
+        public async Task WordBoundaries()
         {
             var diffs = new List<Diff>
             {
@@ -152,16 +152,16 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Diff.Insert("ow and the c"),
                 Diff.Equal("at.")
             }.CleanupSemanticLossless().ToList();
-            Assert.Equal(new List<Diff>
+            await Assert.That(diffs).IsEquivalentTo(new List<Diff>
             {
                 Diff.Equal("The "),
                 Diff.Insert("cow and the "),
                 Diff.Equal("cat.")
-            }, diffs);
+            }, CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void AlphaNumericBoundaries()
+        [Test]
+        public async Task AlphaNumericBoundaries()
         {
             // Alphanumeric boundaries.
             var diffs = new List<Diff>
@@ -170,16 +170,16 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Diff.Insert("ow-and-the-c"),
                 Diff.Equal("at.")
             }.CleanupSemanticLossless().ToList();
-            Assert.Equal(new List<Diff>
+            await Assert.That(diffs).IsEquivalentTo(new List<Diff>
             {
                 Diff.Equal("The-"),
                 Diff.Insert("cow-and-the-"),
                 Diff.Equal("cat.")
-            }, diffs);
+            }, CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void HittingTheStart()
+        [Test]
+        public async Task HittingTheStart()
         {
             var diffs = new List<Diff>
             {
@@ -187,15 +187,15 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Diff.Delete("a"),
                 Diff.Equal("ax")
             }.CleanupSemanticLossless().ToList();
-            Assert.Equal(new List<Diff>
+            await Assert.That(diffs).IsEquivalentTo(new List<Diff>
             {
                 Diff.Delete("a"),
                 Diff.Equal("aax")
-            }, diffs);
+            }, CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void HittingTheEnd()
+        [Test]
+        public async Task HittingTheEnd()
         {
             var diffs = new List<Diff>
             {
@@ -203,15 +203,15 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Diff.Delete("a"),
                 Diff.Equal("a")
             }.CleanupSemanticLossless().ToList();
-            Assert.Equal(new List<Diff>
+            await Assert.That(diffs).IsEquivalentTo(new List<Diff>
             {
                 Diff.Equal("xaa"),
                 Diff.Delete("a")
-            }, diffs);
+            }, CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void SentenceBoundaries()
+        [Test]
+        public async Task SentenceBoundaries()
         {
             var diffs = new List<Diff>
             {
@@ -219,12 +219,12 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Diff.Insert("zzz. The "),
                 Diff.Equal("yyy.")
             }.CleanupSemanticLossless().ToList();
-            Assert.Equal(new List<Diff>
+            await Assert.That(diffs).IsEquivalentTo(new List<Diff>
             {
                 Diff.Equal("The xxx."),
                 Diff.Insert(" The zzz."),
                 Diff.Equal(" The yyy.")
-            }, diffs);
+            }, CollectionOrdering.Matching);
         }
 
 

@@ -1,9 +1,7 @@
 using System.Reflection;
 using System.Runtime.Versioning;
-
+using System.Threading.Tasks;
 using Net.Code.DiffMatchPatch;
-
-using Xunit;
 
 namespace Net.Code.DiffMatchPatch.Tests;
 
@@ -19,11 +17,11 @@ public class LibraryTargetTests
     private const string Expected = ".NETCoreApp,Version=v10.0";
 #endif
 
-    [Fact]
-    public void TestsRunAgainstTheRequestedBuild()
+    [Test]
+    public async Task TestsRunAgainstTheRequestedBuild()
     {
         var framework = typeof(Diff).Assembly.GetCustomAttribute<TargetFrameworkAttribute>()?.FrameworkName;
 
-        Assert.Equal(Expected, framework);
+        await Assert.That(framework).IsEqualTo(Expected);
     }
 }

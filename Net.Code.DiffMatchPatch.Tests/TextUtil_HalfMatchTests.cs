@@ -1,132 +1,132 @@
 #pragma warning disable IDE0057
 using System;
-using Xunit;
+using System.Threading.Tasks;
 
 namespace Net.Code.DiffMatchPatch.Tests
 {
 
     public class TextUtilHalfMatchTests
     {
-        [Fact]
-        public void WhenLeftIsEmptyReturnsEmpty()
+        [Test]
+        public async Task WhenLeftIsEmptyReturnsEmpty()
         {
             var result = TextUtil.HalfMatch("", "12345");
-            Assert.True(result.IsEmpty);
+            await Assert.That(result.IsEmpty).IsTrue();
         }
 
-        [Fact]
-        public void WhenRightIsEmptyReturnsEmpty()
+        [Test]
+        public async Task WhenRightIsEmptyReturnsEmpty()
         {
             var result = TextUtil.HalfMatch("12345", "");
-            Assert.True(result.IsEmpty);
+            await Assert.That(result.IsEmpty).IsTrue();
         }
 
-        [Fact]
-        public void WhenTextDoesNotMatchReturnsNull()
+        [Test]
+        public async Task WhenTextDoesNotMatchReturnsNull()
         {
             // No match.
             var result = TextUtil.HalfMatch("1234567890", "abcdef");
-            Assert.True(result.IsEmpty);
+            await Assert.That(result.IsEmpty).IsTrue();
         }
 
-        [Fact]
-        public void WhenSubstringIsLessThanHalfTheOriginalStringReturnsNull()
+        [Test]
+        public async Task WhenSubstringIsLessThanHalfTheOriginalStringReturnsNull()
         {
             var result = TextUtil.HalfMatch("12345", "23");
-            Assert.True(result.IsEmpty);
+            await Assert.That(result.IsEmpty).IsTrue();
         }
 
-        [Fact]
-        public void WhenSubstringIsMoreThanHalfTheOriginalStringReturnsResult1()
+        [Test]
+        public async Task WhenSubstringIsMoreThanHalfTheOriginalStringReturnsResult1()
         {
 
             var result = TextUtil.HalfMatch("1234567890", "a345678z");
-            Assert.Equal(new HalfMatchResult("12", "90", "a", "z", "345678"), result);
+            await Assert.That(result).IsEqualTo(new HalfMatchResult("12", "90", "a", "z", "345678"));
         }
 
-        [Fact]
-        public void WhenSubstringIsMoreThanHalfTheOriginalStringReturnsResult2()
+        [Test]
+        public async Task WhenSubstringIsMoreThanHalfTheOriginalStringReturnsResult2()
         {
             var result = TextUtil.HalfMatch("a345678z", "1234567890");
-            Assert.Equal(new HalfMatchResult("a", "z", "12", "90", "345678"), result);
+            await Assert.That(result).IsEqualTo(new HalfMatchResult("a", "z", "12", "90", "345678"));
         }
 
-        [Fact]
-        public void WhenSubstringIsMoreThanHalfTheOriginalStringReturnsResult3()
+        [Test]
+        public async Task WhenSubstringIsMoreThanHalfTheOriginalStringReturnsResult3()
         {
             var result = TextUtil.HalfMatch("abc56789z", "1234567890");
-            Assert.Equal(new HalfMatchResult("abc", "z", "1234", "0", "56789"), result);
+            await Assert.That(result).IsEqualTo(new HalfMatchResult("abc", "z", "1234", "0", "56789"));
 
         }
 
-        [Fact]
-        public void WhenSubstringIsMoreThanHalfTheOriginalStringReturnsResult4()
+        [Test]
+        public async Task WhenSubstringIsMoreThanHalfTheOriginalStringReturnsResult4()
         {
             var result = TextUtil.HalfMatch("a23456xyz", "1234567890");
-            Assert.Equal(new HalfMatchResult("a", "xyz", "1", "7890", "23456"), result);
+            await Assert.That(result).IsEqualTo(new HalfMatchResult("a", "xyz", "1", "7890", "23456"));
         }
 
-        [Fact]
-        public void WhenSubstringIsMoreThanHalfTheOriginalStringMultipleMatchesReturnsLongestSubstring1()
+        [Test]
+        public async Task WhenSubstringIsMoreThanHalfTheOriginalStringMultipleMatchesReturnsLongestSubstring1()
         {
 
             var result = TextUtil.HalfMatch("121231234123451234123121", "a1234123451234z");
-            Assert.Equal(new HalfMatchResult("12123", "123121", "a", "z", "1234123451234"), result);
+            await Assert.That(result).IsEqualTo(new HalfMatchResult("12123", "123121", "a", "z", "1234123451234"));
 
         }
 
-        [Fact]
-        public void WhenSubstringIsMoreThanHalfTheOriginalStringMultipleMatchesReturnsLongestSubstring2()
+        [Test]
+        public async Task WhenSubstringIsMoreThanHalfTheOriginalStringMultipleMatchesReturnsLongestSubstring2()
         {
             var result = TextUtil.HalfMatch("x-=-=-=-=-=-=-=-=-=-=-=-=", "xx-=-=-=-=-=-=-=");
-            Assert.Equal(new HalfMatchResult("", "-=-=-=-=-=", "x", "", "x-=-=-=-=-=-=-="), result);
+            await Assert.That(result).IsEqualTo(new HalfMatchResult("", "-=-=-=-=-=", "x", "", "x-=-=-=-=-=-=-="));
         }
 
-        [Fact]
-        public void WhenSubstringIsMoreThanHalfTheOriginalStringMultipleMatchesReturnsLongestSubstring3()
+        [Test]
+        public async Task WhenSubstringIsMoreThanHalfTheOriginalStringMultipleMatchesReturnsLongestSubstring3()
         {
 
             var result = TextUtil.HalfMatch("-=-=-=-=-=-=-=-=-=-=-=-=y", "-=-=-=-=-=-=-=yy");
-            Assert.Equal(new HalfMatchResult("-=-=-=-=-=", "", "", "y", "-=-=-=-=-=-=-=y"), result);
+            await Assert.That(result).IsEqualTo(new HalfMatchResult("-=-=-=-=-=", "", "", "y", "-=-=-=-=-=-=-=y"));
         }
 
-        [Fact]
-        public void WhenSubstringIsMoreThanHalfTheOriginalStringNonOptimal()
+        [Test]
+        public async Task WhenSubstringIsMoreThanHalfTheOriginalStringNonOptimal()
         {
             // Non-optimal halfmatch.
             // Optimal diff would be -q+x=H-i+e=lloHe+Hu=llo-Hew+y not -qHillo+x=HelloHe-w+Hulloy
             var result = TextUtil.HalfMatch("qHilloHelloHew", "xHelloHeHulloy");
-            Assert.Equal(new HalfMatchResult("qHillo", "w", "x", "Hulloy", "HelloHe"), result);
+            await Assert.That(result).IsEqualTo(new HalfMatchResult("qHillo", "w", "x", "Hulloy", "HelloHe"));
         }
 
-        [Fact]
-        public void diff_halfmatchTest()
+        [Test]
+        public async Task diff_halfmatchTest()
         {
             // No match.
-            Assert.Equal(new string[] { "a", "z", "12", "90", "345678" }, diff_halfMatch("a345678z", "1234567890"));
+            await Assert.That(diff_halfMatch("a345678z", "1234567890")).IsEquivalentTo(new string[] { "a", "z", "12", "90", "345678" }, CollectionOrdering.Matching);
 
-            Assert.Null(diff_halfMatch("1234567890", "abcdef"));
+            await Assert.That(diff_halfMatch("1234567890", "abcdef")).IsNull();
 
-            Assert.Null(diff_halfMatch("12345", "23"));
+            await Assert.That(diff_halfMatch("12345", "23")).IsNull();
 
             // Single Match.
-            Assert.Equal(new string[] { "12", "90", "a", "z", "345678" }, diff_halfMatch("1234567890", "a345678z"));
+            await Assert.That(diff_halfMatch("1234567890", "a345678z")).IsEquivalentTo(new string[] { "12", "90", "a", "z", "345678" }, CollectionOrdering.Matching);
 
 
-            Assert.Equal(new string[] { "abc", "z", "1234", "0", "56789" }, diff_halfMatch("abc56789z", "1234567890"));
+            await Assert.That(diff_halfMatch("abc56789z", "1234567890")).IsEquivalentTo(new string[] { "abc", "z", "1234", "0", "56789" }, CollectionOrdering.Matching);
 
-            Assert.Equal(new string[] { "a", "xyz", "1", "7890", "23456" }, diff_halfMatch("a23456xyz", "1234567890"));
+            await Assert.That(diff_halfMatch("a23456xyz", "1234567890")).IsEquivalentTo(new string[] { "a", "xyz", "1", "7890", "23456" }, CollectionOrdering.Matching);
 
             // Multiple Matches.
-            Assert.Equal(new string[] { "12123", "123121", "a", "z", "1234123451234" }, diff_halfMatch("121231234123451234123121", "a1234123451234z"));
+            await Assert.That(diff_halfMatch("121231234123451234123121", "a1234123451234z")).IsEquivalentTo(new string[] { "12123", "123121", "a", "z", "1234123451234" }, CollectionOrdering.Matching);
 
-            Assert.Equal(new string[] { "", "-=-=-=-=-=", "x", "", "x-=-=-=-=-=-=-=" }, diff_halfMatch("x-=-=-=-=-=-=-=-=-=-=-=-=", "xx-=-=-=-=-=-=-="));
+            await Assert.That(diff_halfMatch("x-=-=-=-=-=-=-=-=-=-=-=-=", "xx-=-=-=-=-=-=-=")).IsEquivalentTo(new string[] { "", "-=-=-=-=-=", "x", "", "x-=-=-=-=-=-=-=" }, CollectionOrdering.Matching);
 
-            Assert.Equal(new string[] { "-=-=-=-=-=", "", "", "y", "-=-=-=-=-=-=-=y" }, diff_halfMatch("-=-=-=-=-=-=-=-=-=-=-=-=y", "-=-=-=-=-=-=-=yy"));
+            await Assert.That(diff_halfMatch("-=-=-=-=-=-=-=-=-=-=-=-=y", "-=-=-=-=-=-=-=yy")).IsEquivalentTo(new string[] { "-=-=-=-=-=", "", "", "y", "-=-=-=-=-=-=-=y" }, CollectionOrdering.Matching);
 
             // Non-optimal halfmatch.
             // Optimal diff would be -q+x=H-i+e=lloHe+Hu=llo-Hew+y not -qHillo+x=HelloHe-w+Hulloy
-            Assert.Equal(new string[] { "qHillo", "w", "x", "Hulloy", "HelloHe" }, diff_halfMatch("qHilloHelloHew", "xHelloHeHulloy"));
+            await Assert.That(diff_halfMatch("qHilloHelloHew", "xHelloHeHulloy")).IsEquivalentTo(new string[] { "qHillo", "w", "x", "Hulloy", "HelloHe" }, CollectionOrdering.Matching);
 
         }
 
@@ -222,7 +222,7 @@ namespace Net.Code.DiffMatchPatch.Tests
                 return null;
             }
         }
-        public int diff_commonSuffix(string text1, string text2)
+        private static int diff_commonSuffix(string text1, string text2)
         {
             // Performance analysis: http://neil.fraser.name/news/2007/10/09/
             int text1_length = text1.Length;
@@ -237,7 +237,7 @@ namespace Net.Code.DiffMatchPatch.Tests
             }
             return n;
         }
-        public int diff_commonPrefix(string text1, string text2)
+        private static int diff_commonPrefix(string text1, string text2)
         {
             // Performance analysis: http://neil.fraser.name/news/2007/10/09/
             int n = Math.Min(text1.Length, text2.Length);

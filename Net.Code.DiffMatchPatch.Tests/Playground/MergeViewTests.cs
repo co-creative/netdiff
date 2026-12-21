@@ -2,8 +2,8 @@
 
 using System.Collections.Immutable;
 using System.Linq;
+using System.Threading.Tasks;
 using Net.Code.DiffMatchPatch.Playground;
-using Xunit;
 
 namespace Net.Code.DiffMatchPatch.Tests.Playground;
 
@@ -12,41 +12,41 @@ public sealed class MergeViewTests
 {
     private static readonly MergeInput Conflict = new("a\nb\nc\n", "a\nB1\nc\n", "a\nB2\nc\n");
 
-    [Fact]
-    public void A_conflict_is_shown_and_there_is_no_merged_text()
+    [Test]
+    public async Task A_conflict_is_shown_and_there_is_no_merged_text()
     {
         var view = MergeView.Compute(Conflict);
 
-        var conflict = Assert.Single(view.Result!.Regions, region => region.Kind == MergeRegionKind.Conflict);
-        Assert.Equal(("B1\n", "B2\n"), (conflict.OursText, conflict.TheirsText));
-        Assert.Equal(0, view.ConflictIndex(conflict));
-        Assert.Equal(1, view.OpenConflicts);
-        Assert.Null(view.Merged);
+        var conflict = await Assert.That(view.Result!.Regions).HasSingleItem(region => region.Kind == MergeRegionKind.Conflict);
+        await Assert.That((conflict.OursText, conflict.TheirsText)).IsEqualTo(("B1\n", "B2\n"));
+        await Assert.That(view.ConflictIndex(conflict)).IsEqualTo(0);
+        await Assert.That(view.OpenConflicts).IsEqualTo(1);
+        await Assert.That(view.Merged).IsNull();
     }
 
-    [Theory]
-    [InlineData(ConflictChoice.Ours, "a\nB1\nc\n")]
-    [InlineData(ConflictChoice.Theirs, "a\nB2\nc\n")]
-    [InlineData(ConflictChoice.OursThenTheirs, "a\nB1\nB2\nc\n")]
-    [InlineData(ConflictChoice.TheirsThenOurs, "a\nB2\nB1\nc\n")]
-    public void Each_choice_resolves_the_conflict(ConflictChoice choice, string merged)
+    [Test]
+    [Arguments(ConflictChoice.Ours, "a\nB1\nc\n")]
+    [Arguments(ConflictChoice.Theirs, "a\nB2\nc\n")]
+    [Arguments(ConflictChoice.OursThenTheirs, "a\nB1\nB2\nc\n")]
+    [Arguments(ConflictChoice.TheirsThenOurs, "a\nB2\nB1\nc\n")]
+    public async Task Each_choice_resolves_the_conflict(ConflictChoice choice, string merged)
     {
         var view = MergeView.Compute(Conflict with { Resolutions = ImmutableDictionary<int, ConflictResolution>.Empty.Add(0, new ConflictResolution(choice)) });
 
-        Assert.Equal(0, view.OpenConflicts);
-        Assert.Equal(merged, view.Merged);
+        await Assert.That(view.OpenConflicts).IsEqualTo(0);
+        await Assert.That(view.Merged).IsEqualTo(merged);
     }
 
-    [Fact]
-    public void A_typed_resolution_is_used_as_it_is()
+    [Test]
+    public async Task A_typed_resolution_is_used_as_it_is()
     {
         var view = MergeView.Compute(Conflict with { Resolutions = ImmutableDictionary<int, ConflictResolution>.Empty.Add(0, new ConflictResolution(ConflictChoice.Text, "both\n")) });
 
-        Assert.Equal("a\nboth\nc\n", view.Merged);
+        await Assert.That(view.Merged).IsEqualTo("a\nboth\nc\n");
     }
 
-    [Fact]
-    public void There_is_no_final_text_while_one_of_two_conflicts_is_open()
+    [Test]
+    public async Task There_is_no_final_text_while_one_of_two_conflicts_is_open()
     {
         var input = new MergeInput("a\nb\nc\nd\ne\n", "a\nB1\nc\nD1\ne\n", "a\nB2\nc\nD2\ne\n")
         {
@@ -55,47 +55,47 @@ public sealed class MergeViewTests
 
         var view = MergeView.Compute(input);
 
-        Assert.Equal(2, view.Result!.Conflicts.Length);
-        Assert.Equal(1, view.OpenConflicts);
-        Assert.Null(view.Merged);
+        await Assert.That(view.Result!.Conflicts.Length).IsEqualTo(2);
+        await Assert.That(view.OpenConflicts).IsEqualTo(1);
+        await Assert.That(view.Merged).IsNull();
     }
 
-    [Fact]
-    public void Resolutions_of_conflicts_that_no_longer_exist_are_ignored()
+    [Test]
+    public async Task Resolutions_of_conflicts_that_no_longer_exist_are_ignored()
     {
         var view = MergeView.Compute(Conflict with { Resolutions = ImmutableDictionary<int, ConflictResolution>.Empty.Add(0, new ConflictResolution(ConflictChoice.Theirs)).Add(5, new ConflictResolution(ConflictChoice.Ours)) });
 
-        Assert.Equal("a\nB2\nc\n", view.Merged);
+        await Assert.That(view.Merged).IsEqualTo("a\nB2\nc\n");
     }
 
-    [Fact]
-    public void Without_conflicts_the_merged_text_is_the_librarys()
+    [Test]
+    public async Task Without_conflicts_the_merged_text_is_the_librarys()
     {
         var input = new MergeInput("a\nb\nc\n", "A\nb\nc\n", "a\nb\nC\n");
 
         var view = MergeView.Compute(input);
 
-        Assert.True(Merge.Compute(input.Base, input.Ours, input.Theirs).TryGetText(out var text));
-        Assert.Equal(text, view.Merged);
-        Assert.Equal(0, view.OpenConflicts);
+        await Assert.That(Merge.Compute(input.Base, input.Ours, input.Theirs).TryGetText(out var text)).IsTrue();
+        await Assert.That(view.Merged).IsEqualTo(text);
+        await Assert.That(view.OpenConflicts).IsEqualTo(0);
     }
 
-    [Fact]
-    public void The_options_are_passed_to_merge()
+    [Test]
+    public async Task The_options_are_passed_to_merge()
     {
         var input = new MergeInput("a\nb\n", "A\nb\n", "a\nB\n");
 
-        Assert.True(MergeView.Compute(input).Result!.HasConflicts);
-        Assert.False(MergeView.Compute(input with { AdjacentChangesConflict = false }).Result!.HasConflicts);
-        Assert.Equal(DiffGranularity.Line, input.Granularity);
+        await Assert.That(MergeView.Compute(input).Result!.HasConflicts).IsTrue();
+        await Assert.That(MergeView.Compute(input with { AdjacentChangesConflict = false }).Result!.HasConflicts).IsFalse();
+        await Assert.That(input.Granularity).IsEqualTo(DiffGranularity.Line);
     }
 
-    [Fact]
-    public void A_text_over_the_input_limit_is_not_computed()
+    [Test]
+    public async Task A_text_over_the_input_limit_is_not_computed()
     {
         var view = MergeView.Compute(new MergeInput(new string('a', DiffView.InputLimit + 1), "a", "a"));
 
-        Assert.True(view.TooLarge);
-        Assert.Null(view.Result);
+        await Assert.That(view.TooLarge).IsTrue();
+        await Assert.That(view.Result).IsNull();
     }
 }

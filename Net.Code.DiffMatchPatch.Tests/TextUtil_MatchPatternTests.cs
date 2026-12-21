@@ -1,79 +1,79 @@
+using System.Threading.Tasks;
 /*
- * Copyright 2008 Google Inc. All Rights Reserved.
- * Author: fraser@google.com (Neil Fraser)
- * Author: anteru@developer.shelter13.net (Matthaeus G. Chajdas)
- *
- * Licensed under the Apache License, Version 2.0 (the "License");
- * you may not use this file except in compliance with the License.
- * You may obtain a copy of the License at
- *
- *   http://www.apache.org/licenses/LICENSE-2.0
- *
- * Unless required by applicable law or agreed to in writing, software
- * distributed under the License is distributed on an "AS IS" BASIS,
- * WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
- * See the License for the specific language governing permissions and
- * limitations under the License.
- *
- * Diff Match and Patch -- Test Harness
- * http://code.google.com/p/google-diff-match-patch/
- */
+* Copyright 2008 Google Inc. All Rights Reserved.
+* Author: fraser@google.com (Neil Fraser)
+* Author: anteru@developer.shelter13.net (Matthaeus G. Chajdas)
+*
+* Licensed under the Apache License, Version 2.0 (the "License");
+* you may not use this file except in compliance with the License.
+* You may obtain a copy of the License at
+*
+*   http://www.apache.org/licenses/LICENSE-2.0
+*
+* Unless required by applicable law or agreed to in writing, software
+* distributed under the License is distributed on an "AS IS" BASIS,
+* WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+* See the License for the specific language governing permissions and
+* limitations under the License.
+*
+* Diff Match and Patch -- Test Harness
+* http://code.google.com/p/google-diff-match-patch/
+*/
 
-using Xunit;
 
 namespace Net.Code.DiffMatchPatch.Tests
 {
 
     public class TextUtil_MatchPatternTests
     {
-        [Fact]
-        public void EqualStrings_FullMatch()
+        [Test]
+        public async Task EqualStrings_FullMatch()
         {
-            Assert.Equal(0, "abcdef".FindBestMatchIndex("abcdef", 1000));
+            await Assert.That("abcdef".FindBestMatchIndex("abcdef", 1000)).IsEqualTo(0);
         }
 
-        [Fact]
-        public void EmptyString_NoMatch()
+        [Test]
+        public async Task EmptyString_NoMatch()
         {
-            Assert.Equal(-1, "".FindBestMatchIndex("abcdef", 1));
+            await Assert.That("".FindBestMatchIndex("abcdef", 1)).IsEqualTo(-1);
         }
 
-        [Fact]
-        public void EmptyPattern()
+        [Test]
+        public async Task EmptyPattern()
         {
-            Assert.Equal(3, "abcdef".FindBestMatchIndex("", 3));
+            await Assert.That("abcdef".FindBestMatchIndex("", 3)).IsEqualTo(3);
         }
 
-        [Fact]
-        public void ExactMatch()
+        [Test]
+        public async Task ExactMatch()
         {
-            Assert.Equal(3, "abcdef".FindBestMatchIndex("de", 3));
+            await Assert.That("abcdef".FindBestMatchIndex("de", 3)).IsEqualTo(3);
         }
-        [Fact]
-        public void MatchBeyondEnd()
+        [Test]
+        public async Task MatchBeyondEnd()
         {
-            Assert.Equal(3, "abcdef".FindBestMatchIndex("defy", 4));
+            await Assert.That("abcdef".FindBestMatchIndex("defy", 4)).IsEqualTo(3);
         }
-        [Fact]
-        public void OversizedPattern()
+        [Test]
+        public async Task OversizedPattern()
         {
-            Assert.Equal(0, "abcdef".FindBestMatchIndex("abcdefy", 0));
+            await Assert.That("abcdef".FindBestMatchIndex("abcdefy", 0)).IsEqualTo(0);
         }
 
-        [Fact]
-        public void ComplexMatch()
+        [Test]
+        public async Task ComplexMatch()
         {
             var input = "I am the very model of a modern major general.";
             var match = input.FindBestMatch(" that berry ", 5, new MatchSettings(0.7f, 1000)).Index;
-            Assert.Equal(4, match);
+            await Assert.That(match).IsEqualTo(4);
         }
 
-        [Fact]
-        public void WholeTextShortcutScoreIsWithinThreshold()
+        [Test]
+        public async Task WholeTextShortcutScoreIsWithinThreshold()
         {
             var (index, score) = "abc".FindBestMatch("abc", 2, new MatchSettings(0.5f, 0));
-            Assert.Equal(0, index);
-            Assert.InRange(score, 0.0, 0.5);
+            await Assert.That(index).IsEqualTo(0);
+            await Assert.That(score).IsBetween(0.0, 0.5).Inclusive();
         }
     }
 }

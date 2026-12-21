@@ -2,10 +2,8 @@
 
 using System;
 using System.Linq;
-
+using System.Threading.Tasks;
 using Net.Code.DiffMatchPatch.Review;
-
-using Xunit;
 
 namespace Net.Code.DiffMatchPatch.Tests.Review;
 
@@ -21,113 +19,111 @@ public class IntentRegionTests
     private static Proposal Anchor(Intent i2, params AgentEdit[] edits)
         => Proposal.FromEdits(Base, [I1, i2], edits, null, new ProposalOptions { Id = "p" });
 
-    [Fact]
-    public void AChangeInsideItsIntentsRegion()
+    [Test]
+    public async Task AChangeInsideItsIntentsRegion()
     {
         var p = Anchor(I2Within(new RegionAnchor("within 30 days")), new AgentEdit("i2", "30 days", "45 days"));
 
-        Assert.Equal([new TextRange(20, 14)], p.GetIntentRegions("i2").AsEnumerable());
-        Assert.Empty(p.UnanchoredRegions);
+        await Assert.That(p.GetIntentRegions("i2").AsEnumerable()).IsEquivalentTo([new TextRange(20, 14)], CollectionOrdering.Matching);
+        await Assert.That(p.UnanchoredRegions).IsEmpty();
     }
 
-    [Fact]
-    public void AnIntentWithoutWithinClaimsNoRegions()
+    [Test]
+    public async Task AnIntentWithoutWithinClaimsNoRegions()
     {
         var p = Anchor(AnchoringTests.I2, new AgentEdit("i2", "30 days", "45 days"));
 
-        Assert.Empty(p.GetIntentRegions("i2").AsEnumerable());
-        Assert.Empty(p.GetIntentRegions("i1"));
-        Assert.Empty(p.UnanchoredRegions);
+        await Assert.That(p.GetIntentRegions("i2").AsEnumerable()).IsEmpty();
+        await Assert.That(p.GetIntentRegions("i1")).IsEmpty();
+        await Assert.That(p.UnanchoredRegions).IsEmpty();
     }
 
-    [Fact]
-    public void ARegionThatDoesNotAnchorClaimsNothing()
+    [Test]
+    public async Task ARegionThatDoesNotAnchorClaimsNothing()
     {
         var p = Anchor(I2Within(new RegionAnchor("Section 4")), new AgentEdit("i2", "30 days", "45 days"));
 
-        Assert.Empty(p.GetIntentRegions("i2").AsEnumerable());
-        var unanchored = Assert.Single(p.UnanchoredRegions);
-        Assert.Equal("i2", unanchored.IntentId);
-        Assert.Equal("Section 4", unanchored.Region.Find);
-        Assert.Equal(UnanchoredReason.NotFound, unanchored.Reason);
-        Assert.Single(p.Changes);
+        await Assert.That(p.GetIntentRegions("i2").AsEnumerable()).IsEmpty();
+        var unanchored = await Assert.That(p.UnanchoredRegions).HasSingleItem();
+        await Assert.That(unanchored.IntentId).IsEqualTo("i2");
+        await Assert.That(unanchored.Region.Find).IsEqualTo("Section 4");
+        await Assert.That(unanchored.Reason).IsEqualTo(UnanchoredReason.NotFound);
+        await Assert.That(p.Changes).HasSingleItem();
     }
 
-    [Fact]
-    public void AnAmbiguousRegionDoesNotAnchor()
+    [Test]
+    public async Task AnAmbiguousRegionDoesNotAnchor()
     {
         var p = Anchor(I2Within(new RegionAnchor("Buyer")));
 
-        var unanchored = Assert.Single(p.UnanchoredRegions);
-        Assert.Equal(UnanchoredReason.Ambiguous, unanchored.Reason);
-        Assert.Equal([4, 40], unanchored.Candidates.Select(c => c.Start));
+        var unanchored = await Assert.That(p.UnanchoredRegions).HasSingleItem();
+        await Assert.That(unanchored.Reason).IsEqualTo(UnanchoredReason.Ambiguous);
+        await Assert.That(unanchored.Candidates.Select(c => c.Start)).IsEquivalentTo([4, 40], CollectionOrdering.Matching);
     }
 
-    [Fact]
-    public void RegionsUseContextOccurrenceAndTheLadder()
+    [Test]
+    public async Task RegionsUseContextOccurrenceAndTheLadder()
     {
         var p = Anchor(I2Within(
             new RegionAnchor("Buyer") { Occurrence = Occurrence.All },
             new RegionAnchor("pay") { Before = "shall ", After = " within" },
             new RegionAnchor("may  terminate.")));
 
-        Assert.Equal(
-            [new TextRange(4, 5), new TextRange(16, 3), new TextRange(40, 5), new TextRange(46, 14)],
-            p.GetIntentRegions("i2").AsEnumerable());
+        await Assert.That(p.GetIntentRegions("i2").AsEnumerable()).IsEquivalentTo([new TextRange(4, 5), new TextRange(16, 3), new TextRange(40, 5), new TextRange(46, 14)], CollectionOrdering.Matching);
     }
 
-    [Fact]
-    public void RegionsOfProposalsFromChangesAreAnchoredToo()
+    [Test]
+    public async Task RegionsOfProposalsFromChangesAreAnchoredToo()
     {
         var p = Proposal.FromChanges(
             ProposalTests.Base,
             [ProposalTests.I1, ProposalTests.I2 with { Within = [new RegionAnchor("within 30 days")] }],
             [ProposalTests.C1, ProposalTests.C2]);
 
-        Assert.Equal([new TextRange(20, 14)], p.GetIntentRegions("i2").AsEnumerable());
+        await Assert.That(p.GetIntentRegions("i2").AsEnumerable()).IsEquivalentTo([new TextRange(20, 14)], CollectionOrdering.Matching);
     }
 
-    [Fact]
-    public void RegionsSurviveDecisions()
+    [Test]
+    public async Task RegionsSurviveDecisions()
     {
         var p = Anchor(I2Within(new RegionAnchor("within 30 days")), new AgentEdit("i2", "30 days", "45 days"));
 
         var accepted = p.AcceptIntent("i2");
 
-        Assert.Equal([new TextRange(20, 14)], accepted.GetIntentRegions("i2").AsEnumerable());
-        Assert.Equal(p.UnanchoredRegions.AsEnumerable(), accepted.UnanchoredRegions);
+        await Assert.That(accepted.GetIntentRegions("i2").AsEnumerable()).IsEquivalentTo([new TextRange(20, 14)], CollectionOrdering.Matching);
+        await Assert.That(accepted.UnanchoredRegions).IsEqualTo(p.UnanchoredRegions.AsEnumerable());
     }
 
-    [Fact]
+    [Test]
     public void GetIntentRegionsOfAnUnknownIntentThrows()
     {
         var p = Anchor(AnchoringTests.I2);
 
-        Assert.Throws<ArgumentException>(() => p.GetIntentRegions("x"));
-        Assert.Throws<ArgumentNullException>(() => p.GetIntentRegions(null!));
+        Assert.ThrowsExactly<ArgumentException>(() => p.GetIntentRegions("x"));
+        Assert.ThrowsExactly<ArgumentNullException>(() => p.GetIntentRegions(null!));
     }
 
-    [Fact]
+    [Test]
     public void RegionAnchorsAreValidated()
     {
-        Assert.Throws<ArgumentNullException>(() => new RegionAnchor(null!));
-        Assert.Throws<ArgumentException>(() => new RegionAnchor(""));
-        Assert.Throws<ArgumentException>(() => new RegionAnchor("x") with { Find = "" });
+        Assert.ThrowsExactly<ArgumentNullException>(() => new RegionAnchor(null!));
+        Assert.ThrowsExactly<ArgumentException>(() => new RegionAnchor(""));
+        Assert.ThrowsExactly<ArgumentException>(() => _ = new RegionAnchor("x") with { Find = "" });
     }
 
-    [Fact]
-    public void IntentsWithTheSameRegionsAreEqual()
+    [Test]
+    public async Task IntentsWithTheSameRegionsAreEqual()
     {
-        Assert.Equal(I2Within(new RegionAnchor("a")), I2Within(new RegionAnchor("a")));
-        Assert.NotEqual(I2Within(new RegionAnchor("a")), I2Within(new RegionAnchor("b")));
-        Assert.NotEqual(I2Within(new RegionAnchor("a")), AnchoringTests.I2);
+        await Assert.That(I2Within(new RegionAnchor("a"))).IsEqualTo(I2Within(new RegionAnchor("a")));
+        await Assert.That(I2Within(new RegionAnchor("b"))).IsNotEqualTo(I2Within(new RegionAnchor("a")));
+        await Assert.That(AnchoringTests.I2).IsNotEqualTo(I2Within(new RegionAnchor("a")));
     }
 
-    [Fact]
-    public void TextRangeIsValidated()
+    [Test]
+    public async Task TextRangeIsValidated()
     {
-        Assert.Equal(34, new TextRange(20, 14).End);
-        Assert.Throws<ArgumentOutOfRangeException>(() => new TextRange(-1, 1));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new TextRange(1, -1));
+        await Assert.That(new TextRange(20, 14).End).IsEqualTo(34);
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new TextRange(-1, 1));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new TextRange(1, -1));
     }
 }

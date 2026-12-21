@@ -1,29 +1,28 @@
 using System;
 using System.Collections.Generic;
 using System.Threading;
-
-using Xunit;
+using System.Threading.Tasks;
 
 namespace Net.Code.DiffMatchPatch.Tests
 {
 
     public class DiffListTests
     {
-        [Fact]
-        public void CleanupsReturnDiffResult()
+        [Test]
+        public async Task CleanupsReturnDiffResult()
         {
             var diffs = new List<Diff> { Diff.Delete("m"), Diff.Insert("s"), Diff.Equal("o"), Diff.Delete("use"), Diff.Insert("fas") };
 
             DiffResult readable = diffs.MakeHumanReadable();
             DiffResult efficient = diffs.OptimizeForMachineProcessing();
 
-            Assert.Equal(DiffResult.Create(new[] { Diff.Delete("mouse"), Diff.Insert("sofas") }), readable);
-            Assert.Equal("mouse", readable.Text1());
-            Assert.Equal("sofas", efficient.Text2());
+            await Assert.That(readable).IsEqualTo(DiffResult.Create(new[] { Diff.Delete("mouse"), Diff.Insert("sofas") }));
+            await Assert.That(readable.Text1()).IsEqualTo("mouse");
+            await Assert.That(efficient.Text2()).IsEqualTo("sofas");
         }
 
-        [Fact]
-        public void DiffPrettyHtmlTest()
+        [Test]
+        public async Task DiffPrettyHtmlTest()
         {
 
             // Pretty print.
@@ -33,23 +32,19 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Diff.Delete("<B>b</B>"),
                 Diff.Insert("c&d")
             };
-            Assert.Equal(
-                "<span>a&para;<br></span><del style=\"background:#ffe6e6;\">&lt;B&gt;b&lt;/B&gt;</del><ins style=\"background:#e6ffe6;\">c&amp;d</ins>",
-                diffs.PrettyHtml());
+            await Assert.That(diffs.PrettyHtml()).IsEqualTo("<span>a&para;<br></span><del style=\"background:#ffe6e6;\">&lt;B&gt;b&lt;/B&gt;</del><ins style=\"background:#e6ffe6;\">c&amp;d</ins>");
         }
 
-        [Fact]
-        public void PrettyHtmlUnchanged()
+        [Test]
+        public async Task PrettyHtmlUnchanged()
         {
             var diffs = new[] { Diff.Equal("a\n"), Diff.Delete("<B>b</B>"), Diff.Insert("c&d") };
 
-            Assert.Equal(
-                "<span>a&para;<br></span><del style=\"background:#ffe6e6;\">&lt;B&gt;b&lt;/B&gt;</del><ins style=\"background:#e6ffe6;\">c&amp;d</ins>",
-                diffs.PrettyHtml());
+            await Assert.That(diffs.PrettyHtml()).IsEqualTo("<span>a&para;<br></span><del style=\"background:#ffe6e6;\">&lt;B&gt;b&lt;/B&gt;</del><ins style=\"background:#e6ffe6;\">c&amp;d</ins>");
         }
 
-        [Fact]
-        public void Text1_ReturnsText1()
+        [Test]
+        public async Task Text1_ReturnsText1()
         {
             var diffs = new List<Diff>
             {
@@ -61,11 +56,11 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Diff.Insert("a"),
                 Diff.Equal(" lazy")
             };
-            Assert.Equal("jumps over the lazy", diffs.Text1());
+            await Assert.That(diffs.Text1()).IsEqualTo("jumps over the lazy");
         }
 
-        [Fact]
-        public void Text2_ReturnsText2()
+        [Test]
+        public async Task Text2_ReturnsText2()
         {
             // Compute the source and destination texts.
             var diffs = new List<Diff>
@@ -78,11 +73,11 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Diff.Insert("a"),
                 Diff.Equal(" lazy")
             };
-            Assert.Equal("jumped over a lazy", diffs.Text2());
+            await Assert.That(diffs.Text2()).IsEqualTo("jumped over a lazy");
         }
 
-        [Fact]
-        public void FindEquivalentLocation2_LocationInEquality_FindsLocation()
+        [Test]
+        public async Task FindEquivalentLocation2_LocationInEquality_FindsLocation()
         {
 
             // Translate a location in text1 to text2.
@@ -92,10 +87,10 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Diff.Insert("1234"),
                 Diff.Equal("xyz")
             };
-            Assert.Equal(5, diffs.FindEquivalentLocation2(2));
+            await Assert.That(diffs.FindEquivalentLocation2(2)).IsEqualTo(5);
         }
-        [Fact]
-        public void FindEquivalentLocation2_LocationOnDeletion_FindsLocation()
+        [Test]
+        public async Task FindEquivalentLocation2_LocationOnDeletion_FindsLocation()
         {
 
             var diffs = new List<Diff>
@@ -104,11 +99,11 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Diff.Delete("1234"),
                 Diff.Equal("xyz")
             };
-            Assert.Equal(1, diffs.FindEquivalentLocation2(3));
+            await Assert.That(diffs.FindEquivalentLocation2(3)).IsEqualTo(1);
         }
 
-        [Fact]
-        public void Levenshtein_WithTrailingEquality()
+        [Test]
+        public async Task Levenshtein_WithTrailingEquality()
         {
 
             var diffs = new List<Diff>
@@ -117,10 +112,10 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Diff.Insert("1234"),
                 Diff.Equal("xyz")
             };
-            Assert.Equal(4, diffs.Levenshtein());
+            await Assert.That(diffs.Levenshtein()).IsEqualTo(4);
         }
-        [Fact]
-        public void Levenshtein_WithLeadingEquality()
+        [Test]
+        public async Task Levenshtein_WithLeadingEquality()
         {
             var diffs = new List<Diff>
             {
@@ -128,11 +123,11 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Diff.Delete("abc"),
                 Diff.Insert("1234")
             };
-            Assert.Equal(4, diffs.Levenshtein());
+            await Assert.That(diffs.Levenshtein()).IsEqualTo(4);
 
         }
-        [Fact]
-        public void Levenshtein_WithMiddleEquality()
+        [Test]
+        public async Task Levenshtein_WithMiddleEquality()
         {
             var diffs = new List<Diff>
             {
@@ -140,10 +135,10 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Diff.Equal("xyz"),
                 Diff.Insert("1234")
             };
-            Assert.Equal(7, diffs.Levenshtein());
+            await Assert.That(diffs.Levenshtein()).IsEqualTo(7);
         }
-        [Fact]
-        public void DiffBisectTest_NoTimeout()
+        [Test]
+        public async Task DiffBisectTest_NoTimeout()
         {
 
             // Normal.
@@ -160,18 +155,18 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Diff.Delete("t"),
                 Diff.Insert("p")
             };
-            Assert.Equal(diffs, DiffAlgorithm.MyersDiffBisect(a, b, DiffEngine.NoDeadline, CancellationToken.None));
+            await Assert.That(DiffAlgorithm.MyersDiffBisect(a, b, DiffEngine.NoDeadline, CancellationToken.None)).IsEquivalentTo(diffs, CollectionOrdering.Matching);
         }
 
 
-        [Fact]
-        public void DiffBisectTest_WithTimeout()
+        [Test]
+        public async Task DiffBisectTest_WithTimeout()
         {
             var a = "cat";
             var b = "map";
 
             var diffs = new List<Diff> { Diff.Delete("cat"), Diff.Insert("map") };
-            Assert.Equal(diffs, DiffAlgorithm.MyersDiffBisect(a, b, deadline: 0, CancellationToken.None));
+            await Assert.That(DiffAlgorithm.MyersDiffBisect(a, b, deadline: 0, CancellationToken.None)).IsEquivalentTo(diffs, CollectionOrdering.Matching);
         }
     }
 }

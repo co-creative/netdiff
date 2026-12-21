@@ -1,21 +1,21 @@
 using System.Collections.Generic;
-using Xunit;
+using System.Threading.Tasks;
 
 namespace Net.Code.DiffMatchPatch.Tests
 {
 
     public class DiffList_CleanupEfficiencyTests
     {
-        [Fact]
-        public void EmptyList()
+        [Test]
+        public async Task EmptyList()
         {
             var diffs = new List<Diff>();
             diffs.CleanupEfficiency();
-            Assert.Equal(new List<Diff>(), diffs);
+            await Assert.That(diffs).IsEquivalentTo(new List<Diff>(), CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void NoElimination()
+        [Test]
+        public async Task NoElimination()
         {
             var diffs = new List<Diff>
             {
@@ -26,18 +26,18 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Diff.Insert("34")
             };
             diffs.CleanupEfficiency();
-            Assert.Equal(new List<Diff>
+            await Assert.That(diffs).IsEquivalentTo(new List<Diff>
             {
                 Diff.Delete("ab"),
                 Diff.Insert("12"),
                 Diff.Equal("wxyz"),
                 Diff.Delete("cd"),
                 Diff.Insert("34")
-            }, diffs);
+            }, CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void FourEditElimination()
+        [Test]
+        public async Task FourEditElimination()
         {
             var diffs = new List<Diff>
             {
@@ -47,15 +47,15 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Diff.Delete("cd"),
                 Diff.Insert("34")
             }.CleanupEfficiency();
-            Assert.Equal(new List<Diff>
+            await Assert.That(diffs).IsEquivalentTo(new List<Diff>
             {
                 Diff.Delete("abxyzcd"),
                 Diff.Insert("12xyz34")
-            }, diffs);
+            }, CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void ThreeEditElimination()
+        [Test]
+        public async Task ThreeEditElimination()
         {
             var diffs = new List<Diff>
             {
@@ -64,15 +64,15 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Diff.Delete("cd"),
                 Diff.Insert("34")
             }.CleanupEfficiency();
-            Assert.Equal(new List<Diff>
+            await Assert.That(diffs).IsEquivalentTo(new List<Diff>
             {
                 Diff.Delete("xcd"),
                 Diff.Insert("12x34")
-            }, diffs);
+            }, CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void BackpassElimination()
+        [Test]
+        public async Task BackpassElimination()
         {
             var diffs = new List<Diff>
             {
@@ -84,15 +84,15 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Diff.Delete("cd"),
                 Diff.Insert("56")
             }.CleanupEfficiency();
-            Assert.Equal(new List<Diff>
+            await Assert.That(diffs).IsEquivalentTo(new List<Diff>
             {
                 Diff.Delete("abxyzcd"),
                 Diff.Insert("12xy34z56")
-            }, diffs);
+            }, CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void HighCostElimination()
+        [Test]
+        public async Task HighCostElimination()
         {
             short highDiffEditCost = 5;
 
@@ -104,11 +104,11 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Diff.Delete("cd"),
                 Diff.Insert("34")
             }.CleanupEfficiency(highDiffEditCost);
-            Assert.Equal(new List<Diff>
+            await Assert.That(diffs).IsEquivalentTo(new List<Diff>
             {
                 Diff.Delete("abwxyzcd"),
                 Diff.Insert("12wxyz34")
-            }, diffs);
+            }, CollectionOrdering.Matching);
         }
     }
 }

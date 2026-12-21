@@ -1,35 +1,35 @@
-using Xunit;
+using System.Threading.Tasks;
 
 namespace Net.Code.DiffMatchPatch.Tests
 {
     public class HalfMatchResultTests
     {
-        [Fact]
-        public void HalfMatchResult_Reverse_ReversesPrefixAndSuffix()
+        [Test]
+        public async Task HalfMatchResult_Reverse_ReversesPrefixAndSuffix()
         {
             var r = -new HalfMatchResult("p1", "s1", "p2", "s2", "m");
-            Assert.Equal(new("p2", "s2", "p1", "s1", "m"), r);
-            Assert.Equal(r, -(-r));
+            await Assert.That(r).IsEqualTo(new("p2", "s2", "p1", "s1", "m"));
+            await Assert.That(-(-r)).IsEqualTo(r);
         }
-        [Fact]
-        public void HalfMatchResult_IsEmpty_WhenCommonMiddleNotEmpty_ReturnsFalse()
+        [Test]
+        public async Task HalfMatchResult_IsEmpty_WhenCommonMiddleNotEmpty_ReturnsFalse()
         {
             var r = new HalfMatchResult("p1", "s1", "p2", "s2", "m");
-            Assert.False(r.IsEmpty);
+            await Assert.That(r.IsEmpty).IsFalse();
         }
-        [Fact]
-        public void HalfMatchResult_IsEmpty_WhenCommonMiddleEmpty_ReturnsTrue()
+        [Test]
+        public async Task HalfMatchResult_IsEmpty_WhenCommonMiddleEmpty_ReturnsTrue()
         {
             var r = new HalfMatchResult("p1", "s1", "p2", "s2", "");
-            Assert.True(r.IsEmpty);
+            await Assert.That(r.IsEmpty).IsTrue();
         }
-        [Fact]
-        public void HalfMatchResult_LargerThan_SmallerThan()
+        [Test]
+        public async Task HalfMatchResult_LargerThan_SmallerThan()
         {
             var r1 = new HalfMatchResult("", "", "", "", "abc");
             var r2 = new HalfMatchResult("", "", "", "", "abcd");
-            Assert.True(r2 > r1);
-            Assert.True(r1 < r2);
+            await Assert.That(r2 > r1).IsTrue();
+            await Assert.That(r1 < r2).IsTrue();
         }
     }
 }

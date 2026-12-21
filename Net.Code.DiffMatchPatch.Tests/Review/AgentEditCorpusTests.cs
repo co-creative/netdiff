@@ -5,10 +5,8 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text.Json;
-
+using System.Threading.Tasks;
 using Net.Code.DiffMatchPatch.Review;
-
-using Xunit;
 
 namespace Net.Code.DiffMatchPatch.Tests.Review;
 
@@ -21,9 +19,9 @@ public class AgentEditCorpusTests
 {
     private static readonly string Directory = Path.Combine(AppContext.BaseDirectory, "Corpus", "AgentEdits");
 
-    public static TheoryData<string> Cases()
+    public static IEnumerable<string> Cases()
     {
-        var data = new TheoryData<string>();
+        var data = new List<string>();
         foreach (var file in System.IO.Directory.GetFiles(Directory, "*.json").Select(Path.GetFileName).Order(StringComparer.Ordinal))
         {
             if (file != "expected.json")
@@ -32,25 +30,23 @@ public class AgentEditCorpusTests
         return data;
     }
 
-    [Fact]
-    public void TheCorpusHasEveryCaseOfTheExpectations()
+    [Test]
+    public async Task TheCorpusHasEveryCaseOfTheExpectations()
     {
         using var expected = JsonDocument.Parse(File.ReadAllText(Path.Combine(Directory, "expected.json")));
-        Assert.Equal(
-            expected.RootElement.GetProperty("cases").EnumerateObject().Select(c => c.Name).Order(StringComparer.Ordinal),
-            ((IEnumerable<object[]>)Cases()).Select(row => (string)row[0]));
-        Assert.Equal(48, Cases().Count);
+        await Assert.That(Cases()).IsEquivalentTo(expected.RootElement.GetProperty("cases").EnumerateObject().Select(c => c.Name).Order(StringComparer.Ordinal), CollectionOrdering.Matching);
+        await Assert.That(Cases().Count()).IsEqualTo(48);
     }
 
-    [Theory]
-    [MemberData(nameof(Cases))]
-    public void DefaultOptions(string caseId) => Check(caseId, "default", new AnchorOptions());
+    [Test]
+    [MethodDataSource(nameof(Cases))]
+    public async Task DefaultOptions(string caseId) => await Check(caseId, "default", new AnchorOptions());
 
-    [Theory]
-    [MemberData(nameof(Cases))]
-    public void AllowFuzzy(string caseId) => Check(caseId, "allowFuzzy", new AnchorOptions { AllowFuzzy = true });
+    [Test]
+    [MethodDataSource(nameof(Cases))]
+    public async Task AllowFuzzy(string caseId) => await Check(caseId, "allowFuzzy", new AnchorOptions { AllowFuzzy = true });
 
-    private static void Check(string caseId, string mode, AnchorOptions options)
+    private static async Task Check(string caseId, string mode, AnchorOptions options)
     {
         using var corpusCase = JsonDocument.Parse(File.ReadAllText(Path.Combine(Directory, caseId + ".json")));
         using var expectedDocument = JsonDocument.Parse(File.ReadAllText(Path.Combine(Directory, "expected.json")));
@@ -60,26 +56,26 @@ public class AgentEditCorpusTests
         var document = root.GetProperty("agentEdits");
 
         var parsed = AgentEditJson.Parse(document.GetRawText());
-        Assert.Empty(parsed.Errors);
+        await Assert.That(parsed.Errors).IsEmpty();
 
         var p = Proposal.FromEdits(baseText, parsed.Intents, parsed.Edits, options, new ProposalOptions { Id = caseId });
 
         // The outcome of each edit, in input order.
         var outcomes = expected.GetProperty(mode).EnumerateArray().ToList();
-        Assert.Equal(outcomes.Count, document.GetProperty("edits").GetArrayLength());
+        await Assert.That(document.GetProperty("edits").GetArrayLength()).IsEqualTo(outcomes.Count);
         for (var i = 0; i < outcomes.Count; i++)
         {
             var editId = "e" + (i + 1);
             var outcome = outcomes[i];
             if (outcome.TryGetProperty("reason", out var reason))
             {
-                var unanchored = Assert.Single(p.UnanchoredEdits, u => u.Edit.Id == editId);
-                Assert.Equal(reason.GetString(), unanchored.Reason.ToString());
-                Assert.DoesNotContain(p.Changes, c => c.Origin?.EditId == editId);
+                var unanchored = await Assert.That(p.UnanchoredEdits).HasSingleItem(u => u.Edit.Id == editId);
+                await Assert.That(unanchored.Reason.ToString()).IsEqualTo(reason.GetString());
+                await Assert.That(p.Changes).DoesNotContain(c => c.Origin?.EditId == editId);
                 continue;
             }
 
-            Assert.DoesNotContain(p.UnanchoredEdits, u => u.Edit.Id == editId);
+            await Assert.That(p.UnanchoredEdits).DoesNotContain(u => u.Edit.Id == editId);
             var method = Enum.Parse<AnchorMethod>(outcome.GetProperty("method").GetString()!);
             var places = outcome.GetProperty("places").EnumerateArray().ToList();
             var expectedChanges = outcome.GetProperty("changes").EnumerateArray().ToList();
@@ -97,13 +93,14 @@ public class AgentEditCorpusTests
                 .Where(c => c.Origin!.EditId == editId)
                 .OrderBy(c => c.Origin!.MatchStart)
                 .Select(c => (c.Origin!.Method, c.Origin.MatchStart, c.Origin.MatchLength, c.Start, c.Length, (string?)c.NewText, c.Association));
-            Assert.Equal(expectedAnchored, actual);
+            await Assert.That(actual).IsEquivalentTo(expectedAnchored, CollectionOrdering.Matching);
         }
 
         // No change lies outside the lines the intended result changes, whatever its method.
         var regions = expected.GetProperty("intendedRegions").EnumerateArray()
             .Select(r => (Start: r[0].GetInt32(), End: r[1].GetInt32()))
             .ToList();
-        Assert.All(p.Changes, c => Assert.Contains(regions, r => c.Start <= r.End && c.End >= r.Start));
+        foreach (var c in p.Changes)
+            await Assert.That(regions).Contains(r => c.Start <= r.End && c.End >= r.Start);
     }
 }

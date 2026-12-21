@@ -6,17 +6,15 @@ using System.IO;
 using System.Linq;
 using System.Text.Json;
 using System.Text.RegularExpressions;
-
+using System.Threading.Tasks;
 using Net.Code.DiffMatchPatch.Review;
-
-using Xunit;
 
 namespace Net.Code.DiffMatchPatch.Tests.Review;
 
 public class AgentEditJsonTests
 {
-    [Fact]
-    public void OneBadEditAmongGoodOnes()
+    [Test]
+    public async Task OneBadEditAmongGoodOnes()
     {
         const string json = """
             { "intents": [ { "id": "i1", "description": "Rename" } ],
@@ -28,69 +26,69 @@ public class AgentEditJsonTests
 
         var result = AgentEditJson.Parse(json);
 
-        Assert.Equal(["Seller", "Buyer"], result.Edits.Select(e => e.Find));
-        var error = Assert.Single(result.Errors);
-        Assert.Equal("$.edits[1]", error.Path);
-        Assert.Contains("find", error.Message);
-        Assert.True(result.HasErrors);
-        Assert.Equal("i1", Assert.Single(result.Intents).Id);
+        await Assert.That(result.Edits.Select(e => e.Find)).IsEquivalentTo(["Seller", "Buyer"], CollectionOrdering.Matching);
+        var error = await Assert.That(result.Errors).HasSingleItem();
+        await Assert.That(error.Path).IsEqualTo("$.edits[1]");
+        await Assert.That(error.Message).Contains("find");
+        await Assert.That(result.HasErrors).IsTrue();
+        await Assert.That((await Assert.That(result.Intents).HasSingleItem()).Id).IsEqualTo("i1");
     }
 
-    [Theory]
-    [InlineData("Sure! Here are the edits:")]
-    [InlineData("")]
-    [InlineData("{ \"edits\": [ ")]
-    public void NotJson(string json)
+    [Test]
+    [Arguments("Sure! Here are the edits:")]
+    [Arguments("")]
+    [Arguments("{ \"edits\": [ ")]
+    public async Task NotJson(string json)
     {
         var result = AgentEditJson.Parse(json);
 
-        Assert.Empty(result.Edits);
-        Assert.Empty(result.Intents);
-        Assert.Equal("$", Assert.Single(result.Errors).Path);
+        await Assert.That(result.Edits).IsEmpty();
+        await Assert.That(result.Intents).IsEmpty();
+        await Assert.That((await Assert.That(result.Errors).HasSingleItem()).Path).IsEqualTo("$");
     }
 
-    [Fact]
-    public void BareArray()
+    [Test]
+    public async Task BareArray()
     {
         var result = AgentEditJson.Parse("""[ { "intentId": "i1", "find": "a", "replace": "b", "id": "x1", "choiceKey": "k" } ]""");
 
-        var edit = Assert.Single(result.Edits);
-        Assert.Equal(new AgentEdit("i1", "a", "b") { Id = "x1", ChoiceKey = "k" }, edit);
-        Assert.Empty(result.Intents);
-        Assert.False(result.HasErrors);
+        var edit = await Assert.That(result.Edits).HasSingleItem();
+        await Assert.That(edit).IsEqualTo(new AgentEdit("i1", "a", "b") { Id = "x1", ChoiceKey = "k" });
+        await Assert.That(result.Intents).IsEmpty();
+        await Assert.That(result.HasErrors).IsFalse();
     }
 
-    [Theory]
-    [InlineData("\"one\"", "one")]
-    [InlineData("\"ONE\"", "one")]
-    [InlineData("\"all\"", "all")]
-    [InlineData("3", "3")]
-    [InlineData("\"2\"", "2")]
-    [InlineData("null", "one")]
-    public void OccurrenceForms(string occurrence, string expected)
+    [Test]
+    [Arguments("\"one\"", "one")]
+    [Arguments("\"ONE\"", "one")]
+    [Arguments("\"all\"", "all")]
+    [Arguments("3", "3")]
+    [Arguments("\"2\"", "2")]
+    [Arguments("null", "one")]
+    public async Task OccurrenceForms(string occurrence, string expected)
     {
         var result = AgentEditJson.Parse($$"""[ { "intentId": "i1", "find": "a", "replace": "b", "occurrence": {{occurrence}} } ]""");
 
-        Assert.Empty(result.Errors);
-        Assert.Equal(expected, Assert.Single(result.Edits).Occurrence.ToString());
+        await Assert.That(result.Errors).IsEmpty();
+        await Assert.That((await Assert.That(result.Edits).HasSingleItem()).Occurrence.ToString()).IsEqualTo(expected);
     }
 
-    [Theory]
-    [InlineData("0")]
-    [InlineData("-1")]
-    [InlineData("1.5")]
-    [InlineData("\"first\"")]
-    [InlineData("true")]
-    public void InvalidOccurrences(string occurrence)
+    [Test]
+    [Arguments("0")]
+    [Arguments("-1")]
+    [Arguments("1.5")]
+    [Arguments("\"first\"")]
+    [Arguments("true")]
+    public async Task InvalidOccurrences(string occurrence)
     {
         var result = AgentEditJson.Parse($$"""[ { "intentId": "i1", "find": "a", "replace": "b", "occurrence": {{occurrence}} } ]""");
 
-        Assert.Empty(result.Edits);
-        Assert.Equal("$[0].occurrence", Assert.Single(result.Errors).Path);
+        await Assert.That(result.Edits).IsEmpty();
+        await Assert.That((await Assert.That(result.Errors).HasSingleItem()).Path).IsEqualTo("$[0].occurrence");
     }
 
-    [Fact]
-    public void Intents()
+    [Test]
+    public async Task Intents()
     {
         const string json = """
             { "intents": [
@@ -104,102 +102,102 @@ public class AgentEditJsonTests
 
         var result = AgentEditJson.Parse(json);
 
-        Assert.Equal(["i1", "i2"], result.Intents.Select(i => i.Id));
+        await Assert.That(result.Intents.Select(i => i.Id)).IsEquivalentTo(["i1", "i2"], CollectionOrdering.Matching);
         var i1 = result.Intents[0];
-        Assert.Equal(new Intent("i1", "Rename")
+        await Assert.That(i1).IsEqualTo(new Intent("i1", "Rename")
         {
             Rationale = "Defined term",
             Cohesion = Cohesion.Divisible,
             Requires = ["i2"],
             Producer = "agent",
             Within = [new RegionAnchor("2.3") { After = " Payment", Occurrence = Occurrence.Nth(1) }],
-        }, i1);
-        Assert.Equal(["$.intents[2]", "$.intents[3].cohesion"], result.Errors.Select(e => e.Path));
+        });
+        await Assert.That(result.Errors.Select(e => e.Path)).IsEquivalentTo(["$.intents[2]", "$.intents[3].cohesion"], CollectionOrdering.Matching);
     }
 
-    [Fact]
-    public void AMissingDescriptionIsEmpty()
+    [Test]
+    public async Task AMissingDescriptionIsEmpty()
     {
         var result = AgentEditJson.Parse("""{ "intents": [ { "id": "i1" } ], "edits": [] }""");
 
-        Assert.Equal("", Assert.Single(result.Intents).Description);
-        Assert.Empty(result.Errors);
+        await Assert.That((await Assert.That(result.Intents).HasSingleItem()).Description).IsEqualTo("");
+        await Assert.That(result.Errors).IsEmpty();
     }
 
-    [Theory]
-    [InlineData("""{ "intents": [] }""", "$.edits")]
-    [InlineData("""{ "edits": {} }""", "$.edits")]
-    [InlineData("""{ "intents": {}, "edits": [] }""", "$.intents")]
-    [InlineData("42", "$")]
-    [InlineData("""[ 42 ]""", "$[0]")]
-    [InlineData("""[ { "intentId": "i1", "find": "", "replace": "b" } ]""", "$[0].find")]
-    [InlineData("""[ { "intentId": "i1", "find": "a", "replace": 7 } ]""", "$[0].replace")]
-    [InlineData("""[ { "intentId": "i1", "find": "a" } ]""", "$[0]")]
-    [InlineData("""[ { "intentId": "", "find": "a", "replace": "b" } ]""", "$[0].intentId")]
-    [InlineData("""[ { "intentId": "i1", "find": "a", "replace": "b", "before": 1 } ]""", "$[0].before")]
-    [InlineData("""{ "intents": [ { "id": "i1", "requires": "i2" } ], "edits": [] }""", "$.intents[0].requires")]
-    public void Errors(string json, string path)
-        => Assert.Equal(path, Assert.Single(AgentEditJson.Parse(json).Errors).Path);
+    [Test]
+    [Arguments("""{ "intents": [] }""", "$.edits")]
+    [Arguments("""{ "edits": {} }""", "$.edits")]
+    [Arguments("""{ "intents": {}, "edits": [] }""", "$.intents")]
+    [Arguments("42", "$")]
+    [Arguments("""[ 42 ]""", "$[0]")]
+    [Arguments("""[ { "intentId": "i1", "find": "", "replace": "b" } ]""", "$[0].find")]
+    [Arguments("""[ { "intentId": "i1", "find": "a", "replace": 7 } ]""", "$[0].replace")]
+    [Arguments("""[ { "intentId": "i1", "find": "a" } ]""", "$[0]")]
+    [Arguments("""[ { "intentId": "", "find": "a", "replace": "b" } ]""", "$[0].intentId")]
+    [Arguments("""[ { "intentId": "i1", "find": "a", "replace": "b", "before": 1 } ]""", "$[0].before")]
+    [Arguments("""{ "intents": [ { "id": "i1", "requires": "i2" } ], "edits": [] }""", "$.intents[0].requires")]
+    public async Task Errors(string json, string path)
+        => await Assert.That((await Assert.That(AgentEditJson.Parse(json).Errors).HasSingleItem()).Path).IsEqualTo(path);
 
-    [Fact]
-    public void UnknownPropertiesAndNullOptionalsAreIgnored()
+    [Test]
+    public async Task UnknownPropertiesAndNullOptionalsAreIgnored()
     {
         var result = AgentEditJson.Parse("""
             { "version": 2, "intents": [ { "id": "i1", "description": "x", "rationale": null, "tags": [] } ],
               "edits": [ { "intentId": "i1", "find": "a", "replace": "b", "before": null, "after": null, "comment": "c" } ] }
             """);
 
-        Assert.Empty(result.Errors);
-        Assert.Equal(new AgentEdit("i1", "a", "b"), Assert.Single(result.Edits));
+        await Assert.That(result.Errors).IsEmpty();
+        await Assert.That((await Assert.That(result.Edits).HasSingleItem())).IsEqualTo(new AgentEdit("i1", "a", "b"));
     }
 
-    [Fact]
-    public void ArgumentValidation() => Assert.Throws<ArgumentNullException>(() => AgentEditJson.Parse(null!));
+    [Test]
+    public void ArgumentValidation() => Assert.ThrowsExactly<ArgumentNullException>(() => AgentEditJson.Parse(null!));
 
-    [Fact]
-    public void TheSchemaIsDraft2020WithADescriptionOnEveryProperty()
+    [Test]
+    public async Task TheSchemaIsDraft2020WithADescriptionOnEveryProperty()
     {
         using var schema = JsonDocument.Parse(AgentEditJson.Schema);
-        Assert.Equal("https://json-schema.org/draft/2020-12/schema", schema.RootElement.GetProperty("$schema").GetString());
-        Assert.Equal("object", schema.RootElement.GetProperty("type").GetString());
+        await Assert.That(schema.RootElement.GetProperty("$schema").GetString()).IsEqualTo("https://json-schema.org/draft/2020-12/schema");
+        await Assert.That(schema.RootElement.GetProperty("type").GetString()).IsEqualTo("object");
 
         var properties = 0;
         foreach (var (path, property) in Properties(schema.RootElement, "$"))
         {
             properties++;
-            Assert.True(property.TryGetProperty("description", out var description) && description.GetString()!.Length > 0, $"{path} has no description");
+            await Assert.That(property.TryGetProperty("description", out var description) && description.GetString()!.Length > 0).IsTrue().Because($"{path} has no description");
         }
-        Assert.True(properties >= 15);
+        await Assert.That(properties >= 15).IsTrue();
     }
 
-    [Fact]
-    public void SchemaAndParserAgree()
+    [Test]
+    public async Task SchemaAndParserAgree()
     {
         using var schema = JsonDocument.Parse(AgentEditJson.Schema);
         var documents = SchemaCorpus().ToList();
-        Assert.True(documents.Count >= 50, $"only {documents.Count} documents");
+        await Assert.That(documents.Count >= 50).IsTrue().Because($"only {documents.Count} documents");
 
         foreach (var (name, document) in documents)
         {
-            Assert.True(MiniSchema.Validate(schema.RootElement, JsonDocument.Parse(document).RootElement, "$") is null, $"{name} is not valid under the schema: {MiniSchema.Validate(schema.RootElement, JsonDocument.Parse(document).RootElement, "$")}");
+            await Assert.That(MiniSchema.Validate(schema.RootElement, JsonDocument.Parse(document).RootElement, "$") is null).IsTrue().Because($"{name} is not valid under the schema: {MiniSchema.Validate(schema.RootElement, JsonDocument.Parse(document).RootElement, "$")}");
             var result = AgentEditJson.Parse(document);
-            Assert.True(result.Errors.IsEmpty, $"{name}: {string.Join("; ", result.Errors)}");
+            await Assert.That(result.Errors.IsEmpty).IsTrue().Because($"{name}: {string.Join("; ", result.Errors)}");
         }
     }
 
-    [Theory]
-    [InlineData("""{ "intents": [], "edits": [ { "intentId": "i1", "replace": "b" } ] }""")]
-    [InlineData("""{ "intents": [], "edits": [ { "intentId": "i1", "find": "", "replace": "b" } ] }""")]
-    [InlineData("""{ "intents": [], "edits": [ { "intentId": "i1", "find": "a", "replace": "b", "occurrence": 0 } ] }""")]
-    [InlineData("""{ "intents": [], "edits": [ { "intentId": "i1", "find": "a", "replace": "b", "occurrence": "first" } ] }""")]
-    [InlineData("""{ "intents": [ { "id": "i1", "description": "x", "cohesion": "loose" } ], "edits": [] }""")]
-    [InlineData("""{ "intents": [] }""")]
-    public void TheSchemaRejectsWhatTheParserReports(string document)
+    [Test]
+    [Arguments("""{ "intents": [], "edits": [ { "intentId": "i1", "replace": "b" } ] }""")]
+    [Arguments("""{ "intents": [], "edits": [ { "intentId": "i1", "find": "", "replace": "b" } ] }""")]
+    [Arguments("""{ "intents": [], "edits": [ { "intentId": "i1", "find": "a", "replace": "b", "occurrence": 0 } ] }""")]
+    [Arguments("""{ "intents": [], "edits": [ { "intentId": "i1", "find": "a", "replace": "b", "occurrence": "first" } ] }""")]
+    [Arguments("""{ "intents": [ { "id": "i1", "description": "x", "cohesion": "loose" } ], "edits": [] }""")]
+    [Arguments("""{ "intents": [] }""")]
+    public async Task TheSchemaRejectsWhatTheParserReports(string document)
     {
         using var schema = JsonDocument.Parse(AgentEditJson.Schema);
 
-        Assert.NotNull(MiniSchema.Validate(schema.RootElement, JsonDocument.Parse(document).RootElement, "$"));
-        Assert.NotEmpty(AgentEditJson.Parse(document).Errors);
+        await Assert.That(MiniSchema.Validate(schema.RootElement, JsonDocument.Parse(document).RootElement, "$")).IsNotNull();
+        await Assert.That(AgentEditJson.Parse(document).Errors).IsNotEmpty();
     }
 
     /// <summary>The checked-in schema documents and the answers of the agents in the agent-edit corpus.</summary>
@@ -255,8 +253,12 @@ public class AgentEditJsonTests
 
         private static string? Validate(JsonElement root, JsonElement schema, JsonElement value, string path)
         {
+            // A keyword this validator doesn't know would be ignored silently: fail instead.
             foreach (var keyword in schema.EnumerateObject())
-                Assert.Contains(keyword.Name, Known);
+            {
+                if (!Known.Contains(keyword.Name))
+                    throw new InvalidOperationException($"The schema uses the keyword {keyword.Name}, which this validator does not check.");
+            }
             if (schema.TryGetProperty("$ref", out var reference))
                 return Validate(root, root.GetProperty("$defs").GetProperty(reference.GetString()!.Substring("#/$defs/".Length)), value, path);
             if (schema.TryGetProperty("oneOf", out var oneOf))

@@ -13,7 +13,6 @@ using Markdig.Syntax;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
 using Net.Code.DiffMatchPatch.Playground;
-using Xunit;
 
 namespace Net.Code.DiffMatchPatch.Tests.Documentation;
 
@@ -23,7 +22,8 @@ namespace Net.Code.DiffMatchPatch.Tests.Documentation;
 /// that prints (<c>Console.WriteLine(x); // 42</c>) or as a run of comment lines right after a line that prints or a
 /// closing brace. A block marked <c>```csharp fragment</c> is skipped.
 /// </summary>
-[Collection(ConsoleCollection.Name)]
+// Redirects the console and changes the current folder: runs on its own.
+[NotInParallel]
 public sealed class DocumentationSnippetTests
 {
     private static readonly string Docs = FindDocs();
@@ -60,9 +60,9 @@ public sealed class DocumentationSnippetTests
         global using System.Threading.Tasks;
         """;
 
-    public static TheoryData<string> Pages()
+    public static IEnumerable<string> Pages()
     {
-        var data = new TheoryData<string>();
+        var data = new List<string>();
         foreach (var page in Directory.EnumerateFiles(Docs, "*.md", SearchOption.AllDirectories)
             .Select(path => Path.GetRelativePath(Docs, path).Replace('\\', '/'))
             .Where(path => File.ReadAllText(Path.Combine(Docs, path)).Contains("```csharp", StringComparison.Ordinal))
@@ -74,9 +74,9 @@ public sealed class DocumentationSnippetTests
         return data;
     }
 
-    [Theory]
-    [MemberData(nameof(Pages))]
-    public void Every_CSharp_example_compiles_and_prints_what_it_says(string page)
+    [Test]
+    [MethodDataSource(nameof(Pages))]
+    public async Task Every_CSharp_example_compiles_and_prints_what_it_says(string page)
     {
         var markdown = File.ReadAllText(Path.Combine(Docs, page));
         var document = Markdown.Parse(markdown, new MarkdownPipelineBuilder().UseYamlFrontMatter().Build());
@@ -120,7 +120,7 @@ public sealed class DocumentationSnippetTests
             }
         }
 
-        Assert.True(problems.Count == 0, string.Join(Environment.NewLine + Environment.NewLine, problems));
+        await Assert.That(problems.Count == 0).IsTrue();
     }
 
     /// <summary>The lines an example says it prints, in order (the playground's rule, design D5).</summary>
@@ -147,7 +147,7 @@ public sealed class DocumentationSnippetTests
     /// <summary>Runs a compiled program in a temporary folder and returns the lines it printed, in the invariant culture.</summary>
     internal static List<string> Run(byte[] image)
     {
-        var assembly = Assembly.Load(image);
+        var assembly = System.Reflection.Assembly.Load(image);
         var entry = assembly.EntryPoint!;
         ResolveEventHandler resolve = (_, args) => args.Name == assembly.FullName ? assembly : null;
         var original = Console.Out;
@@ -155,6 +155,9 @@ public sealed class DocumentationSnippetTests
         var directory = Environment.CurrentDirectory;
         var scratch = Directory.CreateTempSubdirectory("dmp-docs-");
         using var output = new StringWriter(CultureInfo.InvariantCulture);
+        // Capturing what the example prints is the point; the class runs on its own ([NotInParallel]) and restores
+        // TUnit's writer below.
+#pragma warning disable TUnit0055
         Console.SetOut(output);
         AppDomain.CurrentDomain.AssemblyResolve += resolve;
         CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
@@ -170,6 +173,7 @@ public sealed class DocumentationSnippetTests
         finally
         {
             Console.SetOut(original);
+#pragma warning restore TUnit0055
             AppDomain.CurrentDomain.AssemblyResolve -= resolve;
             CultureInfo.CurrentCulture = culture;
             Environment.CurrentDirectory = directory;
@@ -207,9 +211,3 @@ public sealed class DocumentationSnippetTests
     }
 }
 
-/// <summary>Tests that redirect the console or change the current folder run one at a time.</summary>
-[CollectionDefinition(Name, DisableParallelization = true)]
-public sealed class ConsoleCollection
-{
-    public const string Name = "Console";
-}

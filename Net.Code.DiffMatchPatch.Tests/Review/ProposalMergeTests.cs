@@ -2,10 +2,8 @@
 
 using System;
 using System.Linq;
-
+using System.Threading.Tasks;
 using Net.Code.DiffMatchPatch.Review;
-
-using Xunit;
 
 namespace Net.Code.DiffMatchPatch.Tests.Review;
 
@@ -24,59 +22,59 @@ public class ProposalMergeTests
     private static ProposedChange D1 => new("d1", "j1", 4, 5, "Customer");
     private static ProposedChange D2 => new("d2", "j2", 35, 0, " Interest applies.");
 
-    [Fact]
-    public void TwoAgentsProposeDifferentTerms()
+    [Test]
+    public async Task TwoAgentsProposeDifferentTerms()
     {
         var result = P.Merge(Q(D1, D2));
         var merged = result.Proposal;
 
-        Assert.Equal(["c1", "d1", "c2", "d2"], merged.Changes.Select(c => c.Id));
-        var group = Assert.Single(merged.ChoiceGroups);
-        Assert.Equal("merge-1", group.Key);
-        Assert.Equal(["c1", "d1"], group.ChangeIds.AsEnumerable());
-        Assert.Equal(["i1", "i2", "j1", "j2"], merged.Intents.Select(i => i.Id));
-        Assert.Empty(result.Duplicates);
-        Assert.Equal("p", merged.Id);
-        Assert.Equal("The Customer shall pay within 45 days. Interest applies.", merged.Choose("d1").Preview());
+        await Assert.That(merged.Changes.Select(c => c.Id)).IsEquivalentTo(["c1", "d1", "c2", "d2"], CollectionOrdering.Matching);
+        var group = await Assert.That(merged.ChoiceGroups).HasSingleItem();
+        await Assert.That(group.Key).IsEqualTo("merge-1");
+        await Assert.That(group.ChangeIds.AsEnumerable()).IsEquivalentTo(["c1", "d1"], CollectionOrdering.Matching);
+        await Assert.That(merged.Intents.Select(i => i.Id)).IsEquivalentTo(["i1", "i2", "j1", "j2"], CollectionOrdering.Matching);
+        await Assert.That(result.Duplicates).IsEmpty();
+        await Assert.That(merged.Id).IsEqualTo("p");
+        await Assert.That(merged.Choose("d1").Preview()).IsEqualTo("The Customer shall pay within 45 days. Interest applies.");
     }
 
-    [Fact]
-    public void TheSameSuggestionTwice()
+    [Test]
+    public async Task TheSameSuggestionTwice()
     {
         var result = P.Merge(Q(new ProposedChange("d2", "j2", 27, 2, "45")));
 
-        Assert.Equal(["c1", "c2"], result.Proposal.Changes.Select(c => c.Id));
-        Assert.Equal("d2", Assert.Single(result.Duplicates).Id);
-        Assert.Empty(result.Proposal.ChoiceGroups);
+        await Assert.That(result.Proposal.Changes.Select(c => c.Id)).IsEquivalentTo(["c1", "c2"], CollectionOrdering.Matching);
+        await Assert.That((await Assert.That(result.Duplicates).HasSingleItem()).Id).IsEqualTo("d2");
+        await Assert.That(result.Proposal.ChoiceGroups).IsEmpty();
     }
 
-    [Fact]
-    public void ADuplicateMayHaveTheSameId()
+    [Test]
+    public async Task ADuplicateMayHaveTheSameId()
     {
         var result = P.Merge(Q(new ProposedChange("c2", "j2", 27, 2, "45")));
 
-        Assert.Equal(["c1", "c2"], result.Proposal.Changes.Select(c => c.Id));
-        Assert.Single(result.Duplicates);
+        await Assert.That(result.Proposal.Changes.Select(c => c.Id)).IsEquivalentTo(["c1", "c2"], CollectionOrdering.Matching);
+        await Assert.That(result.Duplicates).HasSingleItem();
     }
 
-    [Fact]
+    [Test]
     public void DifferentBases()
     {
         var other = Proposal.FromChanges("Another text.", [], []);
 
-        Assert.Throws<ArgumentException>(() => P.Merge(other));
+        Assert.ThrowsExactly<ArgumentException>(() => P.Merge(other));
     }
 
-    [Fact]
+    [Test]
     public void IdClashes()
     {
-        Assert.Throws<ArgumentException>(() => P.Merge(Q(D1 with { Id = "c1", NewText = "X" })));
-        Assert.Throws<ArgumentException>(() => P.Merge(Proposal.FromChanges(Base, [ProposalTests.I1], [])));
-        Assert.Throws<ArgumentNullException>(() => P.Merge(null!));
+        Assert.ThrowsExactly<ArgumentException>(() => _ = P.Merge(Q(D1 with { Id = "c1", NewText = "X" })));
+        Assert.ThrowsExactly<ArgumentException>(() => P.Merge(Proposal.FromChanges(Base, [ProposalTests.I1], [])));
+        Assert.ThrowsExactly<ArgumentNullException>(() => P.Merge(null!));
     }
 
-    [Fact]
-    public void JoiningAnExistingChoiceGroup()
+    [Test]
+    public async Task JoiningAnExistingChoiceGroup()
     {
         var p = Proposal.FromChanges(Base, [ProposalTests.I1, ProposalTests.I3], [
             ProposalTests.C1 with { ChoiceKey = "party" },
@@ -85,13 +83,13 @@ public class ProposalMergeTests
 
         var merged = p.Merge(Q(D1 with { NewText = "Client" })).Proposal;
 
-        var group = Assert.Single(merged.ChoiceGroups);
-        Assert.Equal("party", group.Key);
-        Assert.Equal(["c1", "c4", "d1"], group.ChangeIds.AsEnumerable());
+        var group = await Assert.That(merged.ChoiceGroups).HasSingleItem();
+        await Assert.That(group.Key).IsEqualTo("party");
+        await Assert.That(group.ChangeIds.AsEnumerable()).IsEquivalentTo(["c1", "c4", "d1"], CollectionOrdering.Matching);
     }
 
-    [Fact]
-    public void TwoExistingGroupsBecomeOne()
+    [Test]
+    public async Task TwoExistingGroupsBecomeOne()
     {
         var p = Proposal.FromChanges(Base, [ProposalTests.I1, ProposalTests.I3], [
             ProposalTests.C1 with { ChoiceKey = "party" },
@@ -101,12 +99,12 @@ public class ProposalMergeTests
 
         var merged = p.Merge(q).Proposal;
 
-        var group = Assert.Single(merged.ChoiceGroups);
-        Assert.Equal(["c1", "c4", "d1", "d3"], group.ChangeIds.AsEnumerable());
+        var group = await Assert.That(merged.ChoiceGroups).HasSingleItem();
+        await Assert.That(group.ChangeIds.AsEnumerable()).IsEquivalentTo(["c1", "c4", "d1", "d3"], CollectionOrdering.Matching);
     }
 
-    [Fact]
-    public void AChoiceKeyOfTheOtherProposalThatIsNotInConflictKeepsItsOwnGroup()
+    [Test]
+    public async Task AChoiceKeyOfTheOtherProposalThatIsNotInConflictKeepsItsOwnGroup()
     {
         var p = Proposal.FromChanges(Base, [ProposalTests.I1, ProposalTests.I3], [
             ProposalTests.C1 with { ChoiceKey = "k" },
@@ -116,51 +114,51 @@ public class ProposalMergeTests
 
         var merged = p.Merge(q).Proposal;
 
-        Assert.Equal(2, merged.ChoiceGroups.Length);
-        Assert.Equal([["c1", "c4"], ["d1", "d2"]], merged.ChoiceGroups.Select(g => g.ChangeIds.ToArray()));
+        await Assert.That(merged.ChoiceGroups.Length).IsEqualTo(2);
+        await Assert.That(merged.ChoiceGroups.Select(g => string.Join(",", g.ChangeIds))).IsEquivalentTo(["c1,c4", "d1,d2"], CollectionOrdering.Matching);
     }
 
-    [Fact]
-    public void AcceptedChangesInANewGroupAreReset()
+    [Test]
+    public async Task AcceptedChangesInANewGroupAreReset()
     {
         var p = P.Accept("c1").Accept("c2");
         var q = Q(D1, D2).Accept("d2");
 
         var merged = p.Merge(q).Proposal;
 
-        Assert.Equal(ChangeState.Pending, merged.GetChange("c1").State);
-        Assert.Equal(ChangeState.Accepted, merged.GetChange("c2").State);
-        Assert.Equal(ChangeState.Accepted, merged.GetChange("d2").State);
+        await Assert.That(merged.GetChange("c1").State).IsEqualTo(ChangeState.Pending);
+        await Assert.That(merged.GetChange("c2").State).IsEqualTo(ChangeState.Accepted);
+        await Assert.That(merged.GetChange("d2").State).IsEqualTo(ChangeState.Accepted);
     }
 
-    [Fact]
-    public void BriefsAreUnited()
+    [Test]
+    public async Task BriefsAreUnited()
     {
         var p = P.WithBrief(Brief.Empty with { Protect = [new TextRange(0, 3)], Preserve = [new PreservePattern("n", @"\d+")] });
         var q = Q(D2).WithBrief(Brief.Empty with { Protect = [new TextRange(0, 3), new TextRange(10, 5)], Scope = [new TextRange(20, 15)] });
 
         var brief = p.Merge(q).Proposal.Brief;
 
-        Assert.Equal([new TextRange(0, 3), new TextRange(10, 5)], brief.Protect.AsEnumerable());
-        Assert.Empty(brief.Scope);
-        Assert.Equal("n", Assert.Single(brief.Preserve).Name);
+        await Assert.That(brief.Protect.AsEnumerable()).IsEquivalentTo([new TextRange(0, 3), new TextRange(10, 5)], CollectionOrdering.Matching);
+        await Assert.That(brief.Scope).IsEmpty();
+        await Assert.That((await Assert.That(brief.Preserve).HasSingleItem()).Name).IsEqualTo("n");
     }
 
-    [Fact]
-    public void ScopesAreUnitedWhenBothHaveOne()
+    [Test]
+    public async Task ScopesAreUnitedWhenBothHaveOne()
     {
         var p = P.WithBrief(Brief.Empty with { Scope = [new TextRange(0, 9)] });
         var q = Q(D2).WithBrief(Brief.Empty with { Scope = [new TextRange(20, 15)] });
 
-        Assert.Equal([new TextRange(0, 9), new TextRange(20, 15)], p.Merge(q).Proposal.Brief.Scope.AsEnumerable());
+        await Assert.That(p.Merge(q).Proposal.Brief.Scope.AsEnumerable()).IsEquivalentTo([new TextRange(0, 9), new TextRange(20, 15)], CollectionOrdering.Matching);
     }
 
-    [Fact]
-    public void UnanchoredEditsOfBothAreKept()
+    [Test]
+    public async Task UnanchoredEditsOfBothAreKept()
     {
         var p = AnchoringTests.Anchor(new AgentEdit("i1", "Seller", "x"));
         var q = Proposal.FromEdits(AnchoringTests.Base, [new Intent("j1", "y")], [new AgentEdit("j1", "Buyer", "y") { Id = "f1" }]);
 
-        Assert.Equal(["e1", "f1"], p.Merge(q).Proposal.UnanchoredEdits.Select(u => u.Edit.Id));
+        await Assert.That(p.Merge(q).Proposal.UnanchoredEdits.Select(u => u.Edit.Id!)).IsEquivalentTo(["e1", "f1"], CollectionOrdering.Matching);
     }
 }

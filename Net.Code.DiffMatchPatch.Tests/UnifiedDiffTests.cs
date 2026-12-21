@@ -3,8 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
-
-using Xunit;
+using System.Threading.Tasks;
 
 namespace Net.Code.DiffMatchPatch.Tests
 {
@@ -15,187 +14,195 @@ namespace Net.Code.DiffMatchPatch.Tests
         private static readonly string TenLines = Numbered("1", "2", "3", "4", "5", "6", "7", "8", "9", "10");
         private static readonly string TenLinesChanged = Numbered("1", "two", "3", "4", "5", "6", "7", "8", "nine", "10");
 
-        [Fact]
-        public void OneChangedLine()
+        [Test]
+        public async Task OneChangedLine()
         {
             var diff = UnifiedDiff.Create("a\nb\nc\n", "a\nB\nc\n");
 
-            var hunk = Assert.Single(diff.Hunks);
-            Assert.Equal((1, 3, 1, 3), (hunk.OldStart, hunk.OldCount, hunk.NewStart, hunk.NewCount));
-            Assert.Collection(hunk.Lines,
-                l => AssertLine(l, DiffLineKind.Context, "a", 1, 1),
-                l => AssertLine(l, DiffLineKind.Deleted, "b", 2, null),
-                l => AssertLine(l, DiffLineKind.Inserted, "B", null, 2),
-                l => AssertLine(l, DiffLineKind.Context, "c", 3, 3));
-            Assert.All(hunk.Lines, l => Assert.Equal("\n", l.LineEnding));
+            var hunk = await Assert.That(diff.Hunks).HasSingleItem();
+            await Assert.That((hunk.OldStart, hunk.OldCount, hunk.NewStart, hunk.NewCount)).IsEqualTo((1, 3, 1, 3));
+            await Assert.That(hunk.Lines.Length).IsEqualTo(4);
+            await AssertLine(hunk.Lines[0], DiffLineKind.Context, "a", 1, 1);
+            await AssertLine(hunk.Lines[1], DiffLineKind.Deleted, "b", 2, null);
+            await AssertLine(hunk.Lines[2], DiffLineKind.Inserted, "B", null, 2);
+            await AssertLine(hunk.Lines[3], DiffLineKind.Context, "c", 3, 3);
+            foreach (var l in hunk.Lines)
+                await Assert.That(l.LineEnding).IsEqualTo("\n");
         }
 
-        private static void AssertLine(DiffLine line, DiffLineKind kind, string text, int? oldLineNumber, int? newLineNumber)
+        private static async Task AssertLine(DiffLine line, DiffLineKind kind, string text, int? oldLineNumber, int? newLineNumber)
         {
-            Assert.Equal(kind, line.Kind);
-            Assert.Equal(text, line.Text);
-            Assert.Equal(oldLineNumber, line.OldLineNumber);
-            Assert.Equal(newLineNumber, line.NewLineNumber);
+            await Assert.That(line.Kind).IsEqualTo(kind);
+            await Assert.That(line.Text).IsEqualTo(text);
+            await Assert.That(line.OldLineNumber).IsEqualTo(oldLineNumber);
+            await Assert.That(line.NewLineNumber).IsEqualTo(newLineNumber);
         }
 
-        [Fact]
-        public void IdenticalTexts()
+        [Test]
+        public async Task IdenticalTexts()
         {
             var diff = UnifiedDiff.Create("a\nb\n", "a\nb\n");
 
-            Assert.Empty(diff.Hunks);
-            Assert.Equal("", diff.ToText());
-            Assert.Equal("", diff.ToText("old", "new"));
+            await Assert.That(diff.Hunks).IsEmpty();
+            await Assert.That(diff.ToText()).IsEqualTo("");
+            await Assert.That(diff.ToText("old", "new")).IsEqualTo("");
         }
 
-        [Fact]
-        public void WindowsLineEndings()
+        [Test]
+        public async Task WindowsLineEndings()
         {
-            var lines = Assert.Single(UnifiedDiff.Create("a\r\nb\r\n", "a\r\nc\r\n").Hunks).Lines;
+            var lines = (await Assert.That(UnifiedDiff.Create("a\r\nb\r\n", "a\r\nc\r\n").Hunks).HasSingleItem()).Lines;
 
-            var deleted = Assert.Single(lines, l => l.Kind == DiffLineKind.Deleted);
-            var inserted = Assert.Single(lines, l => l.Kind == DiffLineKind.Inserted);
-            Assert.Equal(("b", "\r\n"), (deleted.Text, deleted.LineEnding));
-            Assert.Equal(("c", "\r\n"), (inserted.Text, inserted.LineEnding));
+            var deleted = await Assert.That(lines).HasSingleItem(l => l.Kind == DiffLineKind.Deleted);
+            var inserted = await Assert.That(lines).HasSingleItem(l => l.Kind == DiffLineKind.Inserted);
+            await Assert.That((deleted.Text, deleted.LineEnding)).IsEqualTo(("b", "\r\n"));
+            await Assert.That((inserted.Text, inserted.LineEnding)).IsEqualTo(("c", "\r\n"));
         }
 
-        [Fact]
-        public void DistantChangesGiveTwoHunks()
+        [Test]
+        public async Task DistantChangesGiveTwoHunks()
         {
             var diff = UnifiedDiff.Create(TenLines, TenLinesChanged, new UnifiedDiffOptions { ContextLines = 1 });
 
-            Assert.Collection(diff.Hunks,
-                h => Assert.Equal((1, 3), (h.OldStart, h.OldCount)),
-                h => Assert.Equal((8, 3), (h.OldStart, h.OldCount)));
+            await Assert.That(diff.Hunks.Length).IsEqualTo(2);
+            await Assert.That((diff.Hunks[0].OldStart, diff.Hunks[0].OldCount)).IsEqualTo((1, 3));
+            await Assert.That((diff.Hunks[1].OldStart, diff.Hunks[1].OldCount)).IsEqualTo((8, 3));
         }
 
-        [Fact]
-        public void CloseChangesShareAHunk()
+        [Test]
+        public async Task CloseChangesShareAHunk()
         {
             var diff = UnifiedDiff.Create(TenLines, TenLinesChanged, new UnifiedDiffOptions { ContextLines = 3 });
 
-            var hunk = Assert.Single(diff.Hunks);
-            Assert.Equal((1, 10), (hunk.OldStart, hunk.OldCount));
-            var all = Assert.Single(UnifiedDiff.Create(TenLines, TenLinesChanged, new UnifiedDiffOptions { ContextLines = int.MaxValue }).Hunks);
-            Assert.Equal((1, 10, 1, 10), (all.OldStart, all.OldCount, all.NewStart, all.NewCount));
+            var hunk = await Assert.That(diff.Hunks).HasSingleItem();
+            await Assert.That((hunk.OldStart, hunk.OldCount)).IsEqualTo((1, 10));
+            var all = await Assert.That(UnifiedDiff.Create(TenLines, TenLinesChanged, new UnifiedDiffOptions { ContextLines = int.MaxValue }).Hunks).HasSingleItem();
+            await Assert.That((all.OldStart, all.OldCount, all.NewStart, all.NewCount)).IsEqualTo((1, 10, 1, 10));
         }
 
-        [Fact]
+        [Test]
         public void NegativeContextLinesThrows()
         {
-            Assert.Throws<ArgumentOutOfRangeException>(() => UnifiedDiff.Create("a", "b", new UnifiedDiffOptions { ContextLines = -1 }));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => UnifiedDiff.Create("a", "b", new UnifiedDiffOptions { ContextLines = -1 }));
         }
 
-        [Fact]
+        [Test]
         public void UndefinedOrLineInlineGranularityThrows()
         {
-            Assert.Throws<ArgumentOutOfRangeException>(() => UnifiedDiff.Create("a", "b", new UnifiedDiffOptions { InlineGranularity = (DiffGranularity)42 }));
-            Assert.Throws<ArgumentOutOfRangeException>(() => UnifiedDiff.Create("a", "b", new UnifiedDiffOptions { InlineGranularity = DiffGranularity.Line }));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => UnifiedDiff.Create("a", "b", new UnifiedDiffOptions { InlineGranularity = (DiffGranularity)42 }));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => UnifiedDiff.Create("a", "b", new UnifiedDiffOptions { InlineGranularity = DiffGranularity.Line }));
         }
 
-        [Fact]
+        [Test]
         public void NullArgumentsThrow()
         {
-            Assert.Throws<ArgumentNullException>(() => UnifiedDiff.Create(null!, "b"));
-            Assert.Throws<ArgumentNullException>(() => UnifiedDiff.Create("a", null!));
+            Assert.ThrowsExactly<ArgumentNullException>(() => UnifiedDiff.Create(null!, "b"));
+            Assert.ThrowsExactly<ArgumentNullException>(() => UnifiedDiff.Create("a", null!));
             var diff = UnifiedDiff.Create("a", "b");
-            Assert.Throws<ArgumentNullException>(() => diff.ToText(null!, "new"));
-            Assert.Throws<ArgumentNullException>(() => diff.ToText("old", null!));
+            Assert.ThrowsExactly<ArgumentNullException>(() => diff.ToText(null!, "new"));
+            Assert.ThrowsExactly<ArgumentNullException>(() => diff.ToText("old", null!));
         }
 
-        [Fact]
-        public void CancellationThrows()
+        [Test]
+        public async Task CancellationThrows()
         {
             using var cts = new CancellationTokenSource();
             cts.Cancel();
-            Assert.ThrowsAny<OperationCanceledException>(() => UnifiedDiff.Create("a\n", "b\n", cancellationToken: cts.Token));
+            await Assert.That(() => UnifiedDiff.Create("a\n", "b\n", cancellationToken: cts.Token)).Throws<OperationCanceledException>();
         }
 
-        [Fact]
-        public void WordLevelInlineChange()
+        [Test]
+        public async Task WordLevelInlineChange()
         {
-            var lines = Assert.Single(UnifiedDiff.Create("The cat sat.\n", "The cart sat.\n").Hunks).Lines;
+            var lines = (await Assert.That(UnifiedDiff.Create("The cat sat.\n", "The cart sat.\n").Hunks).HasSingleItem()).Lines;
 
-            Assert.Equal(new[] { new InlineChange(4, 3) }, Assert.Single(lines, l => l.Kind == DiffLineKind.Deleted).Changes);
-            Assert.Equal(new[] { new InlineChange(4, 4) }, Assert.Single(lines, l => l.Kind == DiffLineKind.Inserted).Changes);
+            await Assert.That((await Assert.That(lines).HasSingleItem(l => l.Kind == DiffLineKind.Deleted)).Changes).IsEquivalentTo(new[] { new InlineChange(4, 3) }, CollectionOrdering.Matching);
+            await Assert.That((await Assert.That(lines).HasSingleItem(l => l.Kind == DiffLineKind.Inserted)).Changes).IsEquivalentTo(new[] { new InlineChange(4, 4) }, CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void CharacterLevelInlineChange()
+        [Test]
+        public async Task CharacterLevelInlineChange()
         {
             var options = new UnifiedDiffOptions { InlineGranularity = DiffGranularity.Character };
-            var lines = Assert.Single(UnifiedDiff.Create("The cat sat.\n", "The cart sat.\n", options).Hunks).Lines;
+            var lines = (await Assert.That(UnifiedDiff.Create("The cat sat.\n", "The cart sat.\n", options).Hunks).HasSingleItem()).Lines;
 
-            Assert.Empty(Assert.Single(lines, l => l.Kind == DiffLineKind.Deleted).Changes);
-            Assert.Equal(new[] { new InlineChange(6, 1) }, Assert.Single(lines, l => l.Kind == DiffLineKind.Inserted).Changes);
+            await Assert.That((await Assert.That(lines).HasSingleItem(l => l.Kind == DiffLineKind.Deleted)).Changes).IsEmpty();
+            await Assert.That((await Assert.That(lines).HasSingleItem(l => l.Kind == DiffLineKind.Inserted)).Changes).IsEquivalentTo(new[] { new InlineChange(6, 1) }, CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void NoInlineChanges()
+        [Test]
+        public async Task NoInlineChanges()
         {
             var options = new UnifiedDiffOptions { InlineGranularity = null };
-            var lines = Assert.Single(UnifiedDiff.Create("The cat sat.\n", "The cart sat.\n", options).Hunks).Lines;
+            var lines = (await Assert.That(UnifiedDiff.Create("The cat sat.\n", "The cart sat.\n", options).Hunks).HasSingleItem()).Lines;
 
-            Assert.All(lines, l => Assert.Empty(l.Changes));
+            foreach (var l in lines)
+                await Assert.That(l.Changes).IsEmpty();
         }
 
-        [Fact]
-        public void InlineChangesAreProjectedOntoLinesWithoutLineEndings()
+        [Test]
+        public async Task InlineChangesAreProjectedOntoLinesWithoutLineEndings()
         {
             // One line split into two: the block is diffed as a whole, and each range is clipped to its line's text.
-            var lines = Assert.Single(UnifiedDiff.Create("x\none two\ny\n", "x\none\r\ntwo\ny\n").Hunks).Lines;
+            var lines = (await Assert.That(UnifiedDiff.Create("x\none two\ny\n", "x\none\r\ntwo\ny\n").Hunks).HasSingleItem()).Lines;
 
-            var deleted = Assert.Single(lines, l => l.Kind == DiffLineKind.Deleted);
-            Assert.Equal(new[] { new InlineChange(3, 1) }, deleted.Changes);
-            Assert.Collection(lines.Where(l => l.Kind == DiffLineKind.Inserted),
-                l => { Assert.Equal(("one", "\r\n"), (l.Text, l.LineEnding)); Assert.Empty(l.Changes); },
-                l => { Assert.Equal("two", l.Text); Assert.Empty(l.Changes); });
-            Assert.All(lines.Where(l => l.Kind == DiffLineKind.Context), l => Assert.Empty(l.Changes));
+            var deleted = await Assert.That(lines).HasSingleItem(l => l.Kind == DiffLineKind.Deleted);
+            await Assert.That(deleted.Changes).IsEquivalentTo(new[] { new InlineChange(3, 1) }, CollectionOrdering.Matching);
+            var inserted = lines.Where(l => l.Kind == DiffLineKind.Inserted).ToList();
+            await Assert.That(inserted.Count).IsEqualTo(2);
+            await Assert.That((inserted[0].Text, inserted[0].LineEnding)).IsEqualTo(("one", "\r\n"));
+            await Assert.That(inserted[0].Changes).IsEmpty();
+            await Assert.That(inserted[1].Text).IsEqualTo("two");
+            await Assert.That(inserted[1].Changes).IsEmpty();
+            foreach (var l in lines.Where(l => l.Kind == DiffLineKind.Context))
+                await Assert.That(l.Changes).IsEmpty();
         }
 
-        [Fact]
-        public void InlineChangeSpanningLinesIsSplitPerLine()
+        [Test]
+        public async Task InlineChangeSpanningLinesIsSplitPerLine()
         {
             var options = new UnifiedDiffOptions { InlineGranularity = DiffGranularity.Character };
-            var lines = Assert.Single(UnifiedDiff.Create("aaa\nbbb\n", "xxx\nyyy\n", options).Hunks).Lines;
+            var lines = (await Assert.That(UnifiedDiff.Create("aaa\nbbb\n", "xxx\nyyy\n", options).Hunks).HasSingleItem()).Lines;
 
-            Assert.Equal(4, lines.Length);
-            Assert.All(lines, l => Assert.Equal(new[] { new InlineChange(0, 3) }, l.Changes));
+            await Assert.That(lines.Length).IsEqualTo(4);
+            foreach (var l in lines)
+                await Assert.That(l.Changes).IsEquivalentTo(new[] { new InlineChange(0, 3) }, CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void OneChangedLineAsText()
+        [Test]
+        public async Task OneChangedLineAsText()
         {
-            Assert.Equal("@@ -1,3 +1,3 @@\n a\n-b\n+B\n c\n", UnifiedDiff.Create("a\nb\nc\n", "a\nB\nc\n").ToText());
+            await Assert.That(UnifiedDiff.Create("a\nb\nc\n", "a\nB\nc\n").ToText()).IsEqualTo("@@ -1,3 +1,3 @@\n a\n-b\n+B\n c\n");
         }
 
-        [Fact]
-        public void InsertionWithoutContext()
+        [Test]
+        public async Task InsertionWithoutContext()
         {
             var diff = UnifiedDiff.Create("a\n", "a\nb\n", new UnifiedDiffOptions { ContextLines = 0 });
 
-            Assert.Equal("@@ -1,0 +2 @@\n+b\n", diff.ToText());
-            var hunk = Assert.Single(diff.Hunks);
-            Assert.Equal((2, 0, 2, 1), (hunk.OldStart, hunk.OldCount, hunk.NewStart, hunk.NewCount));
+            await Assert.That(diff.ToText()).IsEqualTo("@@ -1,0 +2 @@\n+b\n");
+            var hunk = await Assert.That(diff.Hunks).HasSingleItem();
+            await Assert.That((hunk.OldStart, hunk.OldCount, hunk.NewStart, hunk.NewCount)).IsEqualTo((2, 0, 2, 1));
         }
 
-        [Fact]
-        public void MissingFinalLineEnding()
+        [Test]
+        public async Task MissingFinalLineEnding()
         {
             var diff = UnifiedDiff.Create("a\nb", "a\nc");
 
-            Assert.Equal("@@ -1,2 +1,2 @@\n a\n-b\n\\ No newline at end of file\n+c\n\\ No newline at end of file\n", diff.ToText());
-            Assert.All(diff.Hunks[0].Lines.Skip(1), l => Assert.Equal("", l.LineEnding));
+            await Assert.That(diff.ToText()).IsEqualTo("@@ -1,2 +1,2 @@\n a\n-b\n\\ No newline at end of file\n+c\n\\ No newline at end of file\n");
+            foreach (var l in diff.Hunks[0].Lines.Skip(1))
+                await Assert.That(l.LineEnding).IsEqualTo("");
         }
 
-        [Fact]
-        public void FileNames()
+        [Test]
+        public async Task FileNames()
         {
-            Assert.Equal("--- old.txt\n+++ new.txt\n@@ -1 +1 @@\n-a\n+b\n", UnifiedDiff.Create("a\n", "b\n").ToText("old.txt", "new.txt"));
+            await Assert.That(UnifiedDiff.Create("a\n", "b\n").ToText("old.txt", "new.txt")).IsEqualTo("--- old.txt\n+++ new.txt\n@@ -1 +1 @@\n-a\n+b\n");
         }
 
-        [Fact]
-        public void RepeatedCreationGivesEqualOutput()
+        [Test]
+        public async Task RepeatedCreationGivesEqualOutput()
         {
             var oldText = "The quick brown fox\njumps over\nthe lazy dog.\n" + TenLines;
             var newText = "The quick red fox\njumped over\nthe lazy dog!\n" + TenLinesChanged;
@@ -204,25 +211,26 @@ namespace Net.Code.DiffMatchPatch.Tests
             var first = UnifiedDiff.Create(oldText, newText, options);
             var second = UnifiedDiff.Create(oldText, newText, options);
 
-            Assert.Equal(first.ToText(), second.ToText());
-            Assert.Equal(first, second);
-            Assert.Equal(first.GetHashCode(), second.GetHashCode());
-            Assert.True(first.Hunks.SequenceEqual(second.Hunks));
-            Assert.True(first.Hunks.SelectMany(h => h.Lines).SequenceEqual(second.Hunks.SelectMany(h => h.Lines)));
-            Assert.Equal(first.Hunks.SelectMany(h => h.Lines).SelectMany(l => l.Changes), second.Hunks.SelectMany(h => h.Lines).SelectMany(l => l.Changes));
-            Assert.NotEmpty(first.Hunks.SelectMany(h => h.Lines).SelectMany(l => l.Changes));
+            await Assert.That(second.ToText()).IsEqualTo(first.ToText());
+            await Assert.That(second).IsEqualTo(first);
+            await Assert.That(second.GetHashCode()).IsEqualTo(first.GetHashCode());
+            await Assert.That(first.Hunks.SequenceEqual(second.Hunks)).IsTrue();
+            await Assert.That(first.Hunks.SelectMany(h => h.Lines).SequenceEqual(second.Hunks.SelectMany(h => h.Lines))).IsTrue();
+            await Assert.That(second.Hunks.SelectMany(h => h.Lines).SelectMany(l => l.Changes)).IsEquivalentTo(first.Hunks.SelectMany(h => h.Lines).SelectMany(l => l.Changes), CollectionOrdering.Matching);
+            await Assert.That(first.Hunks.SelectMany(h => h.Lines).SelectMany(l => l.Changes)).IsNotEmpty();
         }
 
-        [Fact]
-        public void LineNumbersFollowTheHunk()
+        [Test]
+        public async Task LineNumbersFollowTheHunk()
         {
             var diff = UnifiedDiff.Create(TenLines, TenLinesChanged, new UnifiedDiffOptions { ContextLines = 1 });
 
-            Assert.Collection(diff.Hunks[1].Lines,
-                l => AssertLine(l, DiffLineKind.Context, "8", 8, 8),
-                l => AssertLine(l, DiffLineKind.Deleted, "9", 9, null),
-                l => AssertLine(l, DiffLineKind.Inserted, "nine", null, 9),
-                l => AssertLine(l, DiffLineKind.Context, "10", 10, 10));
+            var lines = diff.Hunks[1].Lines;
+            await Assert.That(lines.Length).IsEqualTo(4);
+            await AssertLine(lines[0], DiffLineKind.Context, "8", 8, 8);
+            await AssertLine(lines[1], DiffLineKind.Deleted, "9", 9, null);
+            await AssertLine(lines[2], DiffLineKind.Inserted, "nine", null, 9);
+            await AssertLine(lines[3], DiffLineKind.Context, "10", 10, 10);
         }
 
         public static IEnumerable<object[]> GnuDiffCases()
@@ -233,16 +241,16 @@ namespace Net.Code.DiffMatchPatch.Tests
 
         private static string CorpusDirectory => Path.Combine(AppContext.BaseDirectory, "GnuDiffCorpus");
 
-        [Theory]
-        [MemberData(nameof(GnuDiffCases))]
-        public void HunkHeadersMatchGnuDiff(string name, int contextLines)
+        [Test]
+        [MethodDataSource(nameof(GnuDiffCases))]
+        public async Task HunkHeadersMatchGnuDiff(string name, int contextLines)
         {
             string Read(string file) => File.ReadAllText(Path.Combine(CorpusDirectory, file));
             var expected = Read($"{name}.U{contextLines}.diff");
 
             var diff = UnifiedDiff.Create(Read(name + ".old"), Read(name + ".new"), new UnifiedDiffOptions { ContextLines = contextLines });
 
-            Assert.Equal(expected, diff.ToText("old", "new"));
+            await Assert.That(diff.ToText("old", "new")).IsEqualTo(expected);
         }
     }
 }

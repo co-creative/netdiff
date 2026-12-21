@@ -1,17 +1,17 @@
-using Xunit;
+using System.Threading.Tasks;
 
 namespace Net.Code.DiffMatchPatch.Tests
 {
     public class DiffTests
     {
-        [Fact]
-        public void DefaultDiffHasEmptyText()
+        [Test]
+        public async Task DefaultDiffHasEmptyText()
         {
             var diff = default(Diff);
-            Assert.Equal("", diff.Text);
-            Assert.Equal(0, diff.TextLength);
-            Assert.True(diff.IsEmpty);
-            Assert.Equal(0, diff.TextSpan.Length);
+            await Assert.That(diff.Text).IsEqualTo("");
+            await Assert.That(diff.TextLength).IsEqualTo(0);
+            await Assert.That(diff.IsEmpty).IsTrue();
+            await Assert.That(diff.TextSpan.Length).IsEqualTo(0);
         }
     }
 }

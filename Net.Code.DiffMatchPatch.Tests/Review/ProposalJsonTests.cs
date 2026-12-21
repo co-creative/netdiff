@@ -7,10 +7,8 @@ using System.Linq;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using System.Text.RegularExpressions;
-
+using System.Threading.Tasks;
 using Net.Code.DiffMatchPatch.Review;
-
-using Xunit;
 
 namespace Net.Code.DiffMatchPatch.Tests.Review;
 
@@ -53,118 +51,118 @@ public class ProposalJsonTests
     private static System.Collections.Immutable.ImmutableDictionary<string, string> ImmutableDictionaryOf(params (string Key, string Value)[] pairs)
         => System.Collections.Immutable.ImmutableDictionary.CreateRange(pairs.Select(p => new KeyValuePair<string, string>(p.Key, p.Value)));
 
-    [Fact]
-    public void RoundTrip()
+    [Test]
+    public async Task RoundTrip()
     {
         var p = Rich();
-        Assert.NotEmpty(p.UnanchoredEdits);
-        Assert.NotEmpty(p.ChoiceGroups);
+        await Assert.That(p.UnanchoredEdits).IsNotEmpty();
+        await Assert.That(p.ChoiceGroups).IsNotEmpty();
 
         var json = ProposalJson.Serialize(p);
         var q = ProposalJson.Deserialize(json);
 
-        Assert.Equal(p, q);
-        Assert.Equal(p.Changes.AsEnumerable(), q.Changes.AsEnumerable());
-        Assert.Equal(p.UnanchoredEdits.AsEnumerable(), q.UnanchoredEdits.AsEnumerable());
-        Assert.Equal(p.Brief.Preserve.AsEnumerable(), q.Brief.Preserve.AsEnumerable());
-        Assert.Equal(p.Render(PendingPolicy.AsProposed), q.Render(PendingPolicy.AsProposed));
-        Assert.Equal(json, ProposalJson.Serialize(q));
+        await Assert.That(q).IsEqualTo(p);
+        await Assert.That(q.Changes.AsEnumerable()).IsEquivalentTo(p.Changes.AsEnumerable(), CollectionOrdering.Matching);
+        await Assert.That(q.UnanchoredEdits.AsEnumerable()).IsEquivalentTo(p.UnanchoredEdits.AsEnumerable(), CollectionOrdering.Matching);
+        await Assert.That(q.Brief.Preserve.AsEnumerable()).IsEquivalentTo(p.Brief.Preserve.AsEnumerable(), CollectionOrdering.Matching);
+        await Assert.That(q.Render(PendingPolicy.AsProposed)).IsEqualTo(p.Render(PendingPolicy.AsProposed));
+        await Assert.That(ProposalJson.Serialize(q)).IsEqualTo(json);
     }
 
-    [Fact]
-    public void TheFormatIsCamelCaseWithStringEnums()
+    [Test]
+    public async Task TheFormatIsCamelCaseWithStringEnums()
     {
         var root = JsonNode.Parse(ProposalJson.Serialize(Rich()))!;
 
-        Assert.Equal("dmp.proposal/1", (string?)root["format"]);
-        Assert.Equal("accepted", (string?)root["changes"]![0]!["state"]);
-        Assert.Equal("divisible", (string?)root["intents"]![0]!["cohesion"]);
-        Assert.Equal("all", (string?)root["changes"]![0]!["origin"]!["edit"]!["occurrence"]);
-        Assert.Equal(Proposal.FromChanges("x", [], []).BaseHash, (string?)JsonNode.Parse(ProposalJson.Serialize(Proposal.FromChanges("x", [], [])))!["base"]!["hash"]);
+        await Assert.That((string?)root["format"]).IsEqualTo("dmp.proposal/1");
+        await Assert.That((string?)root["changes"]![0]!["state"]).IsEqualTo("accepted");
+        await Assert.That((string?)root["intents"]![0]!["cohesion"]).IsEqualTo("divisible");
+        await Assert.That((string?)root["changes"]![0]!["origin"]!["edit"]!["occurrence"]).IsEqualTo("all");
+        await Assert.That((string?)JsonNode.Parse(ProposalJson.Serialize(Proposal.FromChanges("x", [], [])))!["base"]!["hash"]).IsEqualTo(Proposal.FromChanges("x", [], []).BaseHash);
     }
 
-    [Fact]
-    public void RoundTripAfterARebaseAndOfAnAttributedBase()
+    [Test]
+    public async Task RoundTripAfterARebaseAndOfAnAttributedBase()
     {
         var round1 = ProposalTests.Example(new ProposalOptions { Id = "r1" }).Accept("c1");
         var next = Proposal.FromChanges(round1.Render(PendingPolicy.AsBase), [ProposalTests.I2], [new ProposedChange("n1", "i2", 0, 3, "A")], new ProposalOptions { Id = "r2" });
         var rebased = ProposalTests.Example().Rebase(ProposalTests.Base + " Net.").Proposal;
 
-        Assert.NotEqual(1, next.Render(PendingPolicy.AsBase).Spans.Length);
-        Assert.Equal(next, ProposalJson.Deserialize(ProposalJson.Serialize(next)));
-        Assert.Equal(rebased, ProposalJson.Deserialize(ProposalJson.Serialize(rebased)));
+        await Assert.That(next.Render(PendingPolicy.AsBase).Spans.Length).IsNotEqualTo(1);
+        await Assert.That(ProposalJson.Deserialize(ProposalJson.Serialize(next))).IsEqualTo(next);
+        await Assert.That(ProposalJson.Deserialize(ProposalJson.Serialize(rebased))).IsEqualTo(rebased);
     }
 
-    [Fact]
-    public void RoundTripOfAHybridProposal()
+    [Test]
+    public async Task RoundTripOfAHybridProposal()
     {
         var p = Proposal.FromText("The Buyer shall pay within 30 days.", "The Customer shall pay within 45 days.",
             [new Intent("i1", "x")], [new AgentEdit("i1", "Buyer", "Customer"), new AgentEdit("i1", "Seller", "Vendor")]);
 
-        Assert.Equal(p, ProposalJson.Deserialize(ProposalJson.Serialize(p)));
+        await Assert.That(ProposalJson.Deserialize(ProposalJson.Serialize(p))).IsEqualTo(p);
     }
 
-    [Fact]
-    public void UnresolvedInvariant()
+    [Test]
+    public async Task UnresolvedInvariant()
     {
         var p = ProposalTests.Example().WithBrief(Brief.Empty with { Invariants = [new NamedInvariant("no-new-parties")] });
         var json = ProposalJson.Serialize(p);
 
         var loaded = ProposalJson.Deserialize(json);
 
-        var violation = Assert.Single(loaded.Review().Violations);
-        Assert.Equal(ViolationKind.CheckFailed, violation.Kind);
-        Assert.Equal("no-new-parties", violation.RuleName);
-        Assert.Equal("no-new-parties", Assert.Single(loaded.Brief.Invariants).Name);
-        Assert.Equal(json, ProposalJson.Serialize(loaded));
+        var violation = await Assert.That(loaded.Review().Violations).HasSingleItem();
+        await Assert.That(violation.Kind).IsEqualTo(ViolationKind.CheckFailed);
+        await Assert.That(violation.RuleName).IsEqualTo("no-new-parties");
+        await Assert.That((await Assert.That(loaded.Brief.Invariants).HasSingleItem()).Name).IsEqualTo("no-new-parties");
+        await Assert.That(ProposalJson.Serialize(loaded)).IsEqualTo(json);
     }
 
-    [Fact]
-    public void ResolvedInvariant()
+    [Test]
+    public async Task ResolvedInvariant()
     {
         var invariant = new NamedInvariant("no-new-parties");
         var json = ProposalJson.Serialize(ProposalTests.Example().WithBrief(Brief.Empty with { Invariants = [invariant] }));
 
         var loaded = ProposalJson.Deserialize(json, name => name == "no-new-parties" ? invariant : null);
 
-        Assert.Same(invariant, Assert.Single(loaded.Brief.Invariants));
-        Assert.Empty(loaded.Review().Violations);
+        await Assert.That((await Assert.That(loaded.Brief.Invariants).HasSingleItem())).IsSameReferenceAs(invariant);
+        await Assert.That(loaded.Review().Violations).IsEmpty();
     }
 
-    [Fact]
-    public void TamperedBase()
+    [Test]
+    public async Task TamperedBase()
     {
         var root = JsonNode.Parse(ProposalJson.Serialize(ProposalTests.Example()))!;
         root["base"]!["text"] = "The Buyer shall pay within 31 days.";
 
-        var e = Assert.Throws<InvalidDataException>(() => ProposalJson.Deserialize(root.ToJsonString()));
-        Assert.StartsWith("$.base.hash", e.Message);
+        var e = Assert.ThrowsExactly<InvalidDataException>(() => ProposalJson.Deserialize(root.ToJsonString()));
+        await Assert.That(e.Message).StartsWith("$.base.hash");
     }
 
-    [Theory]
-    [InlineData("dmp.proposal/2")]
-    [InlineData("dmp.proposal/17")]
+    [Test]
+    [Arguments("dmp.proposal/2")]
+    [Arguments("dmp.proposal/17")]
     public void NewerFormat(string format)
     {
         var root = JsonNode.Parse(ProposalJson.Serialize(ProposalTests.Example()))!;
         root["format"] = format;
 
-        Assert.Throws<NotSupportedException>(() => ProposalJson.Deserialize(root.ToJsonString()));
+        Assert.ThrowsExactly<NotSupportedException>(() => ProposalJson.Deserialize(root.ToJsonString()));
     }
 
-    [Theory]
-    [InlineData("{}")]
-    [InlineData("""{"format":"something/1"}""")]
-    [InlineData("""{"format":"dmp.proposal/x"}""")]
-    [InlineData("""{"format":"dmp.proposal/0"}""")]
-    [InlineData("[]")]
-    [InlineData("null")]
-    [InlineData("not json")]
+    [Test]
+    [Arguments("{}")]
+    [Arguments("""{"format":"something/1"}""")]
+    [Arguments("""{"format":"dmp.proposal/x"}""")]
+    [Arguments("""{"format":"dmp.proposal/0"}""")]
+    [Arguments("[]")]
+    [Arguments("null")]
+    [Arguments("not json")]
     public void NotAProposal(string json)
-        => Assert.Throws<InvalidDataException>(() => ProposalJson.Deserialize(json));
+        => Assert.ThrowsExactly<InvalidDataException>(() => ProposalJson.Deserialize(json));
 
-    [Fact]
-    public void UnknownPropertiesAreIgnored()
+    [Test]
+    public async Task UnknownPropertiesAreIgnored()
     {
         var p = Rich();
         var root = JsonNode.Parse(ProposalJson.Serialize(p))!;
@@ -172,19 +170,19 @@ public class ProposalJsonTests
         root["changes"]![0]!["review"] = "later";
         root["intents"]![1]!["tags"] = new JsonArray("a", "b");
 
-        Assert.Equal(p, ProposalJson.Deserialize(root.ToJsonString()));
+        await Assert.That(ProposalJson.Deserialize(root.ToJsonString())).IsEqualTo(p);
     }
 
-    [Theory]
-    [InlineData("$.changes[1]", "changes", 1, "start", -1)]
-    [InlineData("$.changes[1].id", "changes", 1, "id", "c1")]
-    [InlineData("$.changes[0].intentId", "changes", 0, "intentId", "nope")]
-    [InlineData("$.changes[1].state", "changes", 1, "state", "maybe")]
-    [InlineData("$.changes[1].newText", "changes", 1, "newText", null)]
-    [InlineData("$.changes[0].association", "changes", 0, "association", "sideways")]
-    [InlineData("$.intents[0].id", "intents", 0, "id", null)]
-    [InlineData("$.changes[1]", "changes", 1, "start", 1000)]
-    public void InvalidStructure(string path, string list, int index, string property, object? value)
+    [Test]
+    [Arguments("$.changes[1]", "changes", 1, "start", -1)]
+    [Arguments("$.changes[1].id", "changes", 1, "id", "c1")]
+    [Arguments("$.changes[0].intentId", "changes", 0, "intentId", "nope")]
+    [Arguments("$.changes[1].state", "changes", 1, "state", "maybe")]
+    [Arguments("$.changes[1].newText", "changes", 1, "newText", null)]
+    [Arguments("$.changes[0].association", "changes", 0, "association", "sideways")]
+    [Arguments("$.intents[0].id", "intents", 0, "id", null)]
+    [Arguments("$.changes[1]", "changes", 1, "start", 1000)]
+    public async Task InvalidStructure(string path, string list, int index, string property, object? value)
     {
         var root = JsonNode.Parse(ProposalJson.Serialize(ProposalTests.Example()))!;
         root[list]![index]![property] = value switch
@@ -195,45 +193,45 @@ public class ProposalJsonTests
             _ => throw new ArgumentException("value"),
         };
 
-        var e = Assert.Throws<InvalidDataException>(() => ProposalJson.Deserialize(root.ToJsonString()));
-        Assert.StartsWith(path, e.Message);
+        var e = Assert.ThrowsExactly<InvalidDataException>(() => ProposalJson.Deserialize(root.ToJsonString()));
+        await Assert.That(e.Message).StartsWith(path);
     }
 
-    [Fact]
-    public void OverlappingChanges()
+    [Test]
+    public async Task OverlappingChanges()
     {
         var root = JsonNode.Parse(ProposalJson.Serialize(ProposalTests.Example()))!;
         root["changes"]![1]!["start"] = 5;
 
-        var e = Assert.Throws<InvalidDataException>(() => ProposalJson.Deserialize(root.ToJsonString()));
-        Assert.StartsWith("$.changes", e.Message);
+        var e = Assert.ThrowsExactly<InvalidDataException>(() => ProposalJson.Deserialize(root.ToJsonString()));
+        await Assert.That(e.Message).StartsWith("$.changes");
     }
 
-    [Fact]
-    public void AWrongValueTypeGivesItsPath()
+    [Test]
+    public async Task AWrongValueTypeGivesItsPath()
     {
         var root = JsonNode.Parse(ProposalJson.Serialize(ProposalTests.Example()))!;
         root["changes"]![1]!["start"] = "five";
 
-        var e = Assert.Throws<InvalidDataException>(() => ProposalJson.Deserialize(root.ToJsonString()));
-        Assert.StartsWith("$.changes[1].start", e.Message);
+        var e = Assert.ThrowsExactly<InvalidDataException>(() => ProposalJson.Deserialize(root.ToJsonString()));
+        await Assert.That(e.Message).StartsWith("$.changes[1].start");
     }
 
-    [Fact]
-    public void AModifiedChangeNeedsItsText()
+    [Test]
+    public async Task AModifiedChangeNeedsItsText()
     {
         var root = JsonNode.Parse(ProposalJson.Serialize(ProposalTests.Example().Modify("c2", "40")))!;
         root["changes"]![1]!.AsObject().Remove("modifiedText");
 
-        var e = Assert.Throws<InvalidDataException>(() => ProposalJson.Deserialize(root.ToJsonString()));
-        Assert.StartsWith("$.changes[1].modifiedText", e.Message);
+        var e = Assert.ThrowsExactly<InvalidDataException>(() => ProposalJson.Deserialize(root.ToJsonString()));
+        await Assert.That(e.Message).StartsWith("$.changes[1].modifiedText");
     }
 
-    [Fact]
+    [Test]
     public void ArgumentValidation()
     {
-        Assert.Throws<ArgumentNullException>(() => ProposalJson.Serialize(null!));
-        Assert.Throws<ArgumentNullException>(() => ProposalJson.Deserialize(null!));
+        Assert.ThrowsExactly<ArgumentNullException>(() => ProposalJson.Serialize(null!));
+        Assert.ThrowsExactly<ArgumentNullException>(() => ProposalJson.Deserialize(null!));
     }
 
     private sealed class NamedInvariant(string name) : IInvariant

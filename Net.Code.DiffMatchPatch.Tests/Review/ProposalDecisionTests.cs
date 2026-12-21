@@ -1,11 +1,8 @@
 #nullable enable
 
 using System;
-
+using System.Threading.Tasks;
 using Net.Code.DiffMatchPatch.Review;
-
-using Xunit;
-
 using static Net.Code.DiffMatchPatch.Tests.Review.ProposalTests;
 
 namespace Net.Code.DiffMatchPatch.Tests.Review;
@@ -19,270 +16,270 @@ public class ProposalDecisionTests
 
     private static ChangeState StateOf(Proposal p, string changeId) => p.GetChange(changeId).State;
 
-    [Fact]
-    public void DecisionsDoNotChangeTheOriginal()
+    [Test]
+    public async Task DecisionsDoNotChangeTheOriginal()
     {
         var p = Example();
         var p2 = p.Accept("c1");
 
-        Assert.Equal(ChangeState.Accepted, StateOf(p2, "c1"));
-        Assert.Equal(ChangeState.Pending, StateOf(p, "c1"));
-        Assert.Equal(ChangeState.Accepted, p2.Changes[0].State);
-        Assert.Equal(ChangeState.Pending, p.Changes[0].State);
+        await Assert.That(StateOf(p2, "c1")).IsEqualTo(ChangeState.Accepted);
+        await Assert.That(StateOf(p, "c1")).IsEqualTo(ChangeState.Pending);
+        await Assert.That(p2.Changes[0].State).IsEqualTo(ChangeState.Accepted);
+        await Assert.That(p.Changes[0].State).IsEqualTo(ChangeState.Pending);
     }
 
-    [Fact]
-    public void AcceptAndReopen()
-        => Assert.Equal(ChangeState.Pending, StateOf(Example().Accept("c1").Reopen("c1"), "c1"));
+    [Test]
+    public async Task AcceptAndReopen()
+        => await Assert.That(StateOf(Example().Accept("c1").Reopen("c1"), "c1")).IsEqualTo(ChangeState.Pending);
 
-    [Fact]
-    public void Reject()
-        => Assert.Equal(ChangeState.Rejected, StateOf(Example().Reject("c2"), "c2"));
+    [Test]
+    public async Task Reject()
+        => await Assert.That(StateOf(Example().Reject("c2"), "c2")).IsEqualTo(ChangeState.Rejected);
 
-    [Fact]
-    public void ModifyASuggestion()
+    [Test]
+    public async Task ModifyASuggestion()
     {
         var c2 = Example().Modify("c2", "60").GetChange("c2");
 
-        Assert.Equal(ChangeState.Modified, c2.State);
-        Assert.Equal("60", c2.NewText);
-        Assert.Equal("45", c2.ProposedText);
+        await Assert.That(c2.State).IsEqualTo(ChangeState.Modified);
+        await Assert.That(c2.NewText).IsEqualTo("60");
+        await Assert.That(c2.ProposedText).IsEqualTo("45");
     }
 
-    [Fact]
-    public void ModifyingTwiceKeepsTheProposedText()
+    [Test]
+    public async Task ModifyingTwiceKeepsTheProposedText()
     {
         var c2 = Example().Modify("c2", "60").Modify("c2", "90").GetChange("c2");
-        Assert.Equal("90", c2.NewText);
-        Assert.Equal("45", c2.ProposedText);
+        await Assert.That(c2.NewText).IsEqualTo("90");
+        await Assert.That(c2.ProposedText).IsEqualTo("45");
     }
 
-    [Fact]
-    public void ReopeningAModifiedChangeRestoresTheProposedText()
+    [Test]
+    public async Task ReopeningAModifiedChangeRestoresTheProposedText()
     {
         var c2 = Example().Modify("c2", "60").Reopen("c2").GetChange("c2");
-        Assert.Equal(ChangeState.Pending, c2.State);
-        Assert.Equal("45", c2.NewText);
-        Assert.Null(c2.ProposedText);
+        await Assert.That(c2.State).IsEqualTo(ChangeState.Pending);
+        await Assert.That(c2.NewText).IsEqualTo("45");
+        await Assert.That(c2.ProposedText).IsNull();
     }
 
-    [Fact]
+    [Test]
     public void ModifyRejectsNull()
-        => Assert.Throws<ArgumentNullException>(() => Example().Modify("c2", null!));
+        => Assert.ThrowsExactly<ArgumentNullException>(() => Example().Modify("c2", null!));
 
-    [Fact]
-    public void ChooseAnAlternative()
+    [Test]
+    public async Task ChooseAnAlternative()
     {
         var p = WithChoice().Choose("c4");
 
-        Assert.Equal(ChangeState.Accepted, StateOf(p, "c4"));
-        Assert.Equal(ChangeState.Superseded, StateOf(p, "c1"));
-        Assert.Equal(ChangeState.Pending, StateOf(p, "c2"));
+        await Assert.That(StateOf(p, "c4")).IsEqualTo(ChangeState.Accepted);
+        await Assert.That(StateOf(p, "c1")).IsEqualTo(ChangeState.Superseded);
+        await Assert.That(StateOf(p, "c2")).IsEqualTo(ChangeState.Pending);
     }
 
-    [Fact]
-    public void ChoosingAnotherAlternativeSwitchesTheChoice()
+    [Test]
+    public async Task ChoosingAnotherAlternativeSwitchesTheChoice()
     {
         var p = WithChoice().Choose("c4").Choose("c1");
 
-        Assert.Equal(ChangeState.Accepted, StateOf(p, "c1"));
-        Assert.Equal(ChangeState.Superseded, StateOf(p, "c4"));
+        await Assert.That(StateOf(p, "c1")).IsEqualTo(ChangeState.Accepted);
+        await Assert.That(StateOf(p, "c4")).IsEqualTo(ChangeState.Superseded);
     }
 
-    [Fact]
-    public void ChoosingLeavesARejectedAlternativeRejected()
+    [Test]
+    public async Task ChoosingLeavesARejectedAlternativeRejected()
     {
         var p = WithChoice().Reject("c1").Choose("c4");
-        Assert.Equal(ChangeState.Rejected, StateOf(p, "c1"));
+        await Assert.That(StateOf(p, "c1")).IsEqualTo(ChangeState.Rejected);
     }
 
-    [Fact]
-    public void AcceptingOneAlternativeDirectlyIsRefused()
+    [Test]
+    public async Task AcceptingOneAlternativeDirectlyIsRefused()
     {
         var p = WithChoice();
 
-        var ex = Assert.Throws<InvalidOperationException>(() => p.Accept("c4"));
-        Assert.False(p.CanAccept("c4", out var reason));
-        Assert.Equal(ex.Message, reason);
-        Assert.Contains("Choose", reason);
+        var ex = Assert.ThrowsExactly<InvalidOperationException>(() => p.Accept("c4"));
+        await Assert.That(p.CanAccept("c4", out var reason)).IsFalse();
+        await Assert.That(reason).IsEqualTo(ex.Message);
+        await Assert.That(reason).Contains("Choose");
     }
 
-    [Fact]
-    public void ReopeningTheChosenChangeReopensTheGroup()
+    [Test]
+    public async Task ReopeningTheChosenChangeReopensTheGroup()
     {
         var p = WithChoice().Choose("c4").Reopen("c4");
 
-        Assert.Equal(ChangeState.Pending, StateOf(p, "c4"));
-        Assert.Equal(ChangeState.Pending, StateOf(p, "c1"));
+        await Assert.That(StateOf(p, "c4")).IsEqualTo(ChangeState.Pending);
+        await Assert.That(StateOf(p, "c1")).IsEqualTo(ChangeState.Pending);
     }
 
-    [Fact]
-    public void RejectingTheChosenChangeReopensTheOthers()
+    [Test]
+    public async Task RejectingTheChosenChangeReopensTheOthers()
     {
         var p = WithChoice().Choose("c4").Reject("c4");
 
-        Assert.Equal(ChangeState.Rejected, StateOf(p, "c4"));
-        Assert.Equal(ChangeState.Pending, StateOf(p, "c1"));
+        await Assert.That(StateOf(p, "c4")).IsEqualTo(ChangeState.Rejected);
+        await Assert.That(StateOf(p, "c1")).IsEqualTo(ChangeState.Pending);
     }
 
-    [Fact]
-    public void ReopeningARejectedAlternativeOfADecidedGroupSupersedesIt()
+    [Test]
+    public async Task ReopeningARejectedAlternativeOfADecidedGroupSupersedesIt()
     {
         var p = WithChoice().Reject("c1").Choose("c4");
 
         var reopened = p.Reopen("c1");
-        Assert.Equal(ChangeState.Superseded, StateOf(reopened, "c1"));
-        Assert.Equal("The Customer shall pay within 45 days.", reopened.Preview());
-        Assert.Equal("The Customer shall pay within 30 days.", reopened.AcceptIntent("i1").Apply());
+        await Assert.That(StateOf(reopened, "c1")).IsEqualTo(ChangeState.Superseded);
+        await Assert.That(reopened.Preview()).IsEqualTo("The Customer shall pay within 45 days.");
+        await Assert.That(reopened.AcceptIntent("i1").Apply()).IsEqualTo("The Customer shall pay within 30 days.");
 
         var reopenedIntent = p.ReopenIntent("i1");
-        Assert.Equal(ChangeState.Superseded, StateOf(reopenedIntent, "c1"));
-        Assert.Equal("The Customer shall pay within 45 days.", reopenedIntent.Preview());
+        await Assert.That(StateOf(reopenedIntent, "c1")).IsEqualTo(ChangeState.Superseded);
+        await Assert.That(reopenedIntent.Preview()).IsEqualTo("The Customer shall pay within 45 days.");
     }
 
-    [Fact]
-    public void ReopeningARejectedAlternativeOfAnUndecidedGroupMakesItPending()
-        => Assert.Equal(ChangeState.Pending, StateOf(WithChoice().Reject("c1").Reopen("c1"), "c1"));
+    [Test]
+    public async Task ReopeningARejectedAlternativeOfAnUndecidedGroupMakesItPending()
+        => await Assert.That(StateOf(WithChoice().Reject("c1").Reopen("c1"), "c1")).IsEqualTo(ChangeState.Pending);
 
-    [Fact]
-    public void ModifyingAnUnchosenAlternativeIsRefused()
+    [Test]
+    public async Task ModifyingAnUnchosenAlternativeIsRefused()
     {
         var p = WithChoice();
 
-        Assert.Throws<InvalidOperationException>(() => p.Modify("c4", "Client"));
+        Assert.ThrowsExactly<InvalidOperationException>(() => p.Modify("c4", "Client"));
         var modified = p.Choose("c4").Modify("c4", "Client");
-        Assert.Equal(ChangeState.Modified, StateOf(modified, "c4"));
-        Assert.Equal(ChangeState.Superseded, StateOf(modified, "c1"));
+        await Assert.That(StateOf(modified, "c4")).IsEqualTo(ChangeState.Modified);
+        await Assert.That(StateOf(modified, "c1")).IsEqualTo(ChangeState.Superseded);
     }
 
-    [Fact]
+    [Test]
     public void ChoosingAChangeOutsideAGroupIsRefused()
-        => Assert.Throws<InvalidOperationException>(() => Example().Choose("c1"));
+        => Assert.ThrowsExactly<InvalidOperationException>(() => Example().Choose("c1"));
 
-    [Fact]
+    [Test]
     public void UnknownIdsThrowArgumentException()
     {
         var p = Example();
 
-        Assert.Throws<ArgumentException>(() => p.Accept("c9"));
-        Assert.Throws<ArgumentException>(() => p.CanAccept("c9", out _));
-        Assert.Throws<ArgumentException>(() => p.CanChoose("c9", out _));
-        Assert.Throws<ArgumentNullException>(() => p.Reject(null!));
+        Assert.ThrowsExactly<ArgumentException>(() => p.Accept("c9"));
+        Assert.ThrowsExactly<ArgumentException>(() => p.CanAccept("c9", out _));
+        Assert.ThrowsExactly<ArgumentException>(() => p.CanChoose("c9", out _));
+        Assert.ThrowsExactly<ArgumentNullException>(() => p.Reject(null!));
     }
 
-    [Fact]
-    public void DecisionMetadataIsStoredOnTheDecidedChange()
+    [Test]
+    public async Task DecisionMetadataIsStoredOnTheDecidedChange()
     {
         var metadata = new DecisionMetadata(Actor: "reviewer-1", Comment: "Defined term");
         var p = Example().Accept("c1", metadata);
 
-        Assert.Equal(metadata, p.GetChange("c1").Decision);
-        Assert.Null(p.GetChange("c2").Decision);
+        await Assert.That(p.GetChange("c1").Decision).IsEqualTo(metadata);
+        await Assert.That(p.GetChange("c2").Decision).IsNull();
     }
 
-    [Fact]
-    public void ChooseStoresTheMetadataOnEveryChangeItDecides()
+    [Test]
+    public async Task ChooseStoresTheMetadataOnEveryChangeItDecides()
     {
         var metadata = new DecisionMetadata(Actor: "reviewer-1");
         var p = WithChoice().Choose("c4", metadata);
 
-        Assert.Equal(metadata, p.GetChange("c4").Decision);
-        Assert.Equal(metadata, p.GetChange("c1").Decision);
+        await Assert.That(p.GetChange("c4").Decision).IsEqualTo(metadata);
+        await Assert.That(p.GetChange("c1").Decision).IsEqualTo(metadata);
     }
 
-    [Fact]
-    public void ANoOpDecisionReturnsAnEqualProposal()
+    [Test]
+    public async Task ANoOpDecisionReturnsAnEqualProposal()
     {
         var p = Example().Accept("c1");
-        Assert.Equal(p, p.Accept("c1"));
+        await Assert.That(p.Accept("c1")).IsEqualTo(p);
     }
 
-    [Theory]
-    [InlineData(ChangeState.Stale)]
-    [InlineData(ChangeState.AlreadyApplied)]
+    [Test]
+    [Arguments(ChangeState.Stale)]
+    [Arguments(ChangeState.AlreadyApplied)]
     public void RebaseStatesRefuseAcceptModifyAndReopen(ChangeState state)
     {
         var p = Example().WithState("c2", state);
 
-        Assert.Throws<InvalidOperationException>(() => p.Accept("c2"));
-        Assert.Throws<InvalidOperationException>(() => p.Modify("c2", "60"));
-        Assert.Throws<InvalidOperationException>(() => p.Reopen("c2"));
+        Assert.ThrowsExactly<InvalidOperationException>(() => p.Accept("c2"));
+        Assert.ThrowsExactly<InvalidOperationException>(() => p.Modify("c2", "60"));
+        Assert.ThrowsExactly<InvalidOperationException>(() => p.Reopen("c2"));
     }
 
-    [Fact]
-    public void AStaleChangeCanBeRejected()
-        => Assert.Equal(ChangeState.Rejected, StateOf(Example().WithState("c2", ChangeState.Stale).Reject("c2"), "c2"));
+    [Test]
+    public async Task AStaleChangeCanBeRejected()
+        => await Assert.That(StateOf(Example().WithState("c2", ChangeState.Stale).Reject("c2"), "c2")).IsEqualTo(ChangeState.Rejected);
 
-    [Fact]
+    [Test]
     public void AnAlreadyAppliedChangeCannotBeRejected()
-        => Assert.Throws<InvalidOperationException>(() => Example().WithState("c2", ChangeState.AlreadyApplied).Reject("c2"));
+        => Assert.ThrowsExactly<InvalidOperationException>(() => Example().WithState("c2", ChangeState.AlreadyApplied).Reject("c2"));
 
-    public static TheoryData<ChangeState, string, ChangeState?> SingleChangeTable => new()
+    public static List<(ChangeState, string, ChangeState?)> SingleChangeTable => new()
     {
-        { ChangeState.Pending, "Accept", ChangeState.Accepted },
-        { ChangeState.Pending, "Reject", ChangeState.Rejected },
-        { ChangeState.Pending, "Modify", ChangeState.Modified },
-        { ChangeState.Pending, "Reopen", ChangeState.Pending },
-        { ChangeState.Pending, "Choose", null },
-        { ChangeState.Accepted, "Accept", ChangeState.Accepted },
-        { ChangeState.Accepted, "Reject", ChangeState.Rejected },
-        { ChangeState.Accepted, "Modify", ChangeState.Modified },
-        { ChangeState.Accepted, "Reopen", ChangeState.Pending },
-        { ChangeState.Modified, "Accept", ChangeState.Modified },
-        { ChangeState.Modified, "Reject", ChangeState.Rejected },
-        { ChangeState.Modified, "Modify", ChangeState.Modified },
-        { ChangeState.Modified, "Reopen", ChangeState.Pending },
-        { ChangeState.Rejected, "Accept", ChangeState.Accepted },
-        { ChangeState.Rejected, "Reject", ChangeState.Rejected },
-        { ChangeState.Rejected, "Modify", ChangeState.Modified },
-        { ChangeState.Rejected, "Reopen", ChangeState.Pending },
-        { ChangeState.Stale, "Accept", null },
-        { ChangeState.Stale, "Reject", ChangeState.Rejected },
-        { ChangeState.Stale, "Modify", null },
-        { ChangeState.Stale, "Reopen", null },
-        { ChangeState.Stale, "Choose", null },
-        { ChangeState.AlreadyApplied, "Accept", null },
-        { ChangeState.AlreadyApplied, "Reject", null },
-        { ChangeState.AlreadyApplied, "Modify", null },
-        { ChangeState.AlreadyApplied, "Reopen", null },
-        { ChangeState.AlreadyApplied, "Choose", null },
+        (ChangeState.Pending, "Accept", ChangeState.Accepted),
+        (ChangeState.Pending, "Reject", ChangeState.Rejected),
+        (ChangeState.Pending, "Modify", ChangeState.Modified),
+        (ChangeState.Pending, "Reopen", ChangeState.Pending),
+        (ChangeState.Pending, "Choose", null),
+        (ChangeState.Accepted, "Accept", ChangeState.Accepted),
+        (ChangeState.Accepted, "Reject", ChangeState.Rejected),
+        (ChangeState.Accepted, "Modify", ChangeState.Modified),
+        (ChangeState.Accepted, "Reopen", ChangeState.Pending),
+        (ChangeState.Modified, "Accept", ChangeState.Modified),
+        (ChangeState.Modified, "Reject", ChangeState.Rejected),
+        (ChangeState.Modified, "Modify", ChangeState.Modified),
+        (ChangeState.Modified, "Reopen", ChangeState.Pending),
+        (ChangeState.Rejected, "Accept", ChangeState.Accepted),
+        (ChangeState.Rejected, "Reject", ChangeState.Rejected),
+        (ChangeState.Rejected, "Modify", ChangeState.Modified),
+        (ChangeState.Rejected, "Reopen", ChangeState.Pending),
+        (ChangeState.Stale, "Accept", null),
+        (ChangeState.Stale, "Reject", ChangeState.Rejected),
+        (ChangeState.Stale, "Modify", null),
+        (ChangeState.Stale, "Reopen", null),
+        (ChangeState.Stale, "Choose", null),
+        (ChangeState.AlreadyApplied, "Accept", null),
+        (ChangeState.AlreadyApplied, "Reject", null),
+        (ChangeState.AlreadyApplied, "Modify", null),
+        (ChangeState.AlreadyApplied, "Reopen", null),
+        (ChangeState.AlreadyApplied, "Choose", null),
     };
 
-    [Theory]
-    [MemberData(nameof(SingleChangeTable))]
-    public void TheStateTableForAChangeOutsideAGroup(ChangeState from, string decision, ChangeState? expected)
-        => AssertDecision(Reach(Example(), "c2", from), "c2", decision, expected);
+    [Test]
+    [MethodDataSource(nameof(SingleChangeTable))]
+    public async Task TheStateTableForAChangeOutsideAGroup(ChangeState from, string decision, ChangeState? expected)
+        => await AssertDecision(await Reach(Example(), "c2", from), "c2", decision, expected);
 
-    public static TheoryData<ChangeState, string, ChangeState?> GroupTable => new()
+    public static List<(ChangeState, string, ChangeState?)> GroupTable => new()
     {
-        { ChangeState.Pending, "Accept", null },
-        { ChangeState.Pending, "Reject", ChangeState.Rejected },
-        { ChangeState.Pending, "Modify", null },
-        { ChangeState.Pending, "Reopen", ChangeState.Pending },
-        { ChangeState.Pending, "Choose", ChangeState.Accepted },
-        { ChangeState.Accepted, "Accept", ChangeState.Accepted },
-        { ChangeState.Accepted, "Reject", ChangeState.Rejected },
-        { ChangeState.Accepted, "Modify", ChangeState.Modified },
-        { ChangeState.Accepted, "Reopen", ChangeState.Pending },
-        { ChangeState.Accepted, "Choose", ChangeState.Accepted },
-        { ChangeState.Modified, "Choose", ChangeState.Modified },
-        { ChangeState.Rejected, "Accept", null },
-        { ChangeState.Rejected, "Choose", ChangeState.Accepted },
-        { ChangeState.Superseded, "Accept", null },
-        { ChangeState.Superseded, "Reject", null },
-        { ChangeState.Superseded, "Modify", null },
-        { ChangeState.Superseded, "Reopen", null },
-        { ChangeState.Superseded, "Choose", ChangeState.Accepted },
-        { ChangeState.Stale, "Choose", null },
-        { ChangeState.AlreadyApplied, "Choose", null },
+        (ChangeState.Pending, "Accept", null),
+        (ChangeState.Pending, "Reject", ChangeState.Rejected),
+        (ChangeState.Pending, "Modify", null),
+        (ChangeState.Pending, "Reopen", ChangeState.Pending),
+        (ChangeState.Pending, "Choose", ChangeState.Accepted),
+        (ChangeState.Accepted, "Accept", ChangeState.Accepted),
+        (ChangeState.Accepted, "Reject", ChangeState.Rejected),
+        (ChangeState.Accepted, "Modify", ChangeState.Modified),
+        (ChangeState.Accepted, "Reopen", ChangeState.Pending),
+        (ChangeState.Accepted, "Choose", ChangeState.Accepted),
+        (ChangeState.Modified, "Choose", ChangeState.Modified),
+        (ChangeState.Rejected, "Accept", null),
+        (ChangeState.Rejected, "Choose", ChangeState.Accepted),
+        (ChangeState.Superseded, "Accept", null),
+        (ChangeState.Superseded, "Reject", null),
+        (ChangeState.Superseded, "Modify", null),
+        (ChangeState.Superseded, "Reopen", null),
+        (ChangeState.Superseded, "Choose", ChangeState.Accepted),
+        (ChangeState.Stale, "Choose", null),
+        (ChangeState.AlreadyApplied, "Choose", null),
     };
 
-    [Theory]
-    [MemberData(nameof(GroupTable))]
-    public void TheStateTableForAChangeInAGroup(ChangeState from, string decision, ChangeState? expected)
-        => AssertDecision(Reach(WithChoice(), "c1", from), "c1", decision, expected);
+    [Test]
+    [MethodDataSource(nameof(GroupTable))]
+    public async Task TheStateTableForAChangeInAGroup(ChangeState from, string decision, ChangeState? expected)
+        => await AssertDecision(await Reach(WithChoice(), "c1", from), "c1", decision, expected);
 
-    private static Proposal Reach(Proposal p, string changeId, ChangeState state)
+    private static async Task<Proposal> Reach(Proposal p, string changeId, ChangeState state)
     {
         var inGroup = p.GetChange(changeId).ChoiceKey is not null;
         var reached = state switch
@@ -294,11 +291,11 @@ public class ProposalDecisionTests
             ChangeState.Superseded => p.Choose("c4"),
             _ => p.WithState(changeId, state),
         };
-        Assert.Equal(state, StateOf(reached, changeId));
+        await Assert.That(StateOf(reached, changeId)).IsEqualTo(state);
         return reached;
     }
 
-    private static void AssertDecision(Proposal p, string changeId, string decision, ChangeState? expected)
+    private static async Task AssertDecision(Proposal p, string changeId, string decision, ChangeState? expected)
     {
         Func<Proposal> act = decision switch
         {
@@ -321,15 +318,15 @@ public class ProposalDecisionTests
 
         if (expected is null)
         {
-            var ex = Assert.Throws<InvalidOperationException>(act);
-            Assert.False(can);
-            Assert.Equal(ex.Message, reason);
+            var ex = Assert.ThrowsExactly<InvalidOperationException>(() => act());
+            await Assert.That(can).IsFalse();
+            await Assert.That(reason).IsEqualTo(ex.Message);
         }
         else
         {
-            Assert.Equal(expected, StateOf(act(), changeId));
-            Assert.True(can);
-            Assert.Null(reason);
+            await Assert.That(StateOf(act(), changeId)).IsEqualTo(expected);
+            await Assert.That(can).IsTrue();
+            await Assert.That(reason).IsNull();
         }
     }
 }

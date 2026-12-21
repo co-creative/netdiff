@@ -1,57 +1,56 @@
 using System.Collections.Generic;
 using System.Linq;
-
-using Xunit;
+using System.Threading.Tasks;
 
 namespace Net.Code.DiffMatchPatch.Tests
 {
 
     public class DiffList_CleanupMergeTests
     {
-        [Fact]
-        public void CleanupMerge_EmptyDiffList_ReturnsEmptyDiffList()
+        [Test]
+        public async Task CleanupMerge_EmptyDiffList_ReturnsEmptyDiffList()
         {
             // Cleanup a messy diff.
             // Null case.
             var result = new List<Diff>().CleanupMerge().ToList();
             var expected = new List<Diff>();
 
-            Assert.Equal(expected, result);
+            await Assert.That(result).IsEquivalentTo(expected, CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void CleanupMerge_AlreadyCleaned_ReturnsSameList()
+        [Test]
+        public async Task CleanupMerge_AlreadyCleaned_ReturnsSameList()
         {
             var result = new List<Diff> { Diff.Equal("a"), Diff.Delete("b"), Diff.Insert("c") }.CleanupMerge().ToList();
 
             var expected = new[] { Diff.Equal("a"), Diff.Delete("b"), Diff.Insert("c") };
 
-            Assert.Equal(expected, result);
+            await Assert.That(result).IsEquivalentTo(expected, CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void SubsequentEqualitiesAreMerged()
+        [Test]
+        public async Task SubsequentEqualitiesAreMerged()
         {
             var diffs = new List<Diff> { Diff.Equal("a"), Diff.Equal("b"), Diff.Equal("c") }.CleanupMerge().ToList();
-            Assert.Equal(new List<Diff> { Diff.Equal("abc") }, diffs);
+            await Assert.That(diffs).IsEquivalentTo(new List<Diff> { Diff.Equal("abc") }, CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void SubsequentDeletesAreMerged()
+        [Test]
+        public async Task SubsequentDeletesAreMerged()
         {
             var diffs = new List<Diff> { Diff.Delete("a"), Diff.Delete("b"), Diff.Delete("c") }.CleanupMerge().ToList();
-            Assert.Equal(new List<Diff> { Diff.Delete("abc") }, diffs);
+            await Assert.That(diffs).IsEquivalentTo(new List<Diff> { Diff.Delete("abc") }, CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void SubsequentInsertsAreMerged()
+        [Test]
+        public async Task SubsequentInsertsAreMerged()
         {
             var diffs = new List<Diff> { Diff.Insert("a"), Diff.Insert("b"), Diff.Insert("c") }.CleanupMerge().ToList();
-            Assert.Equal(new List<Diff> { Diff.Insert("abc") }, diffs);
+            await Assert.That(diffs).IsEquivalentTo(new List<Diff> { Diff.Insert("abc") }, CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void InterweavedInsertDeletesAreMerged()
+        [Test]
+        public async Task InterweavedInsertDeletesAreMerged()
         {
 
             // Merge interweave.
@@ -64,21 +63,20 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Diff.Equal("e"),
                 Diff.Equal("f")
             }.CleanupMerge().ToList();
-            Assert.Equal(new List<Diff> { Diff.Delete("ac"), Diff.Insert("bd"), Diff.Equal("ef") }, diffs);
+            await Assert.That(diffs).IsEquivalentTo(new List<Diff> { Diff.Delete("ac"), Diff.Insert("bd"), Diff.Equal("ef") }, CollectionOrdering.Matching);
         }
 
 
-        [Fact]
-        public void PrefixSuffixDetection()
+        [Test]
+        public async Task PrefixSuffixDetection()
         {
 
             // Prefix and suffix detection.
             var diffs = new List<Diff> { Diff.Delete("a"), Diff.Insert("abc"), Diff.Delete("dc") }.CleanupMerge().ToList();
-            Assert.Equal(
-                new List<Diff> { Diff.Equal("a"), Diff.Delete("d"), Diff.Insert("b"), Diff.Equal("c") }, diffs);
+            await Assert.That(diffs).IsEquivalentTo(new List<Diff> { Diff.Equal("a"), Diff.Delete("d"), Diff.Insert("b"), Diff.Equal("c") }, CollectionOrdering.Matching);
         }
-        [Fact]
-        public void PrefixSuffixDetectionWithEqualities()
+        [Test]
+        public async Task PrefixSuffixDetectionWithEqualities()
         {
 
             // Prefix and suffix detection.
@@ -90,33 +88,32 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Diff.Delete("dc"),
                 Diff.Equal("y")
             }.CleanupMerge().ToList();
-            Assert.Equal(
-                new List<Diff> { Diff.Equal("xa"), Diff.Delete("d"), Diff.Insert("b"), Diff.Equal("cy") }, diffs);
+            await Assert.That(diffs).IsEquivalentTo(new List<Diff> { Diff.Equal("xa"), Diff.Delete("d"), Diff.Insert("b"), Diff.Equal("cy") }, CollectionOrdering.Matching);
         }
 
 
-        [Fact]
-        public void SlideEditLeft()
+        [Test]
+        public async Task SlideEditLeft()
         {
             // Slide edit left.
             var diffs = new List<Diff> { Diff.Equal("a"), Diff.Insert("ba"), Diff.Equal("c") }.CleanupMerge().ToList();
-            Assert.Equal(new List<Diff> { Diff.Insert("ab"), Diff.Equal("ac") }, diffs);
+            await Assert.That(diffs).IsEquivalentTo(new List<Diff> { Diff.Insert("ab"), Diff.Equal("ac") }, CollectionOrdering.Matching);
         }
 
 
-        [Fact]
-        public void SlideEditRight()
+        [Test]
+        public async Task SlideEditRight()
         {
 
             // Slide edit right.
             var diffs = new List<Diff> { Diff.Equal("c"), Diff.Insert("ab"), Diff.Equal("a") }.CleanupMerge().ToList();
-            Assert.Equal(new List<Diff> { Diff.Equal("ca"), Diff.Insert("ba") }, diffs);
+            await Assert.That(diffs).IsEquivalentTo(new List<Diff> { Diff.Equal("ca"), Diff.Insert("ba") }, CollectionOrdering.Matching);
 
         }
 
 
-        [Fact]
-        public void SlideEditLeftRecursive()
+        [Test]
+        public async Task SlideEditLeftRecursive()
         {
             // Slide edit left recursive.
             var diffs = new List<Diff>
@@ -127,13 +124,13 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Diff.Delete("ac"),
                 Diff.Equal("x")
             }.CleanupMerge().ToList();
-            Assert.Equal(new List<Diff> { Diff.Delete("abc"), Diff.Equal("acx") }, diffs);
+            await Assert.That(diffs).IsEquivalentTo(new List<Diff> { Diff.Delete("abc"), Diff.Equal("acx") }, CollectionOrdering.Matching);
 
         }
 
 
-        [Fact]
-        public void SlideEditRightRecursive()
+        [Test]
+        public async Task SlideEditRightRecursive()
         {
             // Slide edit right recursive.
             var diffs = new List<Diff>
@@ -144,11 +141,11 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Diff.Delete("b"),
                 Diff.Equal("a")
             }.CleanupMerge().ToList();
-            Assert.Equal(new List<Diff> { Diff.Equal("xca"), Diff.Delete("cba") }, diffs);
+            await Assert.That(diffs).IsEquivalentTo(new List<Diff> { Diff.Equal("xca"), Diff.Delete("cba") }, CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void EmptyMerge()
+        [Test]
+        public async Task EmptyMerge()
         {
             var diffs = new List<Diff>
             {
@@ -156,11 +153,11 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Diff.Insert("ab"),
                 Diff.Equal("c")
             }.CleanupMerge().ToList();
-            Assert.Equal(new List<Diff> { Diff.Insert("a"), Diff.Equal("bc") }, diffs);
+            await Assert.That(diffs).IsEquivalentTo(new List<Diff> { Diff.Insert("a"), Diff.Equal("bc") }, CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void EmptyEquality()
+        [Test]
+        public async Task EmptyEquality()
         {
             var diffs = new List<Diff>
             {
@@ -168,12 +165,12 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Diff.Insert("a"),
                 Diff.Equal("b")
             }.CleanupMerge().ToList();
-            Assert.Equal(new List<Diff> { Diff.Insert("a"), Diff.Equal("b") }, diffs);
+            await Assert.That(diffs).IsEquivalentTo(new List<Diff> { Diff.Insert("a"), Diff.Equal("b") }, CollectionOrdering.Matching);
 
         }
 
-        [Fact]
-        public void FourEditElimination()
+        [Test]
+        public async Task FourEditElimination()
         {
             var diffs = new List<Diff>
             {
@@ -183,14 +180,14 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Diff.Delete("cd"),
                 Diff.Insert("34")
             }.CleanupMerge().ToList();
-            Assert.Equal(new List<Diff>
+            await Assert.That(diffs).IsEquivalentTo(new List<Diff>
             {
                 Diff.Delete("ab"),
                 Diff.Insert("12"),
                 Diff.Equal("xyz"),
                 Diff.Delete("cd"),
                 Diff.Insert("34")
-            }, diffs);
+            }, CollectionOrdering.Matching);
         }
 
     }

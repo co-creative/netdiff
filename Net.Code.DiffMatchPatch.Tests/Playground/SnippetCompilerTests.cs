@@ -6,7 +6,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using Net.Code.DiffMatchPatch.Playground;
 using Net.Code.DiffMatchPatch.Tests.Documentation;
-using Xunit;
 
 namespace Net.Code.DiffMatchPatch.Tests.Playground;
 
@@ -14,12 +13,13 @@ namespace Net.Code.DiffMatchPatch.Tests.Playground;
 /// The Code mode's compiler and runner (design D4), with the reference assemblies the playground embeds: what compiles
 /// here compiles in the browser.
 /// </summary>
-[Collection(ConsoleCollection.Name)]
+// Redirects the console: runs on its own.
+[NotInParallel]
 public sealed class SnippetCompilerTests
 {
-    public static TheoryData<string> SampleNames()
+    public static IEnumerable<string> SampleNames()
     {
-        var data = new TheoryData<string>();
+        var data = new List<string>();
         foreach (var sample in Samples.All)
         {
             data.Add(sample.Name);
@@ -28,42 +28,42 @@ public sealed class SnippetCompilerTests
         return data;
     }
 
-    [Theory]
-    [MemberData(nameof(SampleNames))]
+    [Test]
+    [MethodDataSource(nameof(SampleNames))]
     public async Task Every_sample_compiles_and_prints_what_its_page_states(string name)
     {
         var sample = Samples.Find(name)!;
 
         var compiled = SnippetCompiler.Shared.Compile(sample.Code);
 
-        Assert.DoesNotContain(compiled.Diagnostics, diagnostic => diagnostic.IsError);
+        await Assert.That(compiled.Diagnostics).DoesNotContain(diagnostic => diagnostic.IsError);
         var run = await SnippetRunner.RunAsync(compiled.Image!);
-        Assert.Null(run.Exception);
-        Assert.Equal(DocumentationExample.ExpectedOutput(sample.Code), Lines(run.Output));
+        await Assert.That(run.Exception).IsNull();
+        await Assert.That(Lines(run.Output)).IsEquivalentTo(DocumentationExample.ExpectedOutput(sample.Code), CollectionOrdering.Matching);
     }
 
-    [Fact]
-    public void An_error_is_reported_at_its_line_and_column()
+    [Test]
+    public async Task An_error_is_reported_at_its_line_and_column()
     {
         var compiled = SnippetCompiler.Shared.Compile("Console.WriteLine(1);\n    int x = \"text\";\n");
 
-        Assert.Null(compiled.Image);
-        var error = Assert.Single(compiled.Diagnostics, diagnostic => diagnostic.IsError);
-        Assert.Equal(("CS0029", 2, 13, 2, 19), (error.Id, error.Line, error.Column, error.EndLine, error.EndColumn));
-        Assert.Equal("Line 2: error CS0029: Cannot implicitly convert type 'string' to 'int'", error.ToString());
+        await Assert.That(compiled.Image).IsNull();
+        var error = await Assert.That(compiled.Diagnostics).HasSingleItem(diagnostic => diagnostic.IsError);
+        await Assert.That((error.Id, error.Line, error.Column, error.EndLine, error.EndColumn)).IsEqualTo(("CS0029", 2, 13, 2, 19));
+        await Assert.That(error.ToString()).IsEqualTo("Line 2: error CS0029: Cannot implicitly convert type 'string' to 'int'");
     }
 
-    [Fact]
-    public void Warnings_do_not_prevent_running()
+    [Test]
+    public async Task Warnings_do_not_prevent_running()
     {
         var compiled = SnippetCompiler.Shared.Compile("string s = null;\nConsole.WriteLine(s?.Length ?? 0);\n");
 
-        Assert.NotNull(compiled.Image);
-        Assert.Contains(compiled.Diagnostics, diagnostic => !diagnostic.IsError && diagnostic.Id == "CS8600");
+        await Assert.That(compiled.Image).IsNotNull();
+        await Assert.That(compiled.Diagnostics).Contains(diagnostic => !diagnostic.IsError && diagnostic.Id == "CS8600");
     }
 
-    [Fact]
-    public void The_experimental_review_api_compiles_without_DMP0001()
+    [Test]
+    public async Task The_experimental_review_api_compiles_without_DMP0001()
     {
         var compiled = SnippetCompiler.Shared.Compile("""
             using Net.Code.DiffMatchPatch.Review;
@@ -71,11 +71,11 @@ public sealed class SnippetCompilerTests
             Console.WriteLine(proposal.Changes.Length);
             """);
 
-        Assert.NotNull(compiled.Image);
-        Assert.DoesNotContain(compiled.Diagnostics, diagnostic => diagnostic.Id == "DMP0001");
+        await Assert.That(compiled.Image).IsNotNull();
+        await Assert.That(compiled.Diagnostics).DoesNotContain(diagnostic => diagnostic.Id == "DMP0001");
     }
 
-    [Fact]
+    [Test]
     public async Task An_exception_comes_with_the_output_before_it()
     {
         var compiled = SnippetCompiler.Shared.Compile("""
@@ -86,11 +86,11 @@ public sealed class SnippetCompilerTests
 
         var run = await SnippetRunner.RunAsync(compiled.Image!);
 
-        Assert.Equal(["before"], Lines(run.Output));
-        Assert.IsAssignableFrom<ArgumentException>(run.Exception);
+        await Assert.That(Lines(run.Output)).IsEquivalentTo(["before"], CollectionOrdering.Matching);
+        await Assert.That(run.Exception).IsAssignableTo<ArgumentException>();
     }
 
-    [Fact]
+    [Test]
     public async Task A_program_runs_in_the_invariant_culture()
     {
         var culture = System.Globalization.CultureInfo.CurrentCulture;
@@ -99,8 +99,8 @@ public sealed class SnippetCompilerTests
         {
             var run = await SnippetRunner.RunAsync(SnippetCompiler.Shared.Compile("Console.WriteLine(1.5);").Image!);
 
-            Assert.Equal("1.5", run.Output.Trim());
-            Assert.Equal("nl-BE", System.Globalization.CultureInfo.CurrentCulture.Name);
+            await Assert.That(run.Output.Trim()).IsEqualTo("1.5");
+            await Assert.That(System.Globalization.CultureInfo.CurrentCulture.Name).IsEqualTo("nl-BE");
         }
         finally
         {
@@ -108,18 +108,17 @@ public sealed class SnippetCompilerTests
         }
     }
 
-    [Fact]
-    public void The_references_are_the_playground_assemblies_and_the_compiler_facades()
+    [Test]
+    public async Task The_references_are_the_playground_assemblies_and_the_compiler_facades()
     {
-        var names = SnippetCompiler.Shared.References.Select(reference => reference.Display).Order(StringComparer.Ordinal);
+        var names = SnippetCompiler.Shared.References.Select(reference => reference.Display!).Order(StringComparer.Ordinal);
 
-        Assert.Equal(
-        [
+        await Assert.That(names).IsEquivalentTo([
             "Net.Code.DiffMatchPatch.dll", "System.Collections.Immutable.dll", "System.Collections.dll", "System.Console.dll",
             "System.Linq.dll", "System.Memory.dll", "System.Net.Http.dll", "System.Runtime.Extensions.dll", "System.Runtime.dll",
             "System.Text.Json.dll", "System.Text.RegularExpressions.dll", "System.Threading.Tasks.dll", "System.Threading.dll",
             "netstandard.dll",
-        ], names);
+        ], CollectionOrdering.Matching);
     }
 
     private static List<string> Lines(string output)

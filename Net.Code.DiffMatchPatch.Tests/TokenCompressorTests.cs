@@ -2,8 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-
-using Xunit;
+using System.Threading.Tasks;
 
 namespace Net.Code.DiffMatchPatch.Tests
 {
@@ -16,7 +15,7 @@ namespace Net.Code.DiffMatchPatch.Tests
         /// Turns the encoded text back into text by the token lengths, and checks that every character
         /// stands for the same token text wherever it occurs (also across texts, through <paramref name="seen"/>).
         /// </summary>
-        private static string Decompress(TokenCompressor compressor, string encoded, string source, Dictionary<char, string> seen)
+        private static async Task<string> Decompress(TokenCompressor compressor, string encoded, string source, Dictionary<char, string> seen)
         {
             var result = new StringBuilder();
             var position = 0;
@@ -24,7 +23,7 @@ namespace Net.Code.DiffMatchPatch.Tests
             {
                 var token = source.Substring(position, compressor.TokenLength(c));
                 if (seen.TryGetValue(c, out var known))
-                    Assert.Equal(known, token);
+                    await Assert.That(token).IsEqualTo(known);
                 else
                     seen.Add(c, token);
                 result.Append(token);
@@ -33,92 +32,92 @@ namespace Net.Code.DiffMatchPatch.Tests
             return result.ToString();
         }
 
-        [Fact]
-        public void Compress_Words()
+        [Test]
+        public async Task Compress_Words()
         {
             var compressor = new TokenCompressor(DiffGranularity.Word);
             var result1 = compressor.Compress("the cat, the hat");
             var result2 = compressor.Compress("a cat");
-            Assert.Equal("\u0000\u0001\u0002\u0003\u0001\u0000\u0001\u0004", result1);
-            Assert.Equal("\u0005\u0001\u0002", result2);
+            await Assert.That(result1).IsEqualTo("\u0000\u0001\u0002\u0003\u0001\u0000\u0001\u0004");
+            await Assert.That(result2).IsEqualTo("\u0005\u0001\u0002");
         }
 
-        [Fact]
-        public void Compress_RestOfTheTextIsOneTokenAtTheCap()
+        [Test]
+        public async Task Compress_RestOfTheTextIsOneTokenAtTheCap()
         {
             var compressor = new TokenCompressor(DiffGranularity.Word);
             var text = "a b c d";
             var result = compressor.Compress(text, 2);
-            Assert.Equal("\u0000\u0001\u0002", result);
-            Assert.Equal("b c d".Length, compressor.TokenLength('\u0002'));
-            Assert.Equal(text, Decompress(compressor, result, text, new()));
+            await Assert.That(result).IsEqualTo("\u0000\u0001\u0002");
+            await Assert.That(compressor.TokenLength('\u0002')).IsEqualTo("b c d".Length);
+            await Assert.That(await Decompress(compressor, result, text, new())).IsEqualTo(text);
         }
 
-        [Fact]
-        public void Compress_ConvertsLinesToChars()
+        [Test]
+        public async Task Compress_ConvertsLinesToChars()
         {
             var compressor = Lines();
             var result1 = compressor.Compress("alpha\nbeta\nalpha\n");
             var result2 = compressor.Compress("beta\nalpha\nbeta\n");
-            Assert.Equal("\u0000\u0001\u0000", result1);
-            Assert.Equal("\u0001\u0000\u0001", result2);
+            await Assert.That(result1).IsEqualTo("\u0000\u0001\u0000");
+            await Assert.That(result2).IsEqualTo("\u0001\u0000\u0001");
         }
 
-        [Fact]
-        public void Compress_WhenCalled_EmptyText_ReturnsEmptyString()
+        [Test]
+        public async Task Compress_WhenCalled_EmptyText_ReturnsEmptyString()
         {
             var compressor = Lines();
             var result = compressor.Compress(string.Empty);
-            Assert.Equal("", result);
+            await Assert.That(result).IsEqualTo("");
         }
 
-        [Fact]
-        public void Compress_OneLine()
+        [Test]
+        public async Task Compress_OneLine()
         {
             var d = Lines();
             var result = d.Compress("a");
-            Assert.Equal("\u0000", result);
+            await Assert.That(result).IsEqualTo("\u0000");
         }
 
-        [Fact]
-        public void Compress_MultipleLines()
+        [Test]
+        public async Task Compress_MultipleLines()
         {
             var d = Lines();
             var result = d.Compress("line1\r\nline2\r\n");
-            Assert.Equal("\u0000\u0001", result);
+            await Assert.That(result).IsEqualTo("\u0000\u0001");
         }
 
-        [Fact]
-        public void Decompress_RoundTrips()
+        [Test]
+        public async Task Decompress_RoundTrips()
         {
             var d = Lines();
             var input = "line1\r\nline2\r\n";
             var compressed = d.Compress(input);
-            var result = Decompress(d, compressed, input, new());
-            Assert.Equal(input, result);
+            var result = await Decompress(d, compressed, input, new());
+            await Assert.That(result).IsEqualTo(input);
         }
 
-        [Fact]
-        public void Decompress_OneLine()
+        [Test]
+        public async Task Decompress_OneLine()
         {
             var compressor = Lines();
             var result = compressor.Compress("a");
-            Assert.Equal("\u0000", result);
+            await Assert.That(result).IsEqualTo("\u0000");
         }
 
-        [Fact]
-        public void Compress_DisjunctStrings()
+        [Test]
+        public async Task Compress_DisjunctStrings()
         {
             var compressor = Lines();
             var result1 = compressor.Compress("a");
             var result2 = compressor.Compress("b");
 
-            Assert.Equal("\u0000", result1);
-            Assert.Equal("\u0001", result2);
+            await Assert.That(result1).IsEqualTo("\u0000");
+            await Assert.That(result2).IsEqualTo("\u0001");
         }
 
-        [Fact]
-        public void Compress_MoreThan300Entries()
+        [Test]
+        public async Task Compress_MoreThan300Entries()
         {
             // More than 256 to reveal any 8-bit limitations.
             var n = 300;
@@ -132,16 +131,16 @@ namespace Net.Code.DiffMatchPatch.Tests
 
             var lines = lineList.ToString();
             var chars = charList.ToString();
-            Assert.Equal(n, chars.Length);
+            await Assert.That(chars.Length).IsEqualTo(n);
 
             var compressor = Lines();
             var result = compressor.Compress(lines);
 
-            Assert.Equal(chars, result);
+            await Assert.That(result).IsEqualTo(chars);
         }
 
-        [Fact]
-        public void Compress_MoreThan65535Lines_DecompressesCorrectly()
+        [Test]
+        public async Task Compress_MoreThan65535Lines_DecompressesCorrectly()
         {
             // More than 65536 to verify any 16-bit limitation.
             var lineList = new StringBuilder();
@@ -154,13 +153,13 @@ namespace Net.Code.DiffMatchPatch.Tests
             var compressor = Lines();
 
             var result = compressor.Compress(chars, sizeof(char));
-            var decompressed = Decompress(compressor, result, chars, new());
+            var decompressed = await Decompress(compressor, result, chars, new());
 
-            Assert.Equal(chars, decompressed);
+            await Assert.That(decompressed).IsEqualTo(chars);
         }
 
-        [Fact]
-        public void MultipleTexts()
+        [Test]
+        public async Task MultipleTexts()
         {
             var text1 = Enumerable.Range(1, 70000).Aggregate(new StringBuilder(), (sb, i) => sb.Append(i).AppendLine()).ToString();
             var text2 = Enumerable.Range(20000, 999999).Aggregate(new StringBuilder(), (sb, i) => sb.Append(i).AppendLine()).ToString();
@@ -171,11 +170,11 @@ namespace Net.Code.DiffMatchPatch.Tests
             var compressed2 = compressor.Compress(text2);
 
             var seen = new Dictionary<char, string>();
-            var decompressed1 = Decompress(compressor, compressed1, text1, seen);
-            var decompressed2 = Decompress(compressor, compressed2, text2, seen);
+            var decompressed1 = await Decompress(compressor, compressed1, text1, seen);
+            var decompressed2 = await Decompress(compressor, compressed2, text2, seen);
 
-            Assert.Equal(text1, decompressed1);
-            Assert.Equal(text2, decompressed2);
+            await Assert.That(decompressed1).IsEqualTo(text1);
+            await Assert.That(decompressed2).IsEqualTo(text2);
         }
     }
 }

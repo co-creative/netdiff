@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using Xunit;
+using System.Threading.Tasks;
 
 namespace Net.Code.DiffMatchPatch.Tests
 {
@@ -48,40 +48,40 @@ namespace Net.Code.DiffMatchPatch.Tests
             }
         }
 
-        [Fact]
-        public void GeneratedChangeSetsAreCanonical()
+        [Test]
+        public async Task GeneratedChangeSetsAreCanonical()
         {
             foreach (var (text, a, b) in Cases(1))
             {
-                ChangeSetTests.AssertCanonical(a);
-                ChangeSetTests.AssertCanonical(b);
-                Assert.Equal(a.NewLength, a.Apply(text).Length);
+                await ChangeSetTests.AssertCanonical(a);
+                await ChangeSetTests.AssertCanonical(b);
+                await Assert.That(a.Apply(text).Length).IsEqualTo(a.NewLength);
             }
         }
 
-        [Fact]
-        public void CompositionLaw()
+        [Test]
+        public async Task CompositionLaw()
         {
             foreach (var (text, a, b) in Cases(2))
             {
                 var composed = a.Compose(b);
-                ChangeSetTests.AssertCanonical(composed);
-                Assert.Equal(a.BaseLength, composed.BaseLength);
-                Assert.Equal(b.NewLength, composed.NewLength);
-                Assert.Equal(b.Apply(a.Apply(text)), composed.Apply(text));
+                await ChangeSetTests.AssertCanonical(composed);
+                await Assert.That(composed.BaseLength).IsEqualTo(a.BaseLength);
+                await Assert.That(composed.NewLength).IsEqualTo(b.NewLength);
+                await Assert.That(composed.Apply(text)).IsEqualTo(b.Apply(a.Apply(text)));
             }
         }
 
-        [Fact]
-        public void InvertRoundTrip()
+        [Test]
+        public async Task InvertRoundTrip()
         {
             foreach (var (text, a, _) in Cases(3))
             {
                 var inverse = a.Invert(text);
-                ChangeSetTests.AssertCanonical(inverse);
-                Assert.Equal(a.NewLength, inverse.BaseLength);
-                Assert.Equal(text, inverse.Apply(a.Apply(text)));
-                Assert.Equal(text, a.Compose(inverse).Apply(text));
+                await ChangeSetTests.AssertCanonical(inverse);
+                await Assert.That(inverse.BaseLength).IsEqualTo(a.NewLength);
+                await Assert.That(inverse.Apply(a.Apply(text))).IsEqualTo(text);
+                await Assert.That(a.Compose(inverse).Apply(text)).IsEqualTo(text);
             }
         }
 
@@ -92,8 +92,8 @@ namespace Net.Code.DiffMatchPatch.Tests
         /// <see cref="Association.Before"/> and with <see cref="Association.After"/>; the composition combines the steps'
         /// edits, so it cannot tell where.
         /// </summary>
-        [Fact]
-        public void MappingThroughACompositionEqualsMappingStepByStep()
+        [Test]
+        public async Task MappingThroughACompositionEqualsMappingStepByStep()
         {
             foreach (var (text, a, b) in Cases(4))
             {
@@ -107,16 +107,16 @@ namespace Net.Code.DiffMatchPatch.Tests
                     {
                         var stepByStep = b.MapPosition(a.MapPosition(position, association).Position, association).Position;
                         if (touchesNoEdit)
-                            Assert.Equal(composed.MapPosition(position, association).Position, stepByStep);
+                            await Assert.That(stepByStep).IsEqualTo(composed.MapPosition(position, association).Position);
                         else
-                            Assert.InRange(stepByStep, before, after);
+                            await Assert.That(stepByStep).IsBetween(before, after).Inclusive();
                     }
                 }
             }
         }
 
-        [Fact]
-        public void MappedRangesCoverTheirText()
+        [Test]
+        public async Task MappedRangesCoverTheirText()
         {
             // A range that is unchanged or only touched keeps its text.
             foreach (var (text, a, _) in Cases(5))
@@ -127,12 +127,12 @@ namespace Net.Code.DiffMatchPatch.Tests
                     for (var length = 0; length <= text.Length - start; length++)
                     {
                         var mapped = a.MapRange(start, length);
-                        Assert.InRange(mapped.Start, 0, newText.Length);
-                        Assert.InRange(mapped.Length, 0, newText.Length - mapped.Start);
+                        await Assert.That(mapped.Start).IsBetween(0, newText.Length).Inclusive();
+                        await Assert.That(mapped.Length).IsBetween(0, newText.Length - mapped.Start).Inclusive();
                         if (mapped.Kind is MappedRangeKind.Unchanged or MappedRangeKind.Touched)
-                            Assert.Equal(text.Substring(start, length), newText.Substring(mapped.Start, mapped.Length));
+                            await Assert.That(newText.Substring(mapped.Start, mapped.Length)).IsEqualTo(text.Substring(start, length));
                         if (mapped.Kind == MappedRangeKind.Deleted)
-                            Assert.Equal(0, mapped.Length);
+                            await Assert.That(mapped.Length).IsEqualTo(0);
                     }
                 }
             }
@@ -146,12 +146,12 @@ namespace Net.Code.DiffMatchPatch.Tests
         }
 
         /// <summary><c>MapThrough</c> agrees with a brute-force grouping of conflicting edits.</summary>
-        [Theory]
-        [InlineData(true, true)]
-        [InlineData(true, false)]
-        [InlineData(false, true)]
-        [InlineData(false, false)]
-        public void MapThroughAgreesWithBruteForce(bool adjacent, bool withText)
+        [Test]
+        [Arguments(true, true)]
+        [Arguments(true, false)]
+        [Arguments(false, true)]
+        [Arguments(false, false)]
+        public async Task MapThroughAgreesWithBruteForce(bool adjacent, bool withText)
         {
             var rnd = new Random(adjacent ? 6 : 7);
             for (var iteration = 0; iteration < Iterations; iteration++)
@@ -161,7 +161,7 @@ namespace Net.Code.DiffMatchPatch.Tests
                 var theirs = RandomChangeSet(rnd, text.Length);
                 var association = rnd.Next(2) == 0 ? Association.Before : Association.After;
                 var mappings = ours.MapThrough(theirs, new MapThroughOptions { AdjacentEditsConflict = adjacent, BaseText = withText ? text : null, InsertionAssociation = association });
-                Assert.Equal(ours.Edits.Length, mappings.Length);
+                await Assert.That(mappings.Length).IsEqualTo(ours.Edits.Length);
 
                 // Union-find over ours (0..n-1) and theirs (n..n+m-1).
                 int n = ours.Edits.Length, m = theirs.Edits.Length;
@@ -177,18 +177,18 @@ namespace Net.Code.DiffMatchPatch.Tests
                 {
                     var edit = ours.Edits[i];
                     var mapping = mappings[i];
-                    Assert.Equal(edit, mapping.Edit);
+                    await Assert.That(mapping.Edit).IsEqualTo(edit);
                     var direct = theirs.Edits.Where(t => Conflicts(edit, t, adjacent)).ToArray();
-                    Assert.Equal<TextEdit>(direct, mapping.ConflictingEdits);
+                    await Assert.That(mapping.ConflictingEdits).IsEquivalentTo(direct, CollectionOrdering.Matching);
                     if (direct.Length == 0)
                     {
-                        Assert.Equal(EditMappingOutcome.Mapped, mapping.Outcome);
+                        await Assert.That(mapping.Outcome).IsEqualTo(EditMappingOutcome.Mapped);
                         var mapped = mapping.MappedEdit!.Value;
-                        Assert.Equal(edit.NewText, mapped.NewText);
-                        Assert.Equal(text.Substring(edit.Start, edit.Length), theirText.Substring(mapped.Start, mapped.Length));
+                        await Assert.That(mapped.NewText).IsEqualTo(edit.NewText);
+                        await Assert.That(theirText.Substring(mapped.Start, mapped.Length)).IsEqualTo(text.Substring(edit.Start, edit.Length));
                         continue;
                     }
-                    Assert.Null(mapping.MappedEdit);
+                    await Assert.That(mapping.MappedEdit).IsNull();
                     var root = Find(i);
                     var groupOurs = Enumerable.Range(0, n).Where(k => Find(k) == root).Select(k => ours.Edits[k]).ToList();
                     var groupTheirs = Enumerable.Range(0, m).Where(k => Find(n + k) == root).Select(k => theirs.Edits[k]).ToList();
@@ -205,12 +205,12 @@ namespace Net.Code.DiffMatchPatch.Tests
                     {
                         same = groupOurs.Count == 1 && groupTheirs.Count == 1 && groupOurs[0] == groupTheirs[0];
                     }
-                    Assert.Equal(same ? EditMappingOutcome.AlreadyApplied : EditMappingOutcome.Conflict, mapping.Outcome);
+                    await Assert.That(mapping.Outcome).IsEqualTo(same ? EditMappingOutcome.AlreadyApplied : EditMappingOutcome.Conflict);
                 }
             }
         }
-        [Fact]
-        public void SharedBetweenThreads()
+        [Test]
+        public async Task SharedBetweenThreads()
         {
             var rnd = new Random(8);
             var text = RandomText(rnd, 2000);
@@ -225,7 +225,8 @@ namespace Net.Code.DiffMatchPatch.Tests
             var expected = Run();
             var results = new string[16];
             System.Threading.Tasks.Parallel.For(0, results.Length, i => results[i] = Run());
-            Assert.All(results, r => Assert.Equal(expected, r));
+            foreach (var r in results)
+                await Assert.That(r).IsEqualTo(expected);
         }
     }
 }

@@ -1,7 +1,7 @@
 using System;
 using System.Text;
 using System.Text.RegularExpressions;
-using Xunit;
+using System.Threading.Tasks;
 
 namespace Net.Code.DiffMatchPatch.Tests
 {
@@ -20,8 +20,8 @@ namespace Net.Code.DiffMatchPatch.Tests
             return Regex.Replace(sb.ToString(), "%[0-9A-F][0-9A-F]", m => m.Value.ToLower());
         }
 
-        [Fact]
-        public void UrlEncoded_MatchesReferenceImplementation()
+        [Test]
+        public async Task UrlEncoded_MatchesReferenceImplementation()
         {
             const string alphabet = "aZ09-_.~ !*'();/?:@&=+$,#%\t\n\r\"<>[]{}|\\^`é€中 ";
             var rnd = new Random(7);
@@ -38,29 +38,29 @@ namespace Net.Code.DiffMatchPatch.Tests
                     }
                 }
                 var text = sb.ToString();
-                Assert.Equal(ReferenceEncode(text), text.UrlEncoded());
+                await Assert.That(text.UrlEncoded()).IsEqualTo(ReferenceEncode(text));
             }
         }
 
-        [Fact]
-        public void UrlEncoded_AllAsciiCharacters_MatchReference()
+        [Test]
+        public async Task UrlEncoded_AllAsciiCharacters_MatchReference()
         {
             for (var c = (char)0; c < 128; c++)
-                Assert.Equal(ReferenceEncode(c.ToString()), c.ToString().UrlEncoded());
+                await Assert.That(c.ToString().UrlEncoded()).IsEqualTo(ReferenceEncode(c.ToString()));
         }
 
-        [Fact]
-        public void UrlEncoded_LoneSurrogate_IsEncodedAsReplacementCharacter()
+        [Test]
+        public async Task UrlEncoded_LoneSurrogate_IsEncodedAsReplacementCharacter()
         {
-            Assert.Equal("a%ef%bf%bdb", "a\ud83db".UrlEncoded());
-            Assert.Equal("%ef%bf%bd", "\ude00".UrlEncoded());
+            await Assert.That("a\ud83db".UrlEncoded()).IsEqualTo("a%ef%bf%bdb");
+            await Assert.That("\ude00".UrlEncoded()).IsEqualTo("%ef%bf%bd");
         }
 
-        [Fact]
-        public void UrlEncoded_RoundTrips()
+        [Test]
+        public async Task UrlEncoded_RoundTrips()
         {
             var text = "Hello, wörld! 中文 😀 100% = 50/50 #tag\n";
-            Assert.Equal(text, text.UrlEncoded().UrlDecoded());
+            await Assert.That(text.UrlEncoded().UrlDecoded()).IsEqualTo(text);
         }
     }
 }

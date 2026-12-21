@@ -3,7 +3,7 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Xunit;
+using System.Threading.Tasks;
 
 namespace Net.Code.DiffMatchPatch.Tests
 {
@@ -29,8 +29,8 @@ namespace Net.Code.DiffMatchPatch.Tests
             }
         }
 
-        [Fact]
-        public void RegionsCoverTheBase()
+        [Test]
+        public async Task RegionsCoverTheBase()
         {
             foreach (var (b, ours, theirs, options) in Cases(1))
             {
@@ -39,49 +39,49 @@ namespace Net.Code.DiffMatchPatch.Tests
                 MergeRegion? previous = null;
                 foreach (var region in result.Regions)
                 {
-                    Assert.Equal(baseStart, region.BaseStart);
-                    Assert.Equal(region.BaseText.Length, region.BaseLength);
-                    Assert.Equal(oursStart, region.OursStart);
-                    Assert.Equal(theirsStart, region.TheirsStart);
-                    Assert.Equal(ours.Substring(oursStart, region.OursText.Length), region.OursText);
-                    Assert.Equal(theirs.Substring(theirsStart, region.TheirsText.Length), region.TheirsText);
-                    AssertConsistentKind(region);
+                    await Assert.That(region.BaseStart).IsEqualTo(baseStart);
+                    await Assert.That(region.BaseLength).IsEqualTo(region.BaseText.Length);
+                    await Assert.That(region.OursStart).IsEqualTo(oursStart);
+                    await Assert.That(region.TheirsStart).IsEqualTo(theirsStart);
+                    await Assert.That(region.OursText).IsEqualTo(ours.Substring(oursStart, region.OursText.Length));
+                    await Assert.That(region.TheirsText).IsEqualTo(theirs.Substring(theirsStart, region.TheirsText.Length));
+                    await AssertConsistentKind(region);
                     if (previous is not null && region.Kind != MergeRegionKind.Conflict)
-                        Assert.NotEqual(previous.Kind, region.Kind);
+                        await Assert.That(region.Kind).IsNotEqualTo(previous.Kind);
                     baseStart += region.BaseLength;
                     oursStart += region.OursText.Length;
                     theirsStart += region.TheirsText.Length;
                     previous = region;
                 }
-                Assert.Equal(b, string.Concat(result.Regions.Select(r => r.BaseText)));
-                Assert.Equal(ours.Length, oursStart);
-                Assert.Equal(theirs.Length, theirsStart);
-                Assert.Equal(result.Ours.Apply(b), ours);
-                Assert.Equal(result.Theirs.Apply(b), theirs);
+                await Assert.That(string.Concat(result.Regions.Select(r => r.BaseText))).IsEqualTo(b);
+                await Assert.That(oursStart).IsEqualTo(ours.Length);
+                await Assert.That(theirsStart).IsEqualTo(theirs.Length);
+                await Assert.That(ours).IsEqualTo(result.Ours.Apply(b));
+                await Assert.That(theirs).IsEqualTo(result.Theirs.Apply(b));
             }
         }
 
-        static void AssertConsistentKind(MergeRegion region)
+        static async Task AssertConsistentKind(MergeRegion region)
         {
             switch (region.Kind)
             {
                 case MergeRegionKind.Unchanged:
-                    Assert.Equal(region.BaseText, region.OursText);
-                    Assert.Equal(region.BaseText, region.TheirsText);
+                    await Assert.That(region.OursText).IsEqualTo(region.BaseText);
+                    await Assert.That(region.TheirsText).IsEqualTo(region.BaseText);
                     break;
                 case MergeRegionKind.Ours:
-                    Assert.NotEqual(region.BaseText, region.OursText);
-                    Assert.Equal(region.BaseText, region.TheirsText);
+                    await Assert.That(region.OursText).IsNotEqualTo(region.BaseText);
+                    await Assert.That(region.TheirsText).IsEqualTo(region.BaseText);
                     break;
                 case MergeRegionKind.Theirs:
-                    Assert.Equal(region.BaseText, region.OursText);
-                    Assert.NotEqual(region.BaseText, region.TheirsText);
+                    await Assert.That(region.OursText).IsEqualTo(region.BaseText);
+                    await Assert.That(region.TheirsText).IsNotEqualTo(region.BaseText);
                     break;
                 case MergeRegionKind.Both:
-                    Assert.Equal(region.OursText, region.TheirsText);
+                    await Assert.That(region.TheirsText).IsEqualTo(region.OursText);
                     break;
                 case MergeRegionKind.Conflict:
-                    Assert.NotEqual(region.OursText, region.TheirsText);
+                    await Assert.That(region.TheirsText).IsNotEqualTo(region.OursText);
                     break;
                 default:
                     Assert.Fail($"Unexpected kind {region.Kind}.");
@@ -89,37 +89,37 @@ namespace Net.Code.DiffMatchPatch.Tests
             }
         }
 
-        [Fact]
-        public void OneSideUnchangedGivesTheOther()
+        [Test]
+        public async Task OneSideUnchangedGivesTheOther()
         {
             foreach (var (b, _, theirs, options) in Cases(2))
             {
-                Assert.True(Merge.Compute(b, b, theirs, options).TryGetText(out var text));
-                Assert.Equal(theirs, text);
+                await Assert.That(Merge.Compute(b, b, theirs, options).TryGetText(out var text)).IsTrue();
+                await Assert.That(text).IsEqualTo(theirs);
             }
         }
 
-        [Fact]
-        public void BothSidesEqualGivesThatText()
+        [Test]
+        public async Task BothSidesEqualGivesThatText()
         {
             foreach (var (b, x, _, options) in Cases(3))
             {
-                Assert.True(Merge.Compute(b, x, x, options).TryGetText(out var text));
-                Assert.Equal(x, text);
+                await Assert.That(Merge.Compute(b, x, x, options).TryGetText(out var text)).IsTrue();
+                await Assert.That(text).IsEqualTo(x);
             }
         }
 
-        [Fact]
-        public void SwappingSidesSwapsRegions()
+        [Test]
+        public async Task SwappingSidesSwapsRegions()
         {
             foreach (var (b, ours, theirs, options) in Cases(4))
             {
                 var result = Merge.Compute(b, ours, theirs, options);
                 var swapped = Merge.Compute(b, theirs, ours, options);
 
-                Assert.Equal(result.Regions.Select(Swap), swapped.Regions);
-                Assert.Equal(result.Ours, swapped.Theirs);
-                Assert.Equal(result.Theirs, swapped.Ours);
+                await Assert.That(swapped.Regions).IsEquivalentTo(result.Regions.Select(Swap), CollectionOrdering.Matching);
+                await Assert.That(swapped.Theirs).IsEqualTo(result.Ours);
+                await Assert.That(swapped.Ours).IsEqualTo(result.Theirs);
             }
 
             static MergeRegion Swap(MergeRegion r) => new(
@@ -127,27 +127,27 @@ namespace Net.Code.DiffMatchPatch.Tests
                 r.BaseStart, r.BaseText, r.TheirsText, r.OursText, r.TheirsStart, r.OursStart);
         }
 
-        [Fact]
-        public void ResolvingToOursWhenTheirsEqualsBaseGivesOurs()
+        [Test]
+        public async Task ResolvingToOursWhenTheirsEqualsBaseGivesOurs()
         {
             foreach (var (b, ours, _, options) in Cases(5))
-                Assert.Equal(ours, Merge.Compute(b, ours, b, options).Resolve(r => r.OursText));
+                await Assert.That(Merge.Compute(b, ours, b, options).Resolve(r => r.OursText)).IsEqualTo(ours);
         }
 
-        [Fact]
-        public void ResolveAgreesWithTryGetText()
+        [Test]
+        public async Task ResolveAgreesWithTryGetText()
         {
             foreach (var (b, ours, theirs, options) in Cases(6))
             {
                 var result = Merge.Compute(b, ours, theirs, options);
                 if (result.TryGetText(out var text))
-                    Assert.Equal(text, result.Resolve(_ => throw new InvalidOperationException()));
-                Assert.Equal(result.HasConflicts, text is null);
+                    await Assert.That(result.Resolve(_ => throw new InvalidOperationException())).IsEqualTo(text);
+                await Assert.That(text is null).IsEqualTo(result.HasConflicts);
             }
         }
 
-        [Fact]
-        public void AgreesWithMapThrough()
+        [Test]
+        public async Task AgreesWithMapThrough()
         {
             foreach (var (b, ours, theirs, options) in Cases(7))
             {
@@ -163,13 +163,13 @@ namespace Net.Code.DiffMatchPatch.Tests
                     delta += edit.NewText.Length - edit.Length;
 
                     // The region an edit is part of contains it in the base and in ours; that region is unique.
-                    var region = Assert.Single(result.Regions, r =>
+                    var region = await Assert.That(result.Regions).HasSingleItem(r =>
                         r.BaseStart <= edit.Start && edit.End <= r.BaseStart + r.BaseLength
                         && r.OursStart <= oursStart && oursStart + edit.NewText.Length <= r.OursStart + r.OursText.Length
                         && r.Kind is MergeRegionKind.Ours or MergeRegionKind.Both or MergeRegionKind.Conflict);
 
-                    Assert.Equal(mapping.Outcome == EditMappingOutcome.Conflict, region.Kind == MergeRegionKind.Conflict);
-                    Assert.Equal(mapping.Outcome == EditMappingOutcome.AlreadyApplied, region.Kind == MergeRegionKind.Both);
+                    await Assert.That(region.Kind == MergeRegionKind.Conflict).IsEqualTo(mapping.Outcome == EditMappingOutcome.Conflict);
+                    await Assert.That(region.Kind == MergeRegionKind.Both).IsEqualTo(mapping.Outcome == EditMappingOutcome.AlreadyApplied);
                 }
             }
         }

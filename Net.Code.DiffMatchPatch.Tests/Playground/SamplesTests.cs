@@ -3,57 +3,57 @@
 using System;
 using System.IO;
 using System.Linq;
+using System.Threading.Tasks;
 using Markdig;
 using Markdig.Syntax;
 using Net.Code.DiffMatchPatch.Playground;
 using Net.Code.DiffMatchPatch.Review;
-using Xunit;
 
 namespace Net.Code.DiffMatchPatch.Tests.Playground;
 
 /// <summary>The playground's samples: the runnable examples of docs/ (design D5), and texts per Visual tab.</summary>
 public sealed class SamplesTests
 {
-    [Fact]
-    public void A_sample_is_named_after_its_page_and_the_heading_above_it()
+    [Test]
+    public async Task A_sample_is_named_after_its_page_and_the_heading_above_it()
     {
         var page = "# Merge\n\n## Conflicts and resolution\n\n```csharp\nConsole.WriteLine(1); // 1\n```\n";
 
-        var sample = Assert.Single(Samples.FromPage("MERGE.md", page));
+        var sample = await Assert.That(Samples.FromPage("MERGE.md", page)).HasSingleItem();
 
-        Assert.Equal("merge/conflicts-and-resolution", sample.Name);
-        Assert.Equal("Merge: Conflicts and resolution", sample.Title);
-        Assert.Equal("MERGE.md", sample.Page);
-        Assert.Equal(5, sample.Line);
-        Assert.Equal("Console.WriteLine(1); // 1\n", sample.Code);
+        await Assert.That(sample.Name).IsEqualTo("merge/conflicts-and-resolution");
+        await Assert.That(sample.Title).IsEqualTo("Merge: Conflicts and resolution");
+        await Assert.That(sample.Page).IsEqualTo("MERGE.md");
+        await Assert.That(sample.Line).IsEqualTo(5);
+        await Assert.That(sample.Code).IsEqualTo("Console.WriteLine(1); // 1\n");
     }
 
-    [Fact]
-    public void Further_examples_under_one_heading_are_numbered()
+    [Test]
+    public async Task Further_examples_under_one_heading_are_numbered()
     {
         var page = "## Same\n\n```csharp\nConsole.WriteLine(1); // 1\n```\n\n```csharp\nConsole.WriteLine(2); // 2\n```\n\n```csharp\nConsole.WriteLine(3); // 3\n```\n";
 
-        Assert.Equal(["page/same", "page/same-2", "page/same-3"], Samples.FromPage("PAGE.md", page).Select(sample => sample.Name));
+        await Assert.That(Samples.FromPage("PAGE.md", page).Select(sample => sample.Name)).IsEquivalentTo(["page/same", "page/same-2", "page/same-3"], CollectionOrdering.Matching);
     }
 
-    [Fact]
-    public void Fragments_and_examples_without_output_are_not_samples()
+    [Test]
+    public async Task Fragments_and_examples_without_output_are_not_samples()
     {
         var page = "## H\n\n```csharp fragment\nConsole.WriteLine(1); // 1\n```\n\n```csharp\nvar x = 1;\n```\n\n```json\n{}\n```\n";
 
-        Assert.Empty(Samples.FromPage("PAGE.md", page));
+        await Assert.That(Samples.FromPage("PAGE.md", page)).IsEmpty();
     }
 
-    [Fact]
-    public void Crlf_and_lf_pages_give_the_same_samples()
+    [Test]
+    public async Task Crlf_and_lf_pages_give_the_same_samples()
     {
         var page = "# P\n\n## H\n\n```csharp\nvar x = 1;\nConsole.WriteLine(x); // 1\n```\n";
 
-        Assert.Equal(Samples.FromPage("P.md", page), Samples.FromPage("P.md", page.Replace("\n", "\r\n")));
+        await Assert.That(Samples.FromPage("P.md", page.Replace("\n", "\r\n"))).IsEquivalentTo(Samples.FromPage("P.md", page), CollectionOrdering.Matching);
     }
 
-    [Fact]
-    public void The_code_samples_are_the_examples_DocumentationSnippetTests_runs()
+    [Test]
+    public async Task The_code_samples_are_the_examples_DocumentationSnippetTests_runs()
     {
         var docs = FindDocs();
         var pipeline = new MarkdownPipelineBuilder().UseYamlFrontMatter().Build();
@@ -70,53 +70,53 @@ public sealed class SamplesTests
 
         var samples = Samples.All.Select(sample => $"{sample.Page}:{sample.Line}:{sample.Code}").Order(StringComparer.Ordinal);
 
-        Assert.NotEmpty(Samples.All);
-        Assert.Equal(run, samples);
+        await Assert.That(Samples.All).IsNotEmpty();
+        await Assert.That(samples).IsEquivalentTo(run, CollectionOrdering.Matching);
     }
 
-    [Fact]
-    public void Sample_names_are_unique_and_the_quick_start_comes_first()
+    [Test]
+    public async Task Sample_names_are_unique_and_the_quick_start_comes_first()
     {
-        Assert.Equal(Samples.All.Count, Samples.All.Select(sample => sample.Name).Distinct().Count());
-        Assert.Equal("QUICKSTART.md", Samples.Default.Page);
+        await Assert.That(Samples.All.Select(sample => sample.Name).Distinct().Count()).IsEqualTo(Samples.All.Count);
+        await Assert.That(Samples.Default.Page).IsEqualTo("QUICKSTART.md");
     }
 
-    [Fact]
-    public void A_sample_is_found_by_name_and_by_its_code()
+    [Test]
+    public async Task A_sample_is_found_by_name_and_by_its_code()
     {
         var sample = Samples.All[^1];
 
-        Assert.Same(sample, Samples.Find(sample.Name));
-        Assert.Same(sample, Samples.Matching(sample.Code.Replace("\n", "\r\n")));
-        Assert.Null(Samples.Find("no/such-sample"));
-        Assert.Null(Samples.Matching(sample.Code + "// changed\n"));
+        await Assert.That(Samples.Find(sample.Name)).IsSameReferenceAs(sample);
+        await Assert.That(Samples.Matching(sample.Code.Replace("\n", "\r\n"))).IsSameReferenceAs(sample);
+        await Assert.That(Samples.Find("no/such-sample")).IsNull();
+        await Assert.That(Samples.Matching(sample.Code + "// changed\n")).IsNull();
     }
 
-    [Theory]
-    [InlineData("Diff")]
-    [InlineData("Patch")]
-    [InlineData("Merge")]
-    [InlineData("Review")]
-    public void Every_visual_tab_has_a_sample(string name)
+    [Test]
+    [Arguments("Diff")]
+    [Arguments("Patch")]
+    [Arguments("Merge")]
+    [Arguments("Review")]
+    public async Task Every_visual_tab_has_a_sample(string name)
     {
         var tab = Enum.Parse<VisualTab>(name);
         var sample = Samples.DefaultFor(tab);
 
-        Assert.Equal(tab, sample.Tab);
-        Assert.NotEmpty(sample.A);
-        Assert.Same(sample, Samples.FindVisual(tab, sample.Name));
+        await Assert.That(sample.Tab).IsEqualTo(tab);
+        await Assert.That(sample.A).IsNotEmpty();
+        await Assert.That(Samples.FindVisual(tab, sample.Name)).IsSameReferenceAs(sample);
     }
 
-    [Fact]
-    public void The_review_samples_are_the_agent_edit_corpus_cases()
+    [Test]
+    public async Task The_review_samples_are_the_agent_edit_corpus_cases()
     {
         var corpus = Directory.EnumerateFiles(Path.Combine(AppContext.BaseDirectory, "Corpus", "AgentEdits"), "*.json")
             .Select(Path.GetFileNameWithoutExtension)
             .Where(name => name != "expected")
             .Order(StringComparer.Ordinal);
 
-        Assert.Equal(corpus, Samples.VisualFor(VisualTab.Review).Select(sample => sample.Name));
-        Assert.All(Samples.VisualFor(VisualTab.Review), sample => Assert.False(AgentEditJson.Parse(sample.B).HasErrors, sample.Name));
+        await Assert.That(Samples.VisualFor(VisualTab.Review).Select(sample => (string?)sample.Name)).IsEquivalentTo(corpus, CollectionOrdering.Matching);
+        await Assert.That(Samples.VisualFor(VisualTab.Review)).All(sample => !(AgentEditJson.Parse(sample.B).HasErrors));
     }
 
     // DocumentationSnippetTests' own rule, called the way that test calls it.

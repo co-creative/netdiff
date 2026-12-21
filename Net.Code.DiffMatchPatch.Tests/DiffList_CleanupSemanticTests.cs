@@ -1,20 +1,20 @@
 using System.Collections.Generic;
-using Xunit;
+using System.Threading.Tasks;
 
 namespace Net.Code.DiffMatchPatch.Tests
 {
 
     public class DiffList_CleanupSemanticTests
     {
-        [Fact]
-        public void EmptyList()
+        [Test]
+        public async Task EmptyList()
         {
             var diffs = new List<Diff>().CleanupSemantic();
-            Assert.Equal(new List<Diff>(), diffs);
+            await Assert.That(diffs).IsEquivalentTo(new List<Diff>(), CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void NoEliminiation1()
+        [Test]
+        public async Task NoEliminiation1()
         {
             var diffs = new List<Diff>
             {
@@ -23,17 +23,17 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Diff.Equal("12"),
                 Diff.Delete("e")
             }.CleanupSemantic();
-            Assert.Equal(new List<Diff>
+            await Assert.That(diffs).IsEquivalentTo(new List<Diff>
             {
                 Diff.Delete("ab"),
                 Diff.Insert("cd"),
                 Diff.Equal("12"),
                 Diff.Delete("e")
-            }, diffs);
+            }, CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void NoElimination2()
+        [Test]
+        public async Task NoElimination2()
         {
             var diffs = new List<Diff>
             {
@@ -42,17 +42,17 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Diff.Equal("1234"),
                 Diff.Delete("wxyz")
             }.CleanupSemantic();
-            Assert.Equal(new List<Diff>
+            await Assert.That(diffs).IsEquivalentTo(new List<Diff>
             {
                 Diff.Delete("abc"),
                 Diff.Insert("ABC"),
                 Diff.Equal("1234"),
                 Diff.Delete("wxyz")
-            }, diffs);
+            }, CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void SimpleElimination()
+        [Test]
+        public async Task SimpleElimination()
         {
             var diffs = new List<Diff>
             {
@@ -60,17 +60,17 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Diff.Equal("b"),
                 Diff.Delete("c")
             }.CleanupSemantic();
-            Assert.Equal(new List<Diff>
+            await Assert.That(diffs).IsEquivalentTo(new List<Diff>
             {
                 Diff.Delete("abc"),
                 Diff.Insert("b")
-            }, diffs);
+            }, CollectionOrdering.Matching);
         }
 
 
 
-        [Fact]
-        public void BackpassElimination()
+        [Test]
+        public async Task BackpassElimination()
         {
             var diffs = new List<Diff>
             {
@@ -80,16 +80,16 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Diff.Equal("f"),
                 Diff.Insert("g")
             }.CleanupSemantic();
-            Assert.Equal(new List<Diff>
+            await Assert.That(diffs).IsEquivalentTo(new List<Diff>
             {
                 Diff.Delete("abcdef"),
                 Diff.Insert("cdfg")
-            }, diffs);
+            }, CollectionOrdering.Matching);
 
         }
 
-        [Fact]
-        public void MultipleEliminations()
+        [Test]
+        public async Task MultipleEliminations()
         {
             var diffs = new List<Diff>
             {
@@ -103,15 +103,15 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Diff.Delete("B"),
                 Diff.Insert("2")
             }.CleanupSemantic();
-            Assert.Equal(new List<Diff>
+            await Assert.That(diffs).IsEquivalentTo(new List<Diff>
             {
                 Diff.Delete("AB_AB"),
                 Diff.Insert("1A2_1A2")
-            }, diffs);
+            }, CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void WordBoundaries()
+        [Test]
+        public async Task WordBoundaries()
         {
             var diffs = new List<Diff>
             {
@@ -119,63 +119,63 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Diff.Delete("ow and the c"),
                 Diff.Equal("at.")
             }.CleanupSemantic();
-            Assert.Equal(new List<Diff>
+            await Assert.That(diffs).IsEquivalentTo(new List<Diff>
             {
                 Diff.Equal("The "),
                 Diff.Delete("cow and the "),
                 Diff.Equal("cat.")
-            }, diffs);
+            }, CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void NoOverlapElimination()
+        [Test]
+        public async Task NoOverlapElimination()
         {
             var diffs = new List<Diff>
             {
                 Diff.Delete("abcxx"),
                 Diff.Insert("xxdef")
             }.CleanupSemantic();
-            Assert.Equal(new List<Diff>
+            await Assert.That(diffs).IsEquivalentTo(new List<Diff>
             {
                 Diff.Delete("abcxx"),
                 Diff.Insert("xxdef")
-            }, diffs);
+            }, CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void OverlapElimination()
+        [Test]
+        public async Task OverlapElimination()
         {
             var diffs = new List<Diff>
             {
                 Diff.Delete("abcxxx"),
                 Diff.Insert("xxxdef")
             }.CleanupSemantic();
-            Assert.Equal(new List<Diff>
+            await Assert.That(diffs).IsEquivalentTo(new List<Diff>
             {
                 Diff.Delete("abc"),
                 Diff.Equal("xxx"),
                 Diff.Insert("def")
-            }, diffs);
+            }, CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void ReverseOverlapElimination()
+        [Test]
+        public async Task ReverseOverlapElimination()
         {
             var diffs = new List<Diff>
             {
                 Diff.Delete("xxxabc"),
                 Diff.Insert("defxxx")
             }.CleanupSemantic();
-            Assert.Equal(new List<Diff>
+            await Assert.That(diffs).IsEquivalentTo(new List<Diff>
             {
                 Diff.Insert("def"),
                 Diff.Equal("xxx"),
                 Diff.Delete("abc")
-            }, diffs);
+            }, CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void TwoOverlapEliminations()
+        [Test]
+        public async Task TwoOverlapEliminations()
         {
             var diffs = new List<Diff>
             {
@@ -185,7 +185,7 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Diff.Delete("A3"),
                 Diff.Insert("3BC")
             }.CleanupSemantic();
-            Assert.Equal(new List<Diff>
+            await Assert.That(diffs).IsEquivalentTo(new List<Diff>
             {
                 Diff.Delete("abcd"),
                 Diff.Equal("1212"),
@@ -194,7 +194,7 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Diff.Delete("A"),
                 Diff.Equal("3"),
                 Diff.Insert("BC")
-            }, diffs);
+            }, CollectionOrdering.Matching);
         }
 
 

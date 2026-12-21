@@ -1,43 +1,43 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
-using Xunit;
+using System.Threading.Tasks;
 
 namespace Net.Code.DiffMatchPatch.Tests
 {
     public class PatchListTests
     {
-        [Fact]
-        public void ValueEquality()
+        [Test]
+        public async Task ValueEquality()
         {
             var a = Patch.Compute("The quick brown fox.", "The slow brown dog.");
             var b = PatchList.Parse(a.ToText());
             var c = Patch.Compute("The quick brown fox.", "The quick red fox.");
 
-            Assert.IsType<PatchList>(a);
-            Assert.True(a.Equals(b));
-            Assert.True(a.Equals((object)b));
-            Assert.True(a == b);
-            Assert.False(a != b);
-            Assert.Equal(a.GetHashCode(), b.GetHashCode());
-            Assert.False(a.Equals(c));
-            Assert.True(a != c);
-            Assert.False(a.Equals(null));
+            await Assert.That(a).IsTypeOf<PatchList>();
+            await Assert.That(a.Equals(b)).IsTrue();
+            await Assert.That(a.Equals((object)b)).IsTrue();
+            await Assert.That(a == b).IsTrue();
+            await Assert.That(a != b).IsFalse();
+            await Assert.That(b.GetHashCode()).IsEqualTo(a.GetHashCode());
+            await Assert.That(a.Equals(c)).IsFalse();
+            await Assert.That(a != c).IsTrue();
+            await Assert.That(a.Equals(null)).IsFalse();
         }
 
-        [Fact]
-        public void EmptyAndCreate()
+        [Test]
+        public async Task EmptyAndCreate()
         {
-            Assert.Empty(PatchList.Empty);
-            Assert.Equal(PatchList.Empty, PatchList.Create(Array.Empty<Patch>()));
-            Assert.Equal(PatchList.Empty, Patch.Compute("abc", "abc"));
+            await Assert.That(PatchList.Empty).IsEmpty();
+            await Assert.That(PatchList.Create(Array.Empty<Patch>())).IsEqualTo(PatchList.Empty);
+            await Assert.That(Patch.Compute("abc", "abc")).IsEqualTo(PatchList.Empty);
 
             var patches = Patch.Compute("The quick brown fox.", "The slow brown dog.");
             var copy = PatchList.Create(patches.ToList());
-            Assert.Equal(patches, copy);
-            Assert.Equal(patches.Count, copy.Count);
-            Assert.Equal(patches[0], copy[0]);
-            Assert.Equal(patches.ToText(), copy.ToText());
+            await Assert.That(copy).IsEqualTo(patches);
+            await Assert.That(copy.Count).IsEqualTo(patches.Count);
+            await Assert.That(copy[0]).IsEqualTo(patches[0]);
+            await Assert.That(copy.ToText()).IsEqualTo(patches.ToText());
         }
     }
 }

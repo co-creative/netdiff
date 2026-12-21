@@ -4,10 +4,8 @@ using System;
 using System.Linq;
 using System.Security.Cryptography;
 using System.Text;
-
+using System.Threading.Tasks;
 using Net.Code.DiffMatchPatch.Review;
-
-using Xunit;
 
 namespace Net.Code.DiffMatchPatch.Tests.Review;
 
@@ -24,116 +22,117 @@ public class ProposalTests
     internal static Proposal Example(ProposalOptions? options = null)
         => Proposal.FromChanges(Base, [I1, I2], [C1, C2], options);
 
-    [Fact]
-    public void CreateAProposal()
+    [Test]
+    public async Task CreateAProposal()
     {
         var p = Proposal.FromChanges(Base, [I1, I2], [C2, C1]);
 
-        Assert.Equal(Base, p.Base);
-        Assert.Equal(["c1", "c2"], p.Changes.Select(c => c.Id));
-        Assert.All(p.Changes, c => Assert.Equal(ChangeState.Pending, c.State));
-        Assert.Equal(Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Base))).ToLowerInvariant(), p.BaseHash);
-        Assert.Equal(["i1", "i2"], p.Intents.Select(i => i.Id));
-        Assert.Empty(p.ChoiceGroups);
+        await Assert.That(p.Base).IsEqualTo(Base);
+        await Assert.That(p.Changes.Select(c => c.Id)).IsEquivalentTo(["c1", "c2"], CollectionOrdering.Matching);
+        foreach (var c in p.Changes)
+            await Assert.That(c.State).IsEqualTo(ChangeState.Pending);
+        await Assert.That(p.BaseHash).IsEqualTo(Convert.ToHexString(SHA256.HashData(Encoding.UTF8.GetBytes(Base))).ToLowerInvariant());
+        await Assert.That(p.Intents.Select(i => i.Id)).IsEquivalentTo(["i1", "i2"], CollectionOrdering.Matching);
+        await Assert.That(p.ChoiceGroups).IsEmpty();
     }
 
-    [Fact]
-    public void TheBaseHashOfTheEmptyTextIsTheSha256OfNoBytes()
-        => Assert.Equal("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855", Proposal.FromChanges("", [], []).BaseHash);
+    [Test]
+    public async Task TheBaseHashOfTheEmptyTextIsTheSha256OfNoBytes()
+        => await Assert.That(Proposal.FromChanges("", [], []).BaseHash).IsEqualTo("e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855");
 
-    [Fact]
+    [Test]
     public void TwoChangesWithOneIdAreRejected()
-        => Assert.Throws<ArgumentException>(() => Proposal.FromChanges(Base, [I1, I2], [C1, C2 with { Id = "c1" }]));
+        => Assert.ThrowsExactly<ArgumentException>(() => _ = Proposal.FromChanges(Base, [I1, I2], [C1, C2 with { Id = "c1" }]));
 
-    [Fact]
+    [Test]
     public void TwoIntentsWithOneIdAreRejected()
-        => Assert.Throws<ArgumentException>(() => Proposal.FromChanges(Base, [I1, I2 with { Id = "i1" }], [C1]));
+        => Assert.ThrowsExactly<ArgumentException>(() => _ = Proposal.FromChanges(Base, [I1, I2 with { Id = "i1" }], [C1]));
 
-    [Fact]
+    [Test]
     public void AChangeOfAnUnknownIntentIsRejected()
-        => Assert.Throws<ArgumentException>(() => Proposal.FromChanges(Base, [I1], [C1, C2]));
+        => Assert.ThrowsExactly<ArgumentException>(() => Proposal.FromChanges(Base, [I1], [C1, C2]));
 
-    [Fact]
-    public void AChangeWithoutIntentIsAllowed()
+    [Test]
+    public async Task AChangeWithoutIntentIsAllowed()
     {
         var p = Proposal.FromChanges(Base, [], [C1 with { IntentId = null }]);
-        Assert.Null(Assert.Single(p.Changes).IntentId);
+        await Assert.That((await Assert.That(p.Changes).HasSingleItem()).IntentId).IsNull();
     }
 
-    [Fact]
+    [Test]
     public void AChangeOutsideTheBaseIsRejected()
-        => Assert.Throws<ArgumentException>(() => Proposal.FromChanges(Base, [I1], [new ProposedChange("c1", "i1", 34, 2, "!")]));
+        => Assert.ThrowsExactly<ArgumentException>(() => Proposal.FromChanges(Base, [I1], [new ProposedChange("c1", "i1", 34, 2, "!")]));
 
-    [Fact]
+    [Test]
     public void NullArgumentsAreRejected()
     {
-        Assert.Throws<ArgumentNullException>(() => Proposal.FromChanges((string)null!, [I1], [C1]));
-        Assert.Throws<ArgumentNullException>(() => Proposal.FromChanges(Base, null!, [C1]));
-        Assert.Throws<ArgumentNullException>(() => Proposal.FromChanges(Base, [I1], null!));
-        Assert.Throws<ArgumentException>(() => Proposal.FromChanges(Base, [I1, null!], [C1]));
-        Assert.Throws<ArgumentException>(() => Proposal.FromChanges(Base, [I1], [C1, null!]));
+        Assert.ThrowsExactly<ArgumentNullException>(() => Proposal.FromChanges((string)null!, [I1], [C1]));
+        Assert.ThrowsExactly<ArgumentNullException>(() => Proposal.FromChanges(Base, null!, [C1]));
+        Assert.ThrowsExactly<ArgumentNullException>(() => Proposal.FromChanges(Base, [I1], null!));
+        Assert.ThrowsExactly<ArgumentException>(() => Proposal.FromChanges(Base, [I1, null!], [C1]));
+        Assert.ThrowsExactly<ArgumentException>(() => Proposal.FromChanges(Base, [I1], [C1, null!]));
     }
 
-    [Fact]
+    [Test]
     public void InvalidChangesAreRejected()
     {
-        Assert.Throws<ArgumentException>(() => new ProposedChange("", "i1", 4, 5, "Purchaser"));
-        Assert.Throws<ArgumentNullException>(() => new ProposedChange(null!, "i1", 4, 5, "Purchaser"));
-        Assert.Throws<ArgumentException>(() => new ProposedChange("c1", "", 4, 5, "Purchaser"));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new ProposedChange("c1", "i1", -1, 5, "Purchaser"));
-        Assert.Throws<ArgumentOutOfRangeException>(() => new ProposedChange("c1", "i1", 4, -1, "Purchaser"));
-        Assert.Throws<ArgumentNullException>(() => new ProposedChange("c1", "i1", 4, 5, null!));
-        Assert.Throws<ArgumentException>(() => C1 with { ChoiceKey = "" });
+        Assert.ThrowsExactly<ArgumentException>(() => new ProposedChange("", "i1", 4, 5, "Purchaser"));
+        Assert.ThrowsExactly<ArgumentNullException>(() => new ProposedChange(null!, "i1", 4, 5, "Purchaser"));
+        Assert.ThrowsExactly<ArgumentException>(() => new ProposedChange("c1", "", 4, 5, "Purchaser"));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new ProposedChange("c1", "i1", -1, 5, "Purchaser"));
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new ProposedChange("c1", "i1", 4, -1, "Purchaser"));
+        Assert.ThrowsExactly<ArgumentNullException>(() => new ProposedChange("c1", "i1", 4, 5, null!));
+        Assert.ThrowsExactly<ArgumentException>(() => _ = C1 with { ChoiceKey = "" });
     }
 
-    [Fact]
+    [Test]
     public void OverlappingChangesAreRejected()
-        => Assert.Throws<ArgumentException>(() => Proposal.FromChanges(Base, [I1], [C1, new ProposedChange("c5", "i1", 6, 5, "X")]));
+        => Assert.ThrowsExactly<ArgumentException>(() => Proposal.FromChanges(Base, [I1], [C1, new ProposedChange("c5", "i1", 6, 5, "X")]));
 
-    [Fact]
+    [Test]
     public void AnInsertionInsideAnotherChangeIsRejected()
-        => Assert.Throws<ArgumentException>(() => Proposal.FromChanges(Base, [I1], [C1, new ProposedChange("c5", "i1", 6, 0, "X")]));
+        => Assert.ThrowsExactly<ArgumentException>(() => Proposal.FromChanges(Base, [I1], [C1, new ProposedChange("c5", "i1", 6, 0, "X")]));
 
-    [Fact]
+    [Test]
     public void TwoInsertionsAtOneOffsetAreRejected()
-        => Assert.Throws<ArgumentException>(() => Proposal.FromChanges(Base, [I1, I2],
+        => Assert.ThrowsExactly<ArgumentException>(() => Proposal.FromChanges(Base, [I1, I2],
             [new ProposedChange("c1", "i1", 4, 0, "new "), new ProposedChange("c2", "i2", 4, 0, "old ")]));
 
-    [Fact]
-    public void TwoInsertionsAtOneOffsetWithACommonChoiceKeyFormAChoiceGroup()
+    [Test]
+    public async Task TwoInsertionsAtOneOffsetWithACommonChoiceKeyFormAChoiceGroup()
     {
         var p = Proposal.FromChanges(Base, [I1, I2],
             [new ProposedChange("c1", "i1", 4, 0, "new ") { ChoiceKey = "k" }, new ProposedChange("c2", "i2", 4, 0, "old ") { ChoiceKey = "k" }]);
-        Assert.Equal<string>(["c1", "c2"], Assert.Single(p.ChoiceGroups).ChangeIds);
+        await Assert.That((await Assert.That(p.ChoiceGroups).HasSingleItem()).ChangeIds).IsEquivalentTo(["c1", "c2"], CollectionOrdering.Matching);
     }
 
-    [Fact]
-    public void AlternativesFormAChoiceGroup()
+    [Test]
+    public async Task AlternativesFormAChoiceGroup()
     {
         var c4 = new ProposedChange("c4", "i3", 4, 5, "Customer") { ChoiceKey = "party" };
         var p = Proposal.FromChanges(Base, [I1, I2, I3], [C1 with { ChoiceKey = "party" }, C2, c4]);
 
-        var group = Assert.Single(p.ChoiceGroups);
-        Assert.Equal("party", group.Key);
-        Assert.Equal<string>(["c1", "c4"], group.ChangeIds);
+        var group = await Assert.That(p.ChoiceGroups).HasSingleItem();
+        await Assert.That(group.Key).IsEqualTo("party");
+        await Assert.That(group.ChangeIds).IsEquivalentTo(["c1", "c4"], CollectionOrdering.Matching);
     }
 
-    [Fact]
+    [Test]
     public void AChoiceGroupNeedsTwoChanges()
-        => Assert.Throws<ArgumentException>(() => Proposal.FromChanges(Base, [I1, I2], [C1 with { ChoiceKey = "party" }, C2]));
+        => Assert.ThrowsExactly<ArgumentException>(() => _ = Proposal.FromChanges(Base, [I1, I2], [C1 with { ChoiceKey = "party" }, C2]));
 
-    [Fact]
+    [Test]
     public void AChangeOverlappingAGroupMemberThatIsNotItsNeighbourIsRejected()
-        => Assert.Throws<ArgumentException>(() => Proposal.FromChanges(Base, [I1],
+        => Assert.ThrowsExactly<ArgumentException>(() => Proposal.FromChanges(Base, [I1],
             [
                 new ProposedChange("a", "i1", 0, 10, "A") { ChoiceKey = "g" },
                 new ProposedChange("b", "i1", 2, 1, "B") { ChoiceKey = "g" },
                 new ProposedChange("c", "i1", 5, 1, "C"),
             ]));
 
-    [Fact]
+    [Test]
     public void ChangesOfDifferentChoiceGroupsMustNotOverlap()
-        => Assert.Throws<ArgumentException>(() => Proposal.FromChanges(Base, [I1],
+        => Assert.ThrowsExactly<ArgumentException>(() => Proposal.FromChanges(Base, [I1],
             [
                 new ProposedChange("a", "i1", 0, 3, "A") { ChoiceKey = "g" },
                 new ProposedChange("b", "i1", 0, 3, "B") { ChoiceKey = "g" },
@@ -141,71 +140,71 @@ public class ProposalTests
                 new ProposedChange("d", "i1", 2, 3, "D") { ChoiceKey = "h" },
             ]));
 
-    [Fact]
-    public void TouchingChangesAreAllowedAndAnInsertionComesBeforeAChangeAtTheSameStart()
+    [Test]
+    public async Task TouchingChangesAreAllowedAndAnInsertionComesBeforeAChangeAtTheSameStart()
     {
         var p = Proposal.FromChanges("abc", [],
             [new ProposedChange("y", null, 1, 1, "Y"), new ProposedChange("x", null, 1, 0, "X"), new ProposedChange("z", null, 2, 1, "Z")]);
-        Assert.Equal(["x", "y", "z"], p.Changes.Select(c => c.Id));
+        await Assert.That(p.Changes.Select(c => c.Id)).IsEquivalentTo(["x", "y", "z"], CollectionOrdering.Matching);
     }
 
-    [Fact]
-    public void AnInsertionAtTheEndOfAChangeIsAllowed()
+    [Test]
+    public async Task AnInsertionAtTheEndOfAChangeIsAllowed()
     {
         var p = Proposal.FromChanges("abc", [], [new ProposedChange("x", null, 1, 0, "X"), new ProposedChange("y", null, 0, 1, "Y")]);
-        Assert.Equal(["y", "x"], p.Changes.Select(c => c.Id));
+        await Assert.That(p.Changes.Select(c => c.Id)).IsEquivalentTo(["y", "x"], CollectionOrdering.Matching);
     }
 
-    [Fact]
-    public void ProposalsWithTheSameIdAndChangesAreEqual()
+    [Test]
+    public async Task ProposalsWithTheSameIdAndChangesAreEqual()
     {
         var options = new ProposalOptions { Id = "p1" };
         var p = Example(options);
         var q = Example(options);
 
-        Assert.Equal("p1", p.Id);
-        Assert.Equal(p, q);
-        Assert.Equal(p.GetHashCode(), q.GetHashCode());
-        Assert.Equal(["c1", "c2"], q.Changes.Select(c => c.Id));
+        await Assert.That(p.Id).IsEqualTo("p1");
+        await Assert.That(q).IsEqualTo(p);
+        await Assert.That(q.GetHashCode()).IsEqualTo(p.GetHashCode());
+        await Assert.That(q.Changes.Select(c => c.Id)).IsEquivalentTo(["c1", "c2"], CollectionOrdering.Matching);
     }
 
-    [Fact]
-    public void WithoutAnIdAProposalGetsANewGuid()
+    [Test]
+    public async Task WithoutAnIdAProposalGetsANewGuid()
     {
         var p = Example();
         var q = Example();
 
-        Assert.Matches("^[0-9a-f]{32}$", p.Id);
-        Assert.NotEqual(p.Id, q.Id);
-        Assert.NotEqual(p, q);
+        await Assert.That(p.Id).Matches("^[0-9a-f]{32}$");
+        await Assert.That(q.Id).IsNotEqualTo(p.Id);
+        await Assert.That(q).IsNotEqualTo(p);
     }
 
-    [Fact]
+    [Test]
     public void AnEmptyProposalIdIsRejected()
-        => Assert.Throws<ArgumentException>(() => new ProposalOptions { Id = "" });
+        => Assert.ThrowsExactly<ArgumentException>(() => new ProposalOptions { Id = "" });
 
-    [Fact]
-    public void ChangesAndIntentsCanBeLookedUpById()
+    [Test]
+    public async Task ChangesAndIntentsCanBeLookedUpById()
     {
         var p = Example();
 
-        Assert.Equal(C2, p.GetChange("c2"));
-        Assert.Equal(I1, p.GetIntent("i1"));
-        Assert.Throws<ArgumentException>(() => p.GetChange("c9"));
-        Assert.Throws<ArgumentException>(() => p.GetIntent("i9"));
+        await Assert.That(p.GetChange("c2")).IsEqualTo(C2);
+        await Assert.That(p.GetIntent("i1")).IsEqualTo(I1);
+        Assert.ThrowsExactly<ArgumentException>(() => p.GetChange("c9"));
+        Assert.ThrowsExactly<ArgumentException>(() => p.GetIntent("i9"));
     }
 
-    [Fact]
-    public void IntentsWithEqualRequiresAreEqual()
-        => Assert.Equal(I1 with { Requires = ["i2"] }, I1 with { Requires = ["i2"] });
+    [Test]
+    public async Task IntentsWithEqualRequiresAreEqual()
+        => await Assert.That(I1 with { Requires = ["i2"] }).IsEqualTo(I1 with { Requires = ["i2"] });
 
-    [Fact]
-    public void DecisionMetadataWithEqualPropertiesIsEqual()
+    [Test]
+    public async Task DecisionMetadataWithEqualPropertiesIsEqual()
     {
         var a = new DecisionMetadata(Actor: "reviewer-1") { Properties = System.Collections.Immutable.ImmutableDictionary<string, string>.Empty.Add("k", "v") };
         var b = new DecisionMetadata(Actor: "reviewer-1") { Properties = System.Collections.Immutable.ImmutableDictionary<string, string>.Empty.Add("k", "v") };
-        Assert.Equal(a, b);
-        Assert.Equal(a.GetHashCode(), b.GetHashCode());
-        Assert.NotEqual(a, new DecisionMetadata(Actor: "reviewer-1"));
+        await Assert.That(b).IsEqualTo(a);
+        await Assert.That(b.GetHashCode()).IsEqualTo(a.GetHashCode());
+        await Assert.That(new DecisionMetadata(Actor: "reviewer-1")).IsNotEqualTo(a);
     }
 }

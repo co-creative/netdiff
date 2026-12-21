@@ -1,13 +1,13 @@
 using System.Collections.Generic;
-using Xunit;
+using System.Threading.Tasks;
 
 namespace Net.Code.DiffMatchPatch.Tests
 {
 
     public class BitapAlgorithmTests
     {
-        [Fact]
-        public void InitAlphabet_UniqueSet_ReturnsExpectedBitmask()
+        [Test]
+        public async Task InitAlphabet_UniqueSet_ReturnsExpectedBitmask()
         {
             var bitmask = new Dictionary<char, int>
             {
@@ -15,12 +15,12 @@ namespace Net.Code.DiffMatchPatch.Tests
                 {'b', 2},
                 {'c', 1}
             };
-            Assert.Equal(bitmask, BitapAlgorithm.InitAlphabet("abc"));
+            await Assert.That(BitapAlgorithm.InitAlphabet("abc")).IsEquivalentTo(bitmask, CollectionOrdering.Matching);
 
         }
 
-        [Fact]
-        public void InitAlphabet_SetWithDuplicates_ReturnsExpectedBitmask()
+        [Test]
+        public async Task InitAlphabet_SetWithDuplicates_ReturnsExpectedBitmask()
         {
 
             var bitmask = new Dictionary<char, int>
@@ -29,146 +29,146 @@ namespace Net.Code.DiffMatchPatch.Tests
                 {'b', 18},
                 {'c', 8}
             };
-            Assert.Equal(bitmask, BitapAlgorithm.InitAlphabet("abcaba"));
+            await Assert.That(BitapAlgorithm.InitAlphabet("abcaba")).IsEquivalentTo(bitmask, CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void Match_Exact1()
+        [Test]
+        public async Task Match_Exact1()
         {
             var dmp = new BitapAlgorithm(new MatchSettings(0.5f, 100));
-            Assert.Equal(5, dmp.Match("abcdefghijk", "fgh", 5).Index);
+            await Assert.That(dmp.Match("abcdefghijk", "fgh", 5).Index).IsEqualTo(5);
         }
-        [Fact]
-        public void Match_Exact2()
+        [Test]
+        public async Task Match_Exact2()
         {
             var dmp = new BitapAlgorithm(new MatchSettings(0.5f, 100));
-            Assert.Equal(5, dmp.Match("abcdefghijk", "fgh", 0).Index);
-        }
-
-
-        [Fact]
-        public void Match_Fuzzy1()
-        {
-            var dmp = new BitapAlgorithm(new MatchSettings(0.5f, 100));
-            Assert.Equal(4, dmp.Match("abcdefghijk", "efxhi", 0).Index);
-        }
-        [Fact]
-        public void Match_Fuzzy2()
-        {
-            var dmp = new BitapAlgorithm(new MatchSettings(0.5f, 100));
-            Assert.Equal(2, dmp.Match("abcdefghijk", "cdefxyhijk", 5).Index);
-        }
-        [Fact]
-        public void Match_Fuzzy3()
-        {
-            var dmp = new BitapAlgorithm(new MatchSettings(0.5f, 100));
-            Assert.Equal(-1, dmp.Match("abcdefghijk", "bxy", 1).Index);
-        }
-
-        [Fact]
-        public void Match_Overflow()
-        {
-            var dmp = new BitapAlgorithm(new MatchSettings(0.5f, 100));
-            Assert.Equal(2, dmp.Match("123456789xx0", "3456789x0", 2).Index);
+            await Assert.That(dmp.Match("abcdefghijk", "fgh", 0).Index).IsEqualTo(5);
         }
 
 
-        [Fact]
-        public void Match_BeforeStartMatch()
+        [Test]
+        public async Task Match_Fuzzy1()
         {
             var dmp = new BitapAlgorithm(new MatchSettings(0.5f, 100));
-            Assert.Equal(0, dmp.Match("abcdef", "xxabc", 4).Index);
+            await Assert.That(dmp.Match("abcdefghijk", "efxhi", 0).Index).IsEqualTo(4);
         }
-
-        [Fact]
-        public void Match_BeyondEndMatch()
+        [Test]
+        public async Task Match_Fuzzy2()
         {
             var dmp = new BitapAlgorithm(new MatchSettings(0.5f, 100));
-            Assert.Equal(3, dmp.Match("abcdef", "defyy", 4).Index);
+            await Assert.That(dmp.Match("abcdefghijk", "cdefxyhijk", 5).Index).IsEqualTo(2);
         }
-
-        [Fact]
-        public void Match_OversizedPattern()
+        [Test]
+        public async Task Match_Fuzzy3()
         {
             var dmp = new BitapAlgorithm(new MatchSettings(0.5f, 100));
-            Assert.Equal(0, dmp.Match("abcdef", "xabcdefy", 0).Index);
+            await Assert.That(dmp.Match("abcdefghijk", "bxy", 1).Index).IsEqualTo(-1);
         }
 
-        [Fact]
-        public void Match_Treshold1()
+        [Test]
+        public async Task Match_Overflow()
+        {
+            var dmp = new BitapAlgorithm(new MatchSettings(0.5f, 100));
+            await Assert.That(dmp.Match("123456789xx0", "3456789x0", 2).Index).IsEqualTo(2);
+        }
+
+
+        [Test]
+        public async Task Match_BeforeStartMatch()
+        {
+            var dmp = new BitapAlgorithm(new MatchSettings(0.5f, 100));
+            await Assert.That(dmp.Match("abcdef", "xxabc", 4).Index).IsEqualTo(0);
+        }
+
+        [Test]
+        public async Task Match_BeyondEndMatch()
+        {
+            var dmp = new BitapAlgorithm(new MatchSettings(0.5f, 100));
+            await Assert.That(dmp.Match("abcdef", "defyy", 4).Index).IsEqualTo(3);
+        }
+
+        [Test]
+        public async Task Match_OversizedPattern()
+        {
+            var dmp = new BitapAlgorithm(new MatchSettings(0.5f, 100));
+            await Assert.That(dmp.Match("abcdef", "xabcdefy", 0).Index).IsEqualTo(0);
+        }
+
+        [Test]
+        public async Task Match_Treshold1()
         {
             var dmp = new BitapAlgorithm(new MatchSettings(0.4f, 100));
-            Assert.Equal(4, dmp.Match("abcdefghijk", "efxyhi", 1).Index);
+            await Assert.That(dmp.Match("abcdefghijk", "efxyhi", 1).Index).IsEqualTo(4);
 
         }
-        [Fact]
-        public void Match_Treshold2()
+        [Test]
+        public async Task Match_Treshold2()
         {
             var dmp = new BitapAlgorithm(new MatchSettings(0.3f, 100));
-            Assert.Equal(-1, dmp.Match("abcdefghijk", "efxyhi", 1).Index);
+            await Assert.That(dmp.Match("abcdefghijk", "efxyhi", 1).Index).IsEqualTo(-1);
 
         }
-        [Fact]
-        public void Match_Treshold3()
+        [Test]
+        public async Task Match_Treshold3()
         {
             var dmp = new BitapAlgorithm(new MatchSettings(0.0f, 100));
-            Assert.Equal(1, dmp.Match("abcdefghijk", "bcdef", 1).Index);
+            await Assert.That(dmp.Match("abcdefghijk", "bcdef", 1).Index).IsEqualTo(1);
 
         }
 
-        [Fact]
-        public void Match_MultipleSelect1()
+        [Test]
+        public async Task Match_MultipleSelect1()
         {
             var dmp = new BitapAlgorithm(new MatchSettings(0.5f, 100));
-            Assert.Equal(0, dmp.Match("abcdexyzabcde", "abccde", 3).Index);
+            await Assert.That(dmp.Match("abcdexyzabcde", "abccde", 3).Index).IsEqualTo(0);
         }
-        [Fact]
-        public void Match_MultipleSelect2()
+        [Test]
+        public async Task Match_MultipleSelect2()
         {
             var dmp = new BitapAlgorithm(new MatchSettings(0.5f, 100));
-            Assert.Equal(8, dmp.Match("abcdexyzabcde", "abccde", 5).Index);
+            await Assert.That(dmp.Match("abcdexyzabcde", "abccde", 5).Index).IsEqualTo(8);
         }
 
-        [Fact]
-        public void Match_DistanceTest1()
+        [Test]
+        public async Task Match_DistanceTest1()
         {
 
             var dmp = new BitapAlgorithm(new MatchSettings(0.5f, 10));
-            Assert.Equal(-1, dmp.Match("abcdefghijklmnopqrstuvwxyz", "abcdefg", 24).Index);
+            await Assert.That(dmp.Match("abcdefghijklmnopqrstuvwxyz", "abcdefg", 24).Index).IsEqualTo(-1);
         }
 
-        [Fact]
-        public void Match_DistanceTest2()
+        [Test]
+        public async Task Match_DistanceTest2()
         {
             var dmp = new BitapAlgorithm(new MatchSettings(0.5f, 10));
-            Assert.Equal(0, dmp.Match("abcdefghijklmnopqrstuvwxyz", "abcdxxefg", 1).Index);
+            await Assert.That(dmp.Match("abcdefghijklmnopqrstuvwxyz", "abcdxxefg", 1).Index).IsEqualTo(0);
         }
-        [Fact]
-        public void Match_DistanceTest3()
+        [Test]
+        public async Task Match_DistanceTest3()
         {
             var dmp = new BitapAlgorithm(new MatchSettings(0.5f, 1000));
-            Assert.Equal(0, dmp.Match("abcdefghijklmnopqrstuvwxyz", "abcdefg", 24).Index);
+            await Assert.That(dmp.Match("abcdefghijklmnopqrstuvwxyz", "abcdefg", 24).Index).IsEqualTo(0);
         }
 
-        [Fact]
-        public void ExactAtLocationScoresZero()
+        [Test]
+        public async Task ExactAtLocationScoresZero()
         {
             var bitap = new BitapAlgorithm(new MatchSettings(0.5f, 100));
-            Assert.Equal((5, 0.0), bitap.Match("abcdefghijk", "fgh", 5));
+            await Assert.That(bitap.Match("abcdefghijk", "fgh", 5)).IsEqualTo((5, 0.0));
         }
 
-        [Theory]
-        [InlineData("abcdefghijk", "fgh", 0, 0.5f, 100)]
-        [InlineData("abcdefghijk", "efxhi", 0, 0.5f, 100)]
-        [InlineData("abcdefghijk", "cdefxyhijk", 5, 0.5f, 100)]
-        [InlineData("abcdefghijk", "efxyhi", 1, 0.4f, 100)]
-        [InlineData("abcdexyzabcde", "abccde", 5, 0.5f, 100)]
-        [InlineData("abcdefghijklmnopqrstuvwxyz", "abcdxxefg", 1, 0.5f, 10)]
-        public void ScoreIsWithinThreshold(string text, string pattern, int location, float threshold, int distance)
+        [Test]
+        [Arguments("abcdefghijk", "fgh", 0, 0.5f, 100)]
+        [Arguments("abcdefghijk", "efxhi", 0, 0.5f, 100)]
+        [Arguments("abcdefghijk", "cdefxyhijk", 5, 0.5f, 100)]
+        [Arguments("abcdefghijk", "efxyhi", 1, 0.4f, 100)]
+        [Arguments("abcdexyzabcde", "abccde", 5, 0.5f, 100)]
+        [Arguments("abcdefghijklmnopqrstuvwxyz", "abcdxxefg", 1, 0.5f, 10)]
+        public async Task ScoreIsWithinThreshold(string text, string pattern, int location, float threshold, int distance)
         {
             var (index, score) = new BitapAlgorithm(new MatchSettings(threshold, distance)).Match(text, pattern, location);
-            Assert.NotEqual(-1, index);
-            Assert.InRange(score, double.Epsilon, threshold);
+            await Assert.That(index).IsNotEqualTo(-1);
+            await Assert.That(score).IsBetween(double.Epsilon, threshold).Inclusive();
         }
     }
 }

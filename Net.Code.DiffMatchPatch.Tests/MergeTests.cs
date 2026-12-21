@@ -1,265 +1,264 @@
 using System;
 using System.Linq;
 using System.Threading;
-using Xunit;
+using System.Threading.Tasks;
 
 namespace Net.Code.DiffMatchPatch.Tests
 {
     /// <summary>The scenarios of the three-way-merge capability.</summary>
     public class MergeTests
     {
-        static string MergedText(MergeResult result)
+        static async Task<string> MergedText(MergeResult result)
         {
-            Assert.True(result.TryGetText(out var text));
+            await Assert.That(result.TryGetText(out var text)).IsTrue();
             return text!;
         }
 
-        [Fact]
-        public void RegionsCoverTheBase()
+        [Test]
+        public async Task RegionsCoverTheBase()
         {
             var result = Merge.Compute("a\nb\nc\nd\n", "A\nb\nc\nd\n", "a\nb\nc\nD\n");
 
-            Assert.Equal(3, result.Regions.Length);
-            Assert.Equal(new MergeRegion(MergeRegionKind.Ours, 0, "a\n", "A\n", "a\n", 0, 0), result.Regions[0]);
-            Assert.Equal(new MergeRegion(MergeRegionKind.Unchanged, 2, "b\nc\n", "b\nc\n", "b\nc\n", 2, 2), result.Regions[1]);
-            Assert.Equal(new MergeRegion(MergeRegionKind.Theirs, 6, "d\n", "d\n", "D\n", 6, 6), result.Regions[2]);
-            Assert.Equal("a\nb\nc\nd\n", string.Concat(result.Regions.Select(r => r.BaseText)));
+            await Assert.That(result.Regions.Length).IsEqualTo(3);
+            await Assert.That(result.Regions[0]).IsEqualTo(new MergeRegion(MergeRegionKind.Ours, 0, "a\n", "A\n", "a\n", 0, 0));
+            await Assert.That(result.Regions[1]).IsEqualTo(new MergeRegion(MergeRegionKind.Unchanged, 2, "b\nc\n", "b\nc\n", "b\nc\n", 2, 2));
+            await Assert.That(result.Regions[2]).IsEqualTo(new MergeRegion(MergeRegionKind.Theirs, 6, "d\n", "d\n", "D\n", 6, 6));
+            await Assert.That(string.Concat(result.Regions.Select(r => r.BaseText))).IsEqualTo("a\nb\nc\nd\n");
         }
 
-        [Fact]
-        public void ChangesInDifferentPlacesMerge()
+        [Test]
+        public async Task ChangesInDifferentPlacesMerge()
         {
             var result = Merge.Compute("a\nb\nc\nd\n", "A\nb\nc\nd\n", "a\nb\nc\nD\n");
 
-            Assert.False(result.HasConflicts);
-            Assert.Empty(result.Conflicts);
-            Assert.Equal("A\nb\nc\nD\n", MergedText(result));
+            await Assert.That(result.HasConflicts).IsFalse();
+            await Assert.That(result.Conflicts).IsEmpty();
+            await Assert.That(MergedText(result)).IsEqualTo("A\nb\nc\nD\n");
         }
 
-        [Theory]
-        [InlineData("a\nb\nc\n", "a\nX\nc\nd\n")]
-        [InlineData("", "a\n")]
-        [InlineData("a\n", "")]
-        [InlineData("same", "same")]
-        public void OneSideUnchanged(string b, string theirs)
+        [Test]
+        [Arguments("a\nb\nc\n", "a\nX\nc\nd\n")]
+        [Arguments("", "a\n")]
+        [Arguments("a\n", "")]
+        [Arguments("same", "same")]
+        public async Task OneSideUnchanged(string b, string theirs)
         {
             var result = Merge.Compute(b, b, theirs);
 
-            Assert.False(result.HasConflicts);
-            Assert.Equal(theirs, MergedText(result));
+            await Assert.That(result.HasConflicts).IsFalse();
+            await Assert.That(MergedText(result)).IsEqualTo(theirs);
         }
 
-        [Theory]
-        [InlineData("a\nb\nc\n", "a\nX\nc\nd\n")]
-        [InlineData("", "a\n")]
-        [InlineData("a\n", "")]
-        public void BothSidesEqual(string b, string x)
+        [Test]
+        [Arguments("a\nb\nc\n", "a\nX\nc\nd\n")]
+        [Arguments("", "a\n")]
+        [Arguments("a\n", "")]
+        public async Task BothSidesEqual(string b, string x)
         {
             var result = Merge.Compute(b, x, x);
 
-            Assert.False(result.HasConflicts);
-            Assert.Equal(x, MergedText(result));
+            await Assert.That(result.HasConflicts).IsFalse();
+            await Assert.That(MergedText(result)).IsEqualTo(x);
         }
 
-        [Fact]
-        public void BothSidesChangeTheSameLineDifferently()
+        [Test]
+        public async Task BothSidesChangeTheSameLineDifferently()
         {
             var result = Merge.Compute("a\nb\nc\n", "a\nB1\nc\n", "a\nB2\nc\n");
 
-            Assert.True(result.HasConflicts);
-            var conflict = Assert.Single(result.Conflicts);
-            Assert.Equal(MergeRegionKind.Conflict, conflict.Kind);
-            Assert.Equal("b\n", conflict.BaseText);
-            Assert.Equal("B1\n", conflict.OursText);
-            Assert.Equal("B2\n", conflict.TheirsText);
-            Assert.False(result.TryGetText(out var text));
-            Assert.Null(text);
+            await Assert.That(result.HasConflicts).IsTrue();
+            var conflict = await Assert.That(result.Conflicts).HasSingleItem();
+            await Assert.That(conflict.Kind).IsEqualTo(MergeRegionKind.Conflict);
+            await Assert.That(conflict.BaseText).IsEqualTo("b\n");
+            await Assert.That(conflict.OursText).IsEqualTo("B1\n");
+            await Assert.That(conflict.TheirsText).IsEqualTo("B2\n");
+            await Assert.That(result.TryGetText(out var text)).IsFalse();
+            await Assert.That(text).IsNull();
         }
 
-        [Fact]
-        public void CallerResolvesAConflict()
+        [Test]
+        public async Task CallerResolvesAConflict()
         {
             var result = Merge.Compute("a\nb\nc\n", "a\nB1\nc\n", "a\nB2\nc\n");
 
-            Assert.Equal("a\nB2\nc\n", result.Resolve(c => c.TheirsText));
+            await Assert.That(result.Resolve(c => c.TheirsText)).IsEqualTo("a\nB2\nc\n");
         }
 
-        [Fact]
-        public void IdenticalChangesOnBothSides()
+        [Test]
+        public async Task IdenticalChangesOnBothSides()
         {
             var result = Merge.Compute("a\nb\nc\n", "a\nB\nc\n", "a\nB\nc\n");
 
-            Assert.False(result.HasConflicts);
-            var changed = Assert.Single(result.Regions, r => r.Kind != MergeRegionKind.Unchanged);
-            Assert.Equal(MergeRegionKind.Both, changed.Kind);
-            Assert.Equal("a\nB\nc\n", MergedText(result));
+            await Assert.That(result.HasConflicts).IsFalse();
+            var changed = await Assert.That(result.Regions).HasSingleItem(r => r.Kind != MergeRegionKind.Unchanged);
+            await Assert.That(changed.Kind).IsEqualTo(MergeRegionKind.Both);
+            await Assert.That(MergedText(result)).IsEqualTo("a\nB\nc\n");
         }
 
-        [Fact]
-        public void AdjacentChangesConflictByDefault()
+        [Test]
+        public async Task AdjacentChangesConflictByDefault()
         {
             var result = Merge.Compute("a\nb\nc\nd\n", "a\nB\nc\nd\n", "a\nb\nC\nd\n");
 
-            var conflict = Assert.Single(result.Conflicts);
-            Assert.Equal("b\nc\n", conflict.BaseText);
-            Assert.Equal("B\nc\n", conflict.OursText);
-            Assert.Equal("b\nC\n", conflict.TheirsText);
+            var conflict = await Assert.That(result.Conflicts).HasSingleItem();
+            await Assert.That(conflict.BaseText).IsEqualTo("b\nc\n");
+            await Assert.That(conflict.OursText).IsEqualTo("B\nc\n");
+            await Assert.That(conflict.TheirsText).IsEqualTo("b\nC\n");
         }
 
-        [Fact]
-        public void AdjacentChangesMergeWhenAllowed()
+        [Test]
+        public async Task AdjacentChangesMergeWhenAllowed()
         {
             var result = Merge.Compute("a\nb\nc\nd\n", "a\nB\nc\nd\n", "a\nb\nC\nd\n", new MergeOptions { AdjacentChangesConflict = false });
 
-            Assert.False(result.HasConflicts);
-            Assert.Equal("a\nB\nC\nd\n", MergedText(result));
+            await Assert.That(result.HasConflicts).IsFalse();
+            await Assert.That(MergedText(result)).IsEqualTo("a\nB\nC\nd\n");
         }
 
-        [Fact]
-        public void DifferentInsertionsAtTheSamePoint()
+        [Test]
+        public async Task DifferentInsertionsAtTheSamePoint()
         {
             var result = Merge.Compute("a\nc\n", "a\nb1\nc\n", "a\nb2\nc\n", new MergeOptions { AdjacentChangesConflict = false });
 
-            var conflict = Assert.Single(result.Conflicts);
-            Assert.Equal(2, conflict.BaseStart);
-            Assert.Equal(0, conflict.BaseLength);
-            Assert.Equal("b1\n", conflict.OursText);
-            Assert.Equal("b2\n", conflict.TheirsText);
+            var conflict = await Assert.That(result.Conflicts).HasSingleItem();
+            await Assert.That(conflict.BaseStart).IsEqualTo(2);
+            await Assert.That(conflict.BaseLength).IsEqualTo(0);
+            await Assert.That(conflict.OursText).IsEqualTo("b1\n");
+            await Assert.That(conflict.TheirsText).IsEqualTo("b2\n");
         }
 
-        [Fact]
-        public void IdenticalInsertionsAtTheSamePoint()
+        [Test]
+        public async Task IdenticalInsertionsAtTheSamePoint()
         {
             var result = Merge.Compute("a\nc\n", "a\nb\nc\n", "a\nb\nc\n");
 
-            Assert.False(result.HasConflicts);
-            Assert.Equal("a\nb\nc\n", MergedText(result));
+            await Assert.That(result.HasConflicts).IsFalse();
+            await Assert.That(MergedText(result)).IsEqualTo("a\nb\nc\n");
         }
 
-        [Theory]
-        [InlineData("a\nx\nb\nc\n", "x\nb\n", "a\nx\nB\nc\n")]
-        [InlineData("a\nb\nx\nc\n", "b\nx\n", "a\nB\nx\nc\n")]
-        public void InsertionTouchingAChangeOfTheOtherSide(string ours, string conflictOursText, string mergedWhenAllowed)
+        [Test]
+        [Arguments("a\nx\nb\nc\n", "x\nb\n", "a\nx\nB\nc\n")]
+        [Arguments("a\nb\nx\nc\n", "b\nx\n", "a\nB\nx\nc\n")]
+        public async Task InsertionTouchingAChangeOfTheOtherSide(string ours, string conflictOursText, string mergedWhenAllowed)
         {
             var result = Merge.Compute("a\nb\nc\n", ours, "a\nB\nc\n");
 
-            var conflict = Assert.Single(result.Conflicts);
-            Assert.Equal("b\n", conflict.BaseText);
-            Assert.Equal(conflictOursText, conflict.OursText);
-            Assert.Equal("B\n", conflict.TheirsText);
+            var conflict = await Assert.That(result.Conflicts).HasSingleItem();
+            await Assert.That(conflict.BaseText).IsEqualTo("b\n");
+            await Assert.That(conflict.OursText).IsEqualTo(conflictOursText);
+            await Assert.That(conflict.TheirsText).IsEqualTo("B\n");
 
             var allowed = Merge.Compute("a\nb\nc\n", ours, "a\nB\nc\n", new MergeOptions { AdjacentChangesConflict = false });
-            Assert.Equal(mergedWhenAllowed, MergedText(allowed));
-            Assert.Equal(4, allowed.Regions.Length);
+            await Assert.That(MergedText(allowed)).IsEqualTo(mergedWhenAllowed);
+            await Assert.That(allowed.Regions.Length).IsEqualTo(4);
         }
 
-        [Fact]
-        public void AnInsertionComesBeforeAChangeAtTheSameOffset()
+        [Test]
+        public async Task AnInsertionComesBeforeAChangeAtTheSameOffset()
         {
             var options = new MergeOptions { AdjacentChangesConflict = false };
             var result = Merge.Compute("a\nb\nc\n", "a\nx\nb\nc\n", "a\nB\nc\n", options);
             var swapped = Merge.Compute("a\nb\nc\n", "a\nB\nc\n", "a\nx\nb\nc\n", options);
 
-            Assert.Equal([MergeRegionKind.Unchanged, MergeRegionKind.Ours, MergeRegionKind.Theirs, MergeRegionKind.Unchanged], result.Regions.Select(r => r.Kind));
-            Assert.Equal([MergeRegionKind.Unchanged, MergeRegionKind.Theirs, MergeRegionKind.Ours, MergeRegionKind.Unchanged], swapped.Regions.Select(r => r.Kind));
-            Assert.Equal((2, 0), (result.Regions[1].BaseStart, result.Regions[1].BaseLength));
-            Assert.Equal((2, 2), (result.Regions[2].BaseStart, result.Regions[2].BaseLength));
+            await Assert.That(result.Regions.Select(r => r.Kind)).IsEquivalentTo([MergeRegionKind.Unchanged, MergeRegionKind.Ours, MergeRegionKind.Theirs, MergeRegionKind.Unchanged], CollectionOrdering.Matching);
+            await Assert.That(swapped.Regions.Select(r => r.Kind)).IsEquivalentTo([MergeRegionKind.Unchanged, MergeRegionKind.Theirs, MergeRegionKind.Ours, MergeRegionKind.Unchanged], CollectionOrdering.Matching);
+            await Assert.That((result.Regions[1].BaseStart, result.Regions[1].BaseLength)).IsEqualTo((2, 0));
+            await Assert.That((result.Regions[2].BaseStart, result.Regions[2].BaseLength)).IsEqualTo((2, 2));
         }
 
-        [Fact]
-        public void DeletionAgainstAChange()
+        [Test]
+        public async Task DeletionAgainstAChange()
         {
             var result = Merge.Compute("a\nb\nc\n", "a\nc\n", "a\nB\nc\n");
 
-            var conflict = Assert.Single(result.Conflicts);
-            Assert.Equal("b\n", conflict.BaseText);
-            Assert.Equal("", conflict.OursText);
-            Assert.Equal("B\n", conflict.TheirsText);
+            var conflict = await Assert.That(result.Conflicts).HasSingleItem();
+            await Assert.That(conflict.BaseText).IsEqualTo("b\n");
+            await Assert.That(conflict.OursText).IsEqualTo("");
+            await Assert.That(conflict.TheirsText).IsEqualTo("B\n");
         }
 
-        [Fact]
-        public void WordGranularityMergesChangesWithinALine()
+        [Test]
+        public async Task WordGranularityMergesChangesWithinALine()
         {
             var result = Merge.Compute("The cat sat on the mat.", "The black cat sat on the mat.", "The cat sat on the red mat.",
                 new MergeOptions { Granularity = DiffGranularity.Word });
 
-            Assert.False(result.HasConflicts);
-            Assert.Equal("The black cat sat on the red mat.", MergedText(result));
+            await Assert.That(result.HasConflicts).IsFalse();
+            await Assert.That(MergedText(result)).IsEqualTo("The black cat sat on the red mat.");
         }
 
-        [Fact]
-        public void LineGranularityConflictsOnTheSameLine()
+        [Test]
+        public async Task LineGranularityConflictsOnTheSameLine()
         {
             var result = Merge.Compute("The cat sat on the mat.", "The black cat sat on the mat.", "The cat sat on the red mat.");
 
-            var conflict = Assert.Single(result.Conflicts);
-            Assert.Equal("The cat sat on the mat.", conflict.BaseText);
-            Assert.Equal(0, conflict.BaseStart);
-            Assert.Single(result.Regions);
+            var conflict = await Assert.That(result.Conflicts).HasSingleItem();
+            await Assert.That(conflict.BaseText).IsEqualTo("The cat sat on the mat.");
+            await Assert.That(conflict.BaseStart).IsEqualTo(0);
+            await Assert.That(result.Regions).HasSingleItem();
         }
 
-        [Fact]
-        public void CharacterGranularityMergesChangesInDifferentWords()
+        [Test]
+        public async Task CharacterGranularityMergesChangesInDifferentWords()
         {
             var result = Merge.Compute("The cat sat on the mat.", "The cat sat on a mat.", "The dog sat on the mat.",
                 new MergeOptions { Granularity = DiffGranularity.Character });
 
-            Assert.False(result.HasConflicts);
-            Assert.Equal("The dog sat on a mat.", MergedText(result));
+            await Assert.That(result.HasConflicts).IsFalse();
+            await Assert.That(MergedText(result)).IsEqualTo("The dog sat on a mat.");
         }
 
-        [Fact]
-        public void SwappedSides()
+        [Test]
+        public async Task SwappedSides()
         {
             var result = Merge.Compute("a\nb\nc\n", "a\nB1\nc\n", "a\nB2\nc\n");
             var swapped = Merge.Compute("a\nb\nc\n", "a\nB2\nc\n", "a\nB1\nc\n");
 
-            var conflict = Assert.Single(result.Conflicts);
-            var swappedConflict = Assert.Single(swapped.Conflicts);
-            Assert.Equal("b\n", conflict.BaseText);
-            Assert.Equal("b\n", swappedConflict.BaseText);
-            Assert.Equal(conflict.OursText, swappedConflict.TheirsText);
-            Assert.Equal(conflict.TheirsText, swappedConflict.OursText);
+            var conflict = await Assert.That(result.Conflicts).HasSingleItem();
+            var swappedConflict = await Assert.That(swapped.Conflicts).HasSingleItem();
+            await Assert.That(conflict.BaseText).IsEqualTo("b\n");
+            await Assert.That(swappedConflict.BaseText).IsEqualTo("b\n");
+            await Assert.That(swappedConflict.TheirsText).IsEqualTo(conflict.OursText);
+            await Assert.That(swappedConflict.OursText).IsEqualTo(conflict.TheirsText);
         }
 
-        [Fact]
-        public void CancelledMerge()
+        [Test]
+        public async Task CancelledMerge()
         {
             using var cts = new CancellationTokenSource();
             cts.Cancel();
 
-            Assert.ThrowsAny<OperationCanceledException>(() => Merge.Compute("a\nb\n", "a\nB\n", "A\nb\n", cancellationToken: cts.Token));
+            await Assert.That(() => Merge.Compute("a\nb\n", "a\nB\n", "A\nb\n", cancellationToken: cts.Token)).Throws<OperationCanceledException>();
         }
 
-        [Fact]
-        public void OffsetsInOursAndTheirs()
+        [Test]
+        public async Task OffsetsInOursAndTheirs()
         {
             var result = Merge.Compute("a\nb\nc\n", "x\ny\na\nb\nc\n", "a\nb\nc\nz\n");
 
-            Assert.Equal<MergeRegion>(
-            [
+            await Assert.That(result.Regions).IsEquivalentTo([
                 new MergeRegion(MergeRegionKind.Ours, 0, "", "x\ny\n", "", 0, 0),
                 new MergeRegion(MergeRegionKind.Unchanged, 0, "a\nb\nc\n", "a\nb\nc\n", "a\nb\nc\n", 4, 0),
                 new MergeRegion(MergeRegionKind.Theirs, 6, "", "", "z\n", 10, 6),
-            ], result.Regions);
+            ], CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void ChangeSetsOfBothSides()
+        [Test]
+        public async Task ChangeSetsOfBothSides()
         {
             var result = Merge.Compute("a\nb\nc\nd\n", "A\nb\nc\nd\n", "a\nb\nc\nD\n");
 
-            Assert.Equal(ChangeSet.Create(8, [new TextEdit(0, 2, "A\n")]), result.Ours);
-            Assert.Equal(ChangeSet.Create(8, [new TextEdit(6, 2, "D\n")]), result.Theirs);
+            await Assert.That(result.Ours).IsEqualTo(ChangeSet.Create(8, [new TextEdit(0, 2, "A\n")]));
+            await Assert.That(result.Theirs).IsEqualTo(ChangeSet.Create(8, [new TextEdit(6, 2, "D\n")]));
         }
 
-        [Fact]
+        [Test]
         public void ArgumentsAreValidated()
         {
-            Assert.Throws<ArgumentNullException>("baseText", () => Merge.Compute(null!, "", ""));
-            Assert.Throws<ArgumentNullException>("ours", () => Merge.Compute("", null!, ""));
-            Assert.Throws<ArgumentNullException>("theirs", () => Merge.Compute("", "", null!));
-            Assert.Throws<ArgumentOutOfRangeException>("options", () => Merge.Compute("", "", "", new MergeOptions { Granularity = (DiffGranularity)42 }));
+            Assert.ThrowsExactly<ArgumentNullException>("baseText", () => Merge.Compute(null!, "", ""));
+            Assert.ThrowsExactly<ArgumentNullException>("ours", () => Merge.Compute("", null!, ""));
+            Assert.ThrowsExactly<ArgumentNullException>("theirs", () => Merge.Compute("", "", null!));
+            Assert.ThrowsExactly<ArgumentOutOfRangeException>("options", () => Merge.Compute("", "", "", new MergeOptions { Granularity = (DiffGranularity)42 }));
         }
     }
 }

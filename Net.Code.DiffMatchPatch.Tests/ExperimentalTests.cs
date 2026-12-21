@@ -1,8 +1,6 @@
 using System.Linq;
-
+using System.Threading.Tasks;
 using Net.Code.DiffMatchPatch;
-
-using Xunit;
 
 namespace Net.Code.DiffMatchPatch.Tests;
 
@@ -13,8 +11,8 @@ public class ExperimentalTests
     // Matched by name: on netstandard2.1 the attribute is the library's own internal polyfill, not the framework's type.
     private const string ExperimentalAttributeName = "System.Diagnostics.CodeAnalysis.ExperimentalAttribute";
 
-    [Fact]
-    public void ReviewTypesAreExperimental()
+    [Test]
+    public async Task ReviewTypesAreExperimental()
     {
         var unmarked = typeof(Diff).Assembly.GetExportedTypes()
             .Where(type => type.Namespace == ReviewNamespace)
@@ -24,6 +22,6 @@ public class ExperimentalTests
             .Select(type => type.FullName)
             .ToList();
 
-        Assert.Empty(unmarked);
+        await Assert.That(unmarked).IsEmpty();
     }
 }

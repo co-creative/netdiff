@@ -2,15 +2,15 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Text;
-using Xunit;
+using System.Threading.Tasks;
 
 namespace Net.Code.DiffMatchPatch.Tests
 {
 
     public class DiffList_CharsToLinesTests
     {
-        [Fact]
-        public void CharsToLines_ValidCharsWithCorrespondingLines_RestoresDiffsCorrectly()
+        [Test]
+        public async Task CharsToLines_ValidCharsWithCorrespondingLines_RestoresDiffsCorrectly()
         {
             // Convert chars up to lines.
             var diffs = new List<Diff>
@@ -25,11 +25,11 @@ namespace Net.Code.DiffMatchPatch.Tests
                 Diff.Insert("beta\nalpha\nbeta\n")
             };
             var result = diffs.CharsToLines(tmpVector).ToList();
-            Assert.Equal(expected, result);
+            await Assert.That(result).IsEquivalentTo(expected, CollectionOrdering.Matching);
         }
 
-        [Fact]
-        public void CharsToLines_MoreThan256Chars_RestoresDiffCorrectly()
+        [Test]
+        public async Task CharsToLines_MoreThan256Chars_RestoresDiffCorrectly()
         {
 
             // More than 256 to reveal any 8-bit limitations.
@@ -43,10 +43,10 @@ namespace Net.Code.DiffMatchPatch.Tests
                 lineList.Append(x + "\n");
                 charList.Append(Convert.ToChar(x));
             }
-            Assert.Equal(n, tmpVector.Count);
+            await Assert.That(tmpVector.Count).IsEqualTo(n);
             var lines = lineList.ToString();
             var chars = charList.ToString();
-            Assert.Equal(n, chars.Length);
+            await Assert.That(chars.Length).IsEqualTo(n);
             tmpVector.Insert(0, "");
             var diffs = new[]
             {
@@ -59,7 +59,7 @@ namespace Net.Code.DiffMatchPatch.Tests
             {
                 Diff.Delete(lines)
             };
-            Assert.Equal(expected, result);
+            await Assert.That(result).IsEquivalentTo(expected, CollectionOrdering.Matching);
         }
     }
 }
