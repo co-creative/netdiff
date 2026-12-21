@@ -17,7 +17,7 @@ The texts:
 - `Speedtest1.txt` and `Speedtest2.txt`: two versions of a text of about 200 lines, about 13 KB and 12 KB.
 - A synthetic prose corpus (`ProseCorpus.cs`): pseudo-words made by a generator with a fixed seed, not real text. About 700 KB in paragraphs, with more than 43,690 distinct words, so it passes the [word token limit](DIFFS.md#token-limit). The second text has about one changed, deleted or inserted word in 150.
 
-Mean times; "Allocated" is the memory allocated per operation. The full BenchmarkDotNet output, with errors and standard deviations, is in [`Net.Code.DiffMatchPatch.PerformanceTest/Baseline`](https://github.com/jhgbrt/diff-match-patch/tree/master/Net.Code.DiffMatchPatch.PerformanceTest/Baseline) (`1.0.0.md` and `2.0.0.md`).
+Mean times; "Allocated" is the memory allocated per operation. The full BenchmarkDotNet output, with errors and standard deviations, is in [`Net.Code.DiffMatchPatch.PerformanceTest/Baseline`](https://github.com/co-creative/netdiff/tree/master/Net.Code.DiffMatchPatch.PerformanceTest/Baseline) (`1.0.0.md` and `2.0.0.md`).
 
 ## Diff and patch: 1.0 and 2.0
 
@@ -93,7 +93,7 @@ Change sets over `Speedtest1.txt`, with generated edits (replace, insert or dele
 
 ## Review
 
-The [review API](REVIEW.md) on a generated text of about 1 MB: 16,000 lines, each with a unique number and pseudo-word, so that edits anchor at one place. Measured on another machine than the tables above, so the numbers are not comparable with them: AMD Ryzen 9 9900X3D, Windows 11, .NET SDK 11.0.100, .NET 11.0.0, X64 RyuJIT x86-64-v4, BenchmarkDotNet 0.15.8, `InProcessEmitToolchain`. The full output is `review.md` in the [baseline folder](https://github.com/jhgbrt/diff-match-patch/tree/master/Net.Code.DiffMatchPatch.PerformanceTest/Baseline).
+The [review API](REVIEW.md) on a generated text of about 1 MB: 16,000 lines, each with a unique number and pseudo-word, so that edits anchor at one place. Measured on another machine than the tables above, so the numbers are not comparable with them: AMD Ryzen 9 9900X3D, Windows 11, .NET SDK 11.0.100, .NET 11.0.0, X64 RyuJIT x86-64-v4, BenchmarkDotNet 0.15.8, `InProcessEmitToolchain`. The full output is `review.md` in the [baseline folder](https://github.com/co-creative/netdiff/tree/master/Net.Code.DiffMatchPatch.PerformanceTest/Baseline).
 
 | Benchmark | Time | Allocated |
 |---|---|---|

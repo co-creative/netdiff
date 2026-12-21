@@ -10,7 +10,7 @@ can have one too, in the same style.
 ## What Changes
 
 - A **playground**: a Blazor WebAssembly app, `Net.Code.DiffMatchPatch.Playground` (not packed), published with the
-  docs site at `https://jhgbrt.github.io/diff-match-patch/playground/`. It runs entirely in the browser: no text the
+  docs site at `https://co-creative.github.io/netdiff/playground/`. It runs entirely in the browser: no text the
   reader types leaves the machine.
 - Two **modes** (design D1); the playground opens in the Visual mode's Diff tab, and "Try it" links open the Code
   mode:

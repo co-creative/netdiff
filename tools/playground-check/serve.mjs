@@ -1,5 +1,5 @@
 // Serves a built site under a path prefix, gzip-compressed as GitHub Pages serves it, for the playground's browser
-// checks. Usage: node serve.mjs <site folder> [port, default 8765] [prefix, default /diff-match-patch/]
+// checks. Usage: node serve.mjs <site folder> [port, default 8765] [prefix, default /netdiff/]
 import { createServer } from "node:http";
 import { readFile, stat } from "node:fs/promises";
 import { extname, join, normalize } from "node:path";
@@ -11,7 +11,7 @@ const types = {
   ".txt": "text/plain; charset=utf-8", ".dat": "application/octet-stream", ".map": "application/json", ".ico": "image/x-icon",
 };
 
-export function serve(root, port = 8765, prefix = "/diff-match-patch/") {
+export function serve(root, port = 8765, prefix = "/netdiff/") {
   const server = createServer(async (request, response) => {
     const path = decodeURIComponent(new URL(request.url, "http://localhost").pathname);
     if (!path.startsWith(prefix)) {
@@ -38,7 +38,7 @@ export function serve(root, port = 8765, prefix = "/diff-match-patch/") {
 }
 
 if (process.argv[1]?.endsWith("serve.mjs")) {
-  const [root, port = "8765", prefix = "/diff-match-patch/"] = process.argv.slice(2);
+  const [root, port = "8765", prefix = "/netdiff/"] = process.argv.slice(2);
   await serve(root, Number(port), prefix);
   console.log(`Serving ${root} at http://127.0.0.1:${port}${prefix}`);
 }
