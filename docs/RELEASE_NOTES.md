@@ -1,5 +1,18 @@
 # Release notes
 
+## Unreleased
+
+### Changed
+
+- **The repository moved and was renamed.** `jhgbrt/diff-match-patch` is now [co-creative/netdiff](https://github.com/co-creative/netdiff), one of the co-creative .NET libraries. GitHub redirects the old repository address. The package ID `Net.Code.DiffMatchPatch` and the namespaces do not change.
+- **The documentation site moved** to [co-creative.github.io/netdiff](https://co-creative.github.io/netdiff/), the playground with it. The package's project, repository and release-notes links point there.
+- **The site links to the other co-creative libraries**: the header leads to all co-creative projects, and the footer lists the libraries under their new names.
+
+### New
+
+- **`llms.txt` and `llms-full.txt`.** The site publishes an index of its pages for language models, and the Markdown of every page next to its HTML page.
+- **[For agents](FOR_AGENTS.md).** A page for coding agents and the people who review their code: the call for each task, the rules to follow and the fix for each error.
+
 ## 2.0.0
 
 2.0 adds word and line diffs, a structured result for `Apply`, change sets, three-way merge, a render model for diffs and an experimental API for reviewing the changes agents propose, and cleans up the API. It breaks the 1.0 API; the list below gives the migration for each break. The delta and patch text formats are unchanged: `ToDelta`, `FromDelta`, `PatchList.ToText` and `PatchList.Parse` read and write the same text as 1.0 and the original.
