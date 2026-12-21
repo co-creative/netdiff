@@ -12,6 +12,8 @@
 [Rr]elease/
 x64/
 build/
+# The library kit's shared build settings (kit sync)
+!/build/
 bld/
 [Bb]in/
 [Oo]bj/

@@ -4,9 +4,6 @@
        Roslyn and the embedded reference assemblies load only when the Code mode opens (design D3). -->
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <IsPackable>false</IsPackable>
     <NoWarn>$(NoWarn);DMP0001</NoWarn>
   </PropertyGroup>
 

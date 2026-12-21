@@ -2,8 +2,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFrameworks>netstandard2.1;net10.0</TargetFrameworks>
-    <LangVersion>preview</LangVersion>
-    <Nullable>enable</Nullable>
+    <IsPackable>true</IsPackable>
+    <!-- Kit.targets sets this too, but too late for the SDK (it derives DocumentationFile before Directory.Build.targets),
+         so without it the package has no XML docs and CS1591 is never reported. -->
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <WarningsAsErrors>$(WarningsAsErrors);CS1591</WarningsAsErrors>
     <!-- The review types are experimental for callers (DMP0001); the library's own internal helpers use them freely. -->
@@ -16,27 +17,11 @@
   <PropertyGroup>
     <PackageId>Net.Code.DiffMatchPatch</PackageId>
     <Title>Net.Code.DiffMatchPatch</Title>
-    <Version>2.0.0</Version>
     <Description>Diff, match and patch for plain text. A modernized, allocation-conscious C# evolution of Neil Fraser's diff-match-patch library.</Description>
-    <Authors>Jeroen Haegebaert</Authors>
     <Copyright>Copyright 2018 The diff-match-patch Authors, Jeroen Haegebaert</Copyright>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
-    <PackageProjectUrl>https://jhgbrt.github.io/diff-match-patch/</PackageProjectUrl>
-    <RepositoryUrl>https://github.com/jhgbrt/diff-match-patch</RepositoryUrl>
-    <RepositoryType>git</RepositoryType>
     <PackageTags>diff;patch;match;diff-match-patch;text;myers;bitap</PackageTags>
-    <PackageReadmeFile>README.md</PackageReadmeFile>
-    <IncludeSymbols>true</IncludeSymbols>
-    <SymbolPackageFormat>snupkg</SymbolPackageFormat>
-    <PublishRepositoryUrl>true</PublishRepositoryUrl>
-    <EmbedUntrackedSources>true</EmbedUntrackedSources>
-    <Deterministic>true</Deterministic>
-    <ContinuousIntegrationBuild Condition="'$(CI)' == 'true'">true</ContinuousIntegrationBuild>
-    <PackageReleaseNotes>https://jhgbrt.github.io/diff-match-patch/RELEASE_NOTES.html</PackageReleaseNotes>
   </PropertyGroup>
-  <ItemGroup>
-    <None Include="..\README.md" Pack="true" PackagePath="\" />
-  </ItemGroup>
   <!-- On net10.0 both are framework assemblies. -->
   <ItemGroup Condition="'$(TargetFramework)' == 'netstandard2.1'">
     <PackageReference Include="System.Collections.Immutable" Version="10.0.16" />

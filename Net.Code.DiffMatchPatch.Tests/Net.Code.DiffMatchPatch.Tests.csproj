@@ -2,7 +2,6 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <TargetFrameworks>net11.0</TargetFrameworks>
-    <LangVersion>preview</LangVersion>
     <!-- The review API is experimental; the tests use it knowingly. -->
     <NoWarn>$(NoWarn);DMP0001</NoWarn>
   </PropertyGroup>
@@ -12,9 +11,6 @@
   -->
   <PropertyGroup Condition="'$(LibraryTargetFramework)' != ''">
     <DefineConstants>$(DefineConstants);LIBRARY_$(LibraryTargetFramework.Replace('.', '_').ToUpperInvariant())</DefineConstants>
-  </PropertyGroup>
-  <PropertyGroup Condition="'$(Configuration)|$(TargetFramework)|$(Platform)'=='Debug|netcoreapp3.1|AnyCPU'">
-    <NoWarn>1701;1702;IDE1006</NoWarn>
   </PropertyGroup>
   <ItemGroup>
     <None Include="GnuDiffCorpus\**" CopyToOutputDirectory="PreserveNewest" />

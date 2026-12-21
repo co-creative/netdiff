@@ -5,9 +5,6 @@
        tools/build-site.sh; not packable. See openspec/changes/add-playground (design). -->
   <PropertyGroup>
     <TargetFramework>net11.0</TargetFramework>
-    <Nullable>enable</Nullable>
-    <ImplicitUsings>enable</ImplicitUsings>
-    <IsPackable>false</IsPackable>
     <OverrideHtmlAssetPlaceholders>true</OverrideHtmlAssetPlaceholders>
     <!-- GitHub Pages compresses responses itself and never serves .br or .gz files. -->
     <CompressionEnabled>false</CompressionEnabled>
