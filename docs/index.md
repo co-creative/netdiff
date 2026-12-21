@@ -8,7 +8,7 @@ description: Diff, match and patch plain text in .NET. Compute the differences b
 <section class="hero">
 <div class="wrap">
 <div>
-<span class="badge"><b>2.0</b> · .NET 10 · .NET Standard 2.1 · Apache 2.0</span>
+<span class="badge"><b>{{version}}</b> · .NET 10 · .NET Standard 2.1 · Apache 2.0</span>
 <h1>Diff, match and patch, <em>for .NET</em>.</h1>
 <p>Net.Code.DiffMatchPatch finds the differences between two texts, by character, word or line, turns them into patches, and applies those patches to a text that may have changed in the meantime. It merges two edited versions of a text with explicit conflicts, gives a model of a diff that a UI can show, and lets people review the changes agents propose. It is a C# evolution of Neil Fraser's <a href="https://github.com/google/diff-match-patch">diff-match-patch</a>: the same algorithms and text formats, with immutable results.</p>
 <div class="actions">
