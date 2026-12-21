@@ -3,9 +3,6 @@
   <PropertyGroup>
     <TargetFrameworks>netstandard2.1;net10.0</TargetFrameworks>
     <IsPackable>true</IsPackable>
-    <!-- Kit.targets sets this too, but too late for the SDK (it derives DocumentationFile before Directory.Build.targets),
-         so without it the package has no XML docs and CS1591 is never reported. -->
-    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <WarningsAsErrors>$(WarningsAsErrors);CS1591</WarningsAsErrors>
     <!-- The review types are experimental for callers (DMP0001); the library's own internal helpers use them freely. -->
     <NoWarn>$(NoWarn);DMP0001</NoWarn>

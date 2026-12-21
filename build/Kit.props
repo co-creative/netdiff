@@ -5,6 +5,9 @@
   <PropertyGroup>
     <!-- `dotnet pack` runs on the solution: only the projects that ship set IsPackable to true. -->
     <IsPackable>false</IsPackable>
+    <!-- Here rather than in Kit.targets, which is too late for the SDK to pick it up; Kit.targets turns it off again in
+         the projects that don't ship. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
     <LangVersion>latest</LangVersion>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
