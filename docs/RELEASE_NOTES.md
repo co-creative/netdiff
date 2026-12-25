@@ -1,6 +1,8 @@
 # Release notes
 
-## Unreleased
+## 2.0.1
+
+Released 2026-12-25.
 
 ### Changed
 
