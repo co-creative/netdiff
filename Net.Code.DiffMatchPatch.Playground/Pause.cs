@@ -62,3 +62,9 @@ internal static class Inline
         }
     }
 }
+
+/// <summary>ARIA states are text: Blazor writes a true bool as an empty attribute and leaves a false one out.</summary>
+internal static class Aria
+{
+    public static string Bool(bool value) => value ? "true" : "false";
+}

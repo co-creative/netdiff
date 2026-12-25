@@ -15,10 +15,56 @@ public enum ReviewActionKind
     RejectIntent,
     ReopenIntent,
     Split,
+
+    /// <summary>The agent's corrected edits (JSON) for the edits that did not anchor.</summary>
+    Correct,
+
+    /// <summary>A new version of the base text.</summary>
+    Rebase,
+
+    /// <summary>Another agent's answer (JSON) on the same base.</summary>
+    SecondAgent,
 }
 
-/// <summary>One decision: its kind, the change or intent id, and for <see cref="ReviewActionKind.Modify"/> the new text.</summary>
-public sealed record ReviewAction(ReviewActionKind Kind, string Id, string Text = "");
+/// <summary>
+/// One step of the review: a decision with the change or intent id (and the new text of
+/// <see cref="ReviewActionKind.Modify"/>), or a later round with its text (review-tab-walkthrough, design D1).
+/// </summary>
+public sealed record ReviewAction(ReviewActionKind Kind, string Id, string Text = "")
+{
+    /// <summary>Whether the step has a text of its own.</summary>
+    public static bool HasText(ReviewActionKind kind)
+        => kind is ReviewActionKind.Modify or ReviewActionKind.Correct or ReviewActionKind.Rebase or ReviewActionKind.SecondAgent;
+
+    public static ReviewAction Correct(string edits) => new(ReviewActionKind.Correct, "agent", edits);
+
+    public static ReviewAction Rebase(string newBase) => new(ReviewActionKind.Rebase, "text", newBase);
+
+    public static ReviewAction SecondAgent(string edits) => new(ReviewActionKind.SecondAgent, "agent", edits);
+}
+
+/// <summary>A step in words: what was done, what came of it, and why it did nothing when the library refused it.</summary>
+public sealed record ReviewStep(ReviewAction Action, string Title, string? Note = null, string? Problem = null);
+
+/// <summary>
+/// A change in whole words: the text it replaces and its replacement. <paramref name="Before"/> and <paramref name="After"/>
+/// are the parts of both that are not in the change: the reader cannot rewrite them.
+/// </summary>
+public sealed record ShownChange(string Old, string New, string Before = "", string After = "");
+
+/// <summary>What a piece of the text with changes in place is.</summary>
+public enum PieceKind
+{
+    Base,
+    Deleted,
+    Inserted,
+
+    /// <summary>Base text a rejected change would have replaced.</summary>
+    Kept,
+}
+
+/// <summary>A piece of the text with changes in place; <paramref name="Alternative"/> for one of several insertions to choose from.</summary>
+public sealed record ReviewPiece(PieceKind Kind, string Text, string? ChangeId = null, ChangeState State = ChangeState.Pending, bool Alternative = false);
 
 /// <summary>A preserve pattern of the brief as the reader typed it: a name and a regular expression.</summary>
 public sealed record PreserveInput(string Name, string Pattern);
@@ -45,14 +91,21 @@ public sealed record ReviewInput(string Base, string Edits)
 
     /// <summary>Whether the text shows what accepting gives (pending changes as base) rather than the preview.</summary>
     public bool Applied { get; init; }
+
+    /// <summary>The input a sample opens with: a scenario's comes with its brief.</summary>
+    public static ReviewInput From(VisualSample sample)
+    {
+        var input = new ReviewInput(sample.A, sample.B);
+        return ReviewScenarios.Matching(input) is { } scenario ? input with { Protect = scenario.Protect, Preserve = scenario.Preserve } : input;
+    }
 }
 
 /// <summary>
 /// The Review tab's view model (design D8): the document parsed with <see cref="AgentEditJson.Parse"/>, anchored with
 /// <see cref="Proposal.FromEdits(string, IEnumerable{Intent}, IEnumerable{AgentEdit}, AnchorOptions?, ProposalOptions?)"/>,
-/// the brief set, the decisions replayed; then the report, the feedback for the agent and the rendered text with the
-/// origin of every span. Decisions the library refuses, or on ids that do not exist, are skipped and listed in
-/// <see cref="Ignored"/>.
+/// the brief set, the steps replayed; then the report, the feedback for the agent and the rendered text with the
+/// origin of every span. Steps the library refuses, or on ids that do not exist, are skipped; their
+/// <see cref="ReviewStep.Problem"/> says why.
 /// </summary>
 public sealed record ReviewView
 {
@@ -77,14 +130,24 @@ public sealed record ReviewView
 
     public AttributedText? Rendered { get; private init; }
 
-    public ImmutableArray<ReviewAction> Ignored { get; private init; } = [];
+    /// <summary>The steps in order, those that did nothing included.</summary>
+    public ImmutableArray<ReviewStep> Steps { get; private init; } = [];
+
+    /// <summary>The steps that did nothing.</summary>
+    public IEnumerable<ReviewAction> Ignored => Steps.Where(step => step.Problem is not null).Select(step => step.Action);
+
+    /// <summary>The base with every change in place.</summary>
+    public ImmutableArray<ReviewPiece> Pieces { get; private init; } = [];
+
+    /// <summary>Per change id, the text it replaces and its replacement, widened to whole words (design D2).</summary>
+    public ImmutableDictionary<string, ShownChange> Shown { get; private init; } = ImmutableDictionary<string, ShownChange>.Empty;
 
     /// <summary>Null when the action is allowed on the shown proposal, else the library's reason.</summary>
-    public string? Refusal(ReviewAction action) => Proposal is null ? "There is no proposal." : Check(Proposal, action);
+    public string? Refusal(ReviewAction action) => Proposal is null ? "There is no proposal." : ReviewSteps.Check(Proposal, action);
 
     public static ReviewView Compute(ReviewInput input)
     {
-        if (Limits.TooLarge(out var message, input.Base, input.Edits))
+        if (Limits.TooLarge(out var message, [input.Base, input.Edits, .. input.Actions.Select(action => action.Text)]))
         {
             return new ReviewView { TooLarge = true, Message = message };
         }
@@ -121,19 +184,14 @@ public sealed record ReviewView
             error = e.Message;
         }
 
-        var ignored = ImmutableArray.CreateBuilder<ReviewAction>();
+        var steps = ImmutableArray.CreateBuilder<ReviewStep>();
         foreach (var action in input.Actions)
         {
-            if (Check(proposal, action) is null)
-            {
-                proposal = Apply(proposal, action);
-            }
-            else
-            {
-                ignored.Add(action);
-            }
+            (proposal, var step) = ReviewSteps.Take(proposal, action);
+            steps.Add(step);
         }
 
+        var (pieces, shown) = ReviewPieces.Of(proposal);
         return new ReviewView
         {
             Error = error,
@@ -141,7 +199,9 @@ public sealed record ReviewView
             Report = proposal.Review(),
             Feedback = proposal.AnchorReport.ToFeedback(),
             Rendered = proposal.Render(input.Applied ? PendingPolicy.AsBase : PendingPolicy.AsProposed),
-            Ignored = ignored.ToImmutable(),
+            Steps = steps.ToImmutable(),
+            Pieces = pieces,
+            Shown = shown,
         };
     }
 
@@ -163,47 +223,4 @@ public sealed record ReviewView
 
         return (new Brief { Protect = input.Protect, Scope = input.Scope, Preserve = patterns.ToImmutable() }, error);
     }
-
-    private static bool Exists(Proposal proposal, ReviewAction action) => action.Kind switch
-    {
-        ReviewActionKind.AcceptIntent or ReviewActionKind.RejectIntent or ReviewActionKind.ReopenIntent or ReviewActionKind.Split
-            => proposal.Intents.Any(intent => intent.Id == action.Id),
-        _ => proposal.Changes.Any(change => change.Id == action.Id),
-    };
-
-    private static string? Check(Proposal proposal, ReviewAction action)
-    {
-        if (!Exists(proposal, action))
-        {
-            return $"There is no {(action.Kind >= ReviewActionKind.AcceptIntent ? "intent" : "change")} '{action.Id}'.";
-        }
-
-        string? reason;
-        var allowed = action.Kind switch
-        {
-            ReviewActionKind.Accept => proposal.CanAccept(action.Id, out reason),
-            ReviewActionKind.Reject => proposal.CanReject(action.Id, out reason),
-            ReviewActionKind.Modify => proposal.CanModify(action.Id, out reason),
-            ReviewActionKind.Reopen => proposal.CanReopen(action.Id, out reason),
-            ReviewActionKind.Choose => proposal.CanChoose(action.Id, out reason),
-            ReviewActionKind.AcceptIntent => proposal.CanAcceptIntent(action.Id, out reason),
-            ReviewActionKind.RejectIntent => proposal.CanRejectIntent(action.Id, out reason),
-            ReviewActionKind.ReopenIntent => proposal.CanReopenIntent(action.Id, out reason),
-            _ => proposal.CanSplit(action.Id, out reason),
-        };
-        return allowed ? null : reason;
-    }
-
-    private static Proposal Apply(Proposal proposal, ReviewAction action) => action.Kind switch
-    {
-        ReviewActionKind.Accept => proposal.Accept(action.Id),
-        ReviewActionKind.Reject => proposal.Reject(action.Id),
-        ReviewActionKind.Modify => proposal.Modify(action.Id, action.Text),
-        ReviewActionKind.Reopen => proposal.Reopen(action.Id),
-        ReviewActionKind.Choose => proposal.Choose(action.Id),
-        ReviewActionKind.AcceptIntent => proposal.AcceptIntent(action.Id),
-        ReviewActionKind.RejectIntent => proposal.RejectIntent(action.Id),
-        ReviewActionKind.ReopenIntent => proposal.ReopenIntent(action.Id),
-        _ => proposal.Split(action.Id),
-    };
 }

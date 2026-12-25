@@ -45,21 +45,31 @@ every conflict is resolved.
 
 ### Review
 
-The base text, and an agent's edits as the JSON document of [Agent edits](AGENT_EDITS.md). The tab parses the document
-with `AgentEditJson.Parse` (a syntax error shows its JSON path), anchors the edits with `Proposal.FromEdits` and the
-anchor options you set (white space, fuzzy and its threshold), and shows:
+A text with an agent's changes in place, and next to it what you can do with them. The tab opens on a short agreement;
+each scenario shows one possibility of [the review API](REVIEW.md):
 
-- **Report**: `Proposal.Review()`, the items that need attention first (see [Reviewing proposed changes](REVIEW.md)).
-- **Changes**: the changes by intent, with their state and how they were anchored, and the decisions: accept, reject,
-  modify and reopen a change or a whole intent, split an atomic intent, and choose between alternatives. A decision
-  the proposal does not allow is disabled, and its tooltip gives the library's reason.
-- **Feedback**: the text `AnchorReport.ToFeedback()` writes for the agent about the edits that did not anchor.
-- **Text**: the preview, or the text as applied, with every change marked; hover it to see the change, its intent and
-  its state.
+| Scenario | Shows |
+|---|---|
+| Decide on changes | Changes grouped by reason. Accept, reject or rewrite them, one by one or a whole reason at a time, split a reason, and choose between alternatives. |
+| Correct the agent | Edits that match two places or none, the [feedback](AGENT_EDITS.md#the-feedback-loop) for the agent, and its correction. |
+| The text changes | A colleague's new version of the text: decisions stay, and each change is moved, already made or out of date (see [Rebase](REVIEW_REBASE.md#rebase)). |
+| Two agents | The answers of two agents on one text: what both propose is there once, and conflicts become a choice (see [Merge proposals](REVIEW_REBASE.md#merge-proposals)). |
+| Set limits | A [brief](REVIEW_BRIEF.md) that protects a clause and the company names, and the changes that break it. |
 
-Under **Brief**, protect or scope a selection of the base, and add preserve patterns (one per line, a name, ` = ` and a
-regular expression); see [Briefs and the review report](REVIEW_BRIEF.md). The samples are the cases of the corpus the library's tests anchor:
-real answers of agents, including the ones that fail.
+**Next round** offers the later steps on every text, not only in their scenario. Each step and decision is in the
+**History**, and **Undo** takes back the last one. A decision the library does not allow is disabled, and its tooltip gives
+the library's reason.
+
+The views of the text:
+
+- **Changes**: every change in place, in whole words. Click one to go to its reason.
+- **Result**: the text with what you accepted. Point at a marked part to see which change wrote it.
+- **Input**: the text, the agent's answer as the JSON of [Agent edits](AGENT_EDITS.md), how edits are placed, and the
+  brief: protect a selection, allow changes only in a selection, or name patterns that must stay.
+- **C#**: the review as a program, with a link that runs it in the Code mode.
+- **Stored**: the review as [`ProposalJson`](REVIEW.md#storing-a-proposal) writes it.
+
+**Recorded agent answers** are the cases the library's tests anchor: real answers of agents, including the ones that fail.
 
 ## Code mode
 
@@ -77,7 +87,7 @@ The program runs on the page's thread: a program that never ends stops the page,
 ## Links
 
 The address always holds what you see: the mode and tab, the sample while you have not changed it, otherwise your texts
-(compressed) and the options you changed, merge resolutions and review decisions included. Copy it, or use **Copy
+(compressed) and the options you changed, merge resolutions and the steps of a review included. Copy it, or use **Copy
 link**, to share exactly that state. A link longer than 8,000 characters is flagged, because some chat tools and servers
 cut long links.
 

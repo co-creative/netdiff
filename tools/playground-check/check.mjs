@@ -79,7 +79,9 @@ try {
   // Every "Try it" link: opens its sample in the Code mode and prints what the page says.
   const links = tryItLinks();
   report(links.length > 0, `the site has ${links.length} "Try it" links`);
-  for (const link of links) {
+  // Four pages at a time: every link starts the runtime and the compiler afresh.
+  const queue = [...links];
+  const checkLinks = async page => { for (let link; (link = queue.shift());) {
     const url = new URL(link.href, base + link.page.replace(/\\/g, "/"));
     const code = decode(url.searchParams.get("code"));
     await page.open(url.toString());
@@ -94,7 +96,8 @@ try {
     const same = actual.length === expected.length && actual.every((line, i) => line === expected[i]);
     report(same && result.sample !== "" && result.exception === "", `${link.page}: ${result.sample || "(no sample)"}`,
       same ? "" : `prints ${JSON.stringify(actual)}, the page says ${JSON.stringify(expected)} ${result.exception}`);
-  }
+  } };
+  await Promise.all([page, ...await Promise.all([1, 2, 3].map(() => chrome.page()))].map(checkLinks));
 
   // Ctrl+Enter runs an edit, and the address holds it.
   await page.open(playground + "?mode=code");
@@ -142,29 +145,35 @@ try {
 
   const review = await visual(`?tab=review&base=${encode("one x two x three")}&edits=${encode('{"intents":[{"id":"i1","description":"d"}],"edits":[{"intentId":"i1","find":"x","replace":"X"}]}')}`,
     "(() => { const i = document.querySelector('.report .item'); return i ? i.textContent : null })()");
-  report(review?.includes("UnanchoredEdit") && review?.includes("e1"), "Review: an ambiguous edit is reported first", review);
+  report(review?.includes("without a place") && review?.includes("e1"), "Review: an ambiguous edit needs attention", review);
   const invalid = await visual(`?tab=review&base=${encode("text")}&edits=${encode("not json")}`, "document.querySelector('.results .error')?.textContent ?? null");
   report(invalid?.includes("errors"), "Review: invalid JSON shows the error", invalid);
 
-  // A Review sample: accept one change, reject another, and the link restores both.
-  await page.open(playground + "?tab=review&sample=" + "control-contract-payment-term.opus");
-  await page.waitFor("document.querySelector('.report') !== null", 60000);
-  await page.evaluate("[...document.querySelectorAll('.view-switch button')].find(b => b.textContent === 'Changes').click()");
-  await page.waitFor("document.querySelector('.change') !== null", 10000);
-  const decided = await page.evaluate(`(() => {
-    const enabled = [...document.querySelectorAll('.intent .actions button, .change .actions button')].filter(b => !b.disabled);
-    const accept = enabled.find(b => b.textContent === 'Accept all' || b.textContent === 'Accept');
-    accept?.click();
-    return accept?.textContent ?? null;
-  })()`);
-  await new Promise(resolve => setTimeout(resolve, 500));
+  // The Review tab as a reader uses it (review-tab-walkthrough): buttons by their text.
+  const press = text => page.evaluate(`(() => { const b = [...document.querySelectorAll('.playground button')].find(b => b.textContent.trim() === ${JSON.stringify(text)} && !b.disabled); b?.click(); return b !== undefined })()`);
+  const inPlace = "[...document.querySelectorAll('.in-place [role=button]')].map(x => x.className + ':' + x.textContent).join('|')";
+  const scenarioText = await visual("?tab=review", `(() => document.querySelector('.in-place') ? ${inPlace} : null)()`);
+  report(scenarioText?.startsWith("deleted pending:Buyer|inserted pending:Customer"), "Review: opens on a scenario with its changes in place", scenarioText);
+  report(await page.evaluate("document.querySelector('#tab-review').getAttribute('aria-selected') + document.querySelector('#tab-diff').getAttribute('aria-selected')") === "truefalse", "the selected tab is marked");
+  await press("Accept all 3");
+  await page.waitFor("document.querySelector('.change.accepted') !== null", 10000);
   const decidedLink = await page.evaluate("location.search");
-  const states = await page.evaluate("[...document.querySelectorAll('.change')].map(c => c.className).join('|')");
-  await page.open(playground + decidedLink);
-  await page.waitFor("document.querySelector('.report') !== null", 60000);
-  await page.evaluate("[...document.querySelectorAll('.view-switch button')].find(b => b.textContent === 'Changes').click()");
-  const restored = await page.waitFor("(() => { const c = [...document.querySelectorAll('.change')]; return c.length ? c.map(x => x.className).join('|') : null })()", 10000).catch(() => null);
-  report(decided !== null && decidedLink.includes("d=") && restored === states && states.includes("accepted"), "Review: a link restores the decisions", `${decided} ${decidedLink}`);
+  const restored = await visual(decidedLink, `(() => document.querySelector('.change.accepted') ? ${inPlace} : null)()`);
+  report(decidedLink.includes("d=") && restored?.includes("inserted accepted:Customer"), "Review: a link restores the decisions", decidedLink);
+  await press("Input");
+  const json = await page.waitFor("(() => { const e = document.querySelector('#review-edits .cm-content'); return e?.textContent.includes('intents') ? 'shown' : null })()", 10000).catch(() => null);
+  report(json === "shown", "Review: the agent's document is shown");
+  for (const [scenario, action, expected] of [["correct", "Send the correction", "every edit now has its place"], ["text-changed", "Use this text", "1 change out of date"], ["two-agents", "Add this answer", "1 conflict"]]) {
+    await visual("?tab=review&sample=" + scenario, "document.querySelector('.step') !== null || null");
+    await press(action);
+    const outcome = await page.waitFor("document.querySelector('.outcome, .results .error')?.textContent ?? null", 10000).catch(() => null);
+    report(outcome?.includes(expected), `Review: ${scenario}`, outcome);
+  }
+  await press("C#");
+  const program = await page.waitFor("document.querySelector('.document .run')?.href ?? null", 10000).catch(() => null);
+  await page.open(program);
+  const ran = await page.waitFor("(() => /ran/.test(document.querySelector('#status')?.textContent ?? '') ? document.querySelector('#output').textContent : null)()", 180000).catch(() => null);
+  report(ran?.startsWith("SERVICES AGREEMENT"), "Review: the C# program runs in the Code mode");
 
   // Offline after load (task 6.2): every request went to the site itself, and with the network off the Visual
   // mode still recomputes.

@@ -30,8 +30,8 @@ public sealed record VisualSample(VisualTab Tab, string Name, string Title, stri
 
 /// <summary>
 /// The playground's samples. Code samples are the C# examples of the documentation pages (embedded from docs/) that
-/// DocumentationSnippetTests runs (design D5). Visual samples are a few texts per tab; the Review tab's are the cases of
-/// the agent-edit corpus (embedded from the tests' corpus): real answers of agents, failures included.
+/// DocumentationSnippetTests runs (design D5). Visual samples are a few texts per tab; the Review tab's are its scenarios,
+/// then the cases of the agent-edit corpus (embedded from the tests' corpus): real answers of agents, failures included.
 /// </summary>
 internal static partial class Samples
 {
@@ -131,11 +131,13 @@ internal static partial class Samples
                 "Dear Customer,\nThe invoice is due in 30 days.\nKind regards\n",
                 "Dear customer,\nThe invoice is due in 45 days.\nKind regards,\nAccounts\n"),
         ];
+        samples.AddRange(ReviewScenarios.All.Select(scenario => new VisualSample(VisualTab.Review, scenario.Name, scenario.Title, scenario.Base, scenario.Edits)));
         samples.AddRange(ReviewSamples());
         return samples;
     }
 
     /// <summary>The cases of the agent-edit corpus: the base text and the agent's edits as recorded.</summary>
+    /// <remarks>The title names the task and the model that answered, so the answers to one task can be told apart.</remarks>
     private static IEnumerable<VisualSample> ReviewSamples()
     {
         const string prefix = "corpus/";
@@ -150,15 +152,31 @@ internal static partial class Samples
 
             var name = Path.GetFileNameWithoutExtension(resource[prefix.Length..]);
             var instruction = root.TryGetProperty("instruction", out var text) ? text.GetString() : null;
-            yield return new VisualSample(VisualTab.Review, name, instruction ?? name, baseText.GetString()!, Indent(edits));
+            yield return new VisualSample(VisualTab.Review, name, CorpusTitle(name, instruction), baseText.GetString()!, Indent(edits));
         }
+    }
+
+    private static string CorpusTitle(string name, string? instruction)
+    {
+        var model = name[(name.LastIndexOf('.') + 1)..];
+        var task = instruction ?? name;
+        return $"{(task.Length > 70 ? task[..67].TrimEnd() + "…" : task)} ({model})";
+    }
+
+    /// <summary>JSON as a person would type it: indented, without escapes that are not needed.</summary>
+    internal static JsonWriterOptions Indented { get; } = new() { Indented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
+    internal static string Indent(string json)
+    {
+        using var document = JsonDocument.Parse(json);
+        return Indent(document.RootElement);
     }
 
     // The agent's document as it would type it: indented, keys in their order.
     private static string Indent(JsonElement element)
     {
         using var buffer = new MemoryStream();
-        using (var writer = new Utf8JsonWriter(buffer, new JsonWriterOptions { Indented = true, Encoder = System.Text.Encodings.Web.JavaScriptEncoder.UnsafeRelaxedJsonEscaping }))
+        using (var writer = new Utf8JsonWriter(buffer, Indented))
         {
             element.WriteTo(writer);
         }

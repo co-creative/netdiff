@@ -26,7 +26,7 @@
     <div class="view-switch" role="tablist" aria-label="View">
       @foreach (var (key, title) in Views)
       {
-        <button type="button" role="tab" aria-selected="@(_shown == key)" @onclick="() => _shown = key">@title</button>
+        <button type="button" role="tab" aria-selected="@Aria.Bool(_shown == key)" @onclick="() => _shown = key">@title</button>
       }
     </div>
     @if (_view.Diffs is not null)

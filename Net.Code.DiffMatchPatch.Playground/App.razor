@@ -9,8 +9,8 @@
 
 <div class="mode-bar">
   <div class="mode-switch" role="group" aria-label="Mode">
-    <button type="button" aria-pressed="@(_state.Mode == PlaygroundMode.Visual)" @onclick="() => Update(_state with { Mode = PlaygroundMode.Visual })">Visual</button>
-    <button type="button" aria-pressed="@(_state.Mode == PlaygroundMode.Code)" @onclick="() => Update(_state with { Mode = PlaygroundMode.Code })">Code</button>
+    <button type="button" aria-pressed="@Aria.Bool(_state.Mode == PlaygroundMode.Visual)" @onclick="() => Update(_state with { Mode = PlaygroundMode.Visual })">Visual</button>
+    <button type="button" aria-pressed="@Aria.Bool(_state.Mode == PlaygroundMode.Code)" @onclick="() => Update(_state with { Mode = PlaygroundMode.Code })">Code</button>
   </div>
   <button type="button" class="copy-link" @onclick="CopyLink" title="Copy a link to what is shown">@_copied</button>
 </div>
@@ -29,7 +29,7 @@ else
   <nav class="visual-tabs" role="tablist" aria-label="Visual mode">
     @foreach (var tab in Enum.GetValues<VisualTab>())
     {
-      <button type="button" role="tab" id="tab-@tab.ToString().ToLowerInvariant()" aria-selected="@(_state.Tab == tab)" @onclick="() => Update(_state with { Tab = tab })">@tab</button>
+      <button type="button" role="tab" id="tab-@tab.ToString().ToLowerInvariant()" aria-selected="@Aria.Bool(_state.Tab == tab)" @onclick="() => Update(_state with { Tab = tab })">@tab</button>
     }
   </nav>
   <main class="playground visual" role="tabpanel" aria-labelledby="tab-@_state.Tab.ToString().ToLowerInvariant()">

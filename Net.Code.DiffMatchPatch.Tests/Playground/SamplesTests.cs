@@ -108,14 +108,15 @@ public sealed class SamplesTests
     }
 
     [Test]
-    public async Task The_review_samples_are_the_agent_edit_corpus_cases()
+    public async Task The_review_samples_are_the_scenarios_then_the_agent_edit_corpus_cases()
     {
         var corpus = Directory.EnumerateFiles(Path.Combine(AppContext.BaseDirectory, "Corpus", "AgentEdits"), "*.json")
             .Select(Path.GetFileNameWithoutExtension)
             .Where(name => name != "expected")
             .Order(StringComparer.Ordinal);
 
-        await Assert.That(Samples.VisualFor(VisualTab.Review).Select(sample => (string?)sample.Name)).IsEquivalentTo(corpus, CollectionOrdering.Matching);
+        await Assert.That(Samples.VisualFor(VisualTab.Review).Select(sample => (string?)sample.Name)).IsEquivalentTo(ReviewScenarios.All.Select(scenario => (string?)scenario.Name).Concat(corpus), CollectionOrdering.Matching);
+        await Assert.That(Samples.VisualFor(VisualTab.Review).Select(sample => sample.Title).Distinct().Count()).IsEqualTo(Samples.VisualFor(VisualTab.Review).Count());
         await Assert.That(Samples.VisualFor(VisualTab.Review)).All(sample => !(AgentEditJson.Parse(sample.B).HasErrors));
     }
 

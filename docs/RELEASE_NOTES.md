@@ -1,5 +1,15 @@
 # Release notes
 
+## Unreleased
+
+### Changed
+
+- **The playground's Review tab is new.** It opens on an agreement with an agent's changes in place, and shows in five scenarios what the review API does: deciding, correcting the agent, a text that changes during the review, two agents, and a brief. Every review can be undone step by step, shared by link and opened as a C# program. See [Playground](PLAYGROUND.md#review).
+
+### Fixed
+
+- The playground's Review tab did not show the agent's edits, and the playground did not mark the selected mode, tab and view.
+
 ## 2.0.1
 
 Released 2026-12-25.

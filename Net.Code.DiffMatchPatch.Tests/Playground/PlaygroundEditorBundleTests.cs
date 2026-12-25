@@ -69,6 +69,20 @@ public sealed partial class PlaygroundEditorBundleTests
         }
     }
 
+    // editor.js used json() without importing it: the Review tab's JSON editor never loaded.
+    [Test]
+    public async Task EditorScript_ImportsEveryBundleExportItUses()
+    {
+        var script = File.ReadAllText(Path.Combine(Bundle, "..", "..", "js", "editor.js"));
+        var import = Regex.Match(script, @"import \{(?<names>[^}]*)\} from");
+        var imported = import.Groups["names"].Value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+        var body = Regex.Replace(script[(import.Index + import.Length)..], @"//.*|/\*[\s\S]*?\*/|""[^""]*""", " ");
+        var exports = Regex.Matches(File.ReadAllText(Path.Combine(Tools, "src", "editor.js")), @"export \{(?<names>[^}]*)\}")
+            .SelectMany(match => match.Groups["names"].Value.Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries));
+
+        await Assert.That(exports.Where(name => Regex.IsMatch(body, $@"(?<![\w.]){name}\b(?!\s*:)")).Except(imported)).IsEmpty();
+    }
+
     private static async Task<Dictionary<string, string>> BundledPackages()
     {
         using var reader = new StreamReader(Path.Combine(Bundle, "editor.js"));

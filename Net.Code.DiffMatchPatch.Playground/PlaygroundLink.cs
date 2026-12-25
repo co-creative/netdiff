@@ -40,7 +40,7 @@ internal sealed record PlaygroundState(
 
     internal static PatchInput DefaultPatch => FromSample(Samples.DefaultFor(VisualTab.Patch), static s => new PatchInput(s.A, s.B, s.C));
 
-    internal static ReviewInput DefaultReview => FromSample(Samples.DefaultFor(VisualTab.Review), static s => new ReviewInput(s.A, s.B));
+    internal static ReviewInput DefaultReview => FromSample(Samples.DefaultFor(VisualTab.Review), ReviewInput.From);
 
     internal static MergeInput DefaultMerge => FromSample(Samples.DefaultFor(VisualTab.Merge), static s => new MergeInput(s.A, s.B, s.C));
 
@@ -65,7 +65,7 @@ internal static class PlaygroundLink
     private static readonly string[] Choices = ["o", "t", "ot", "to", "x"];
 
     // ReviewActionKind, in order.
-    private static readonly string[] Actions = ["a", "r", "m", "o", "c", "ai", "ri", "oi", "s"];
+    private static readonly string[] Actions = ["a", "r", "m", "o", "c", "ai", "ri", "oi", "s", "f", "b", "g"];
 
     public static bool IsLong(string query) => query.Length > LongLink;
 
@@ -128,7 +128,8 @@ internal static class PlaygroundLink
 
     private static void WriteReview(List<string> query, ReviewInput review)
     {
-        var defaults = new ReviewInput(string.Empty, string.Empty);
+        // A scenario's brief is its default (review-tab-walkthrough, design D5).
+        var defaults = ReviewInput.From(new VisualSample(VisualTab.Review, string.Empty, string.Empty, review.Base, review.Edits));
         Texts(query, VisualTab.Review, ("base", review.Base), ("edits", review.Edits));
         if (review.WhitespaceNormalization != defaults.WhitespaceNormalization)
         {
@@ -145,9 +146,9 @@ internal static class PlaygroundLink
             query.Add("ft=" + review.FuzzyThreshold.ToString("R", CultureInfo.InvariantCulture));
         }
 
-        Ranges(query, "protect", review.Protect);
-        Ranges(query, "scope", review.Scope);
-        if (!review.Preserve.IsEmpty)
+        Ranges(query, "protect", review.Protect, defaults.Protect);
+        Ranges(query, "scope", review.Scope, defaults.Scope);
+        if (!review.Preserve.SequenceEqual(defaults.Preserve))
         {
             // One pattern per line, name and expression separated by a tab; a name has neither.
             query.Add("p=" + Encode(string.Join("\n", review.Preserve.Select(p => p.Name.Replace('\t', ' ').Replace('\n', ' ') + "\t" + p.Pattern.Replace('\n', ' ')))));
@@ -158,7 +159,7 @@ internal static class PlaygroundLink
             query.Add("d=" + string.Join(',', review.Actions.Select(a => Actions[(int)a.Kind] + ":" + Uri.EscapeDataString(a.Id))));
             query.AddRange(review.Actions
                 .Select((action, index) => (action, index))
-                .Where(x => x.action.Kind == ReviewActionKind.Modify)
+                .Where(x => ReviewAction.HasText(x.action.Kind))
                 .Select(x => string.Create(CultureInfo.InvariantCulture, $"d{x.index}={Encode(x.action.Text)}")));
         }
 
@@ -168,9 +169,9 @@ internal static class PlaygroundLink
         }
     }
 
-    private static void Ranges(List<string> query, string name, ImmutableArray<TextRange> ranges)
+    private static void Ranges(List<string> query, string name, ImmutableArray<TextRange> ranges, ImmutableArray<TextRange> defaults)
     {
-        if (!ranges.IsEmpty)
+        if (!ranges.SequenceEqual(defaults))
         {
             query.Add(name + "=" + string.Join(',', ranges.Select(r => string.Create(CultureInfo.InvariantCulture, $"{r.Start}+{r.Length}"))));
         }
@@ -236,8 +237,8 @@ internal static class PlaygroundLink
                     },
                 };
             case VisualTab.Review:
-                var review = visual is not null ? new ReviewInput(visual.A, visual.B)
-                    : TryTexts(values, out var r, "base", "edits") ? new ReviewInput(r[0], r[1])
+                var review = visual is not null ? ReviewInput.From(visual)
+                    : TryTexts(values, out var r, "base", "edits") ? ReviewInput.From(new VisualSample(tab, string.Empty, string.Empty, r[0], r[1]))
                     : PlaygroundState.DefaultReview;
                 return state with
                 {
@@ -249,9 +250,9 @@ internal static class PlaygroundLink
                             && double.TryParse(ft, NumberStyles.Float, CultureInfo.InvariantCulture, out var threshold) && threshold is >= 0 and <= 1
                                 ? threshold
                                 : review.FuzzyThreshold,
-                        Protect = ReadRanges(values, "protect"),
-                        Scope = ReadRanges(values, "scope"),
-                        Preserve = ReadPreserve(values),
+                        Protect = values.ContainsKey("protect") ? ReadRanges(values, "protect") : review.Protect,
+                        Scope = values.ContainsKey("scope") ? ReadRanges(values, "scope") : review.Scope,
+                        Preserve = values.ContainsKey("p") ? ReadPreserve(values) : review.Preserve,
                         Actions = ReadActions(values),
                         Applied = Flag(values, "applied", false),
                     },
@@ -311,13 +312,13 @@ internal static class PlaygroundLink
             }
 
             var id = Uri.UnescapeDataString(item[(separator + 1)..]);
-            if ((ReviewActionKind)kind != ReviewActionKind.Modify)
+            if (!ReviewAction.HasText((ReviewActionKind)kind))
             {
                 actions.Add(new ReviewAction((ReviewActionKind)kind, id));
             }
             else if (values.TryGetValue("d" + actions.Count.ToString(CultureInfo.InvariantCulture), out var encoded) && TryDecode(encoded, out var text))
             {
-                actions.Add(new ReviewAction(ReviewActionKind.Modify, id, text));
+                actions.Add(new ReviewAction((ReviewActionKind)kind, id, text));
             }
         }
 

@@ -140,21 +140,63 @@ textarea { width: 100%; box-sizing: border-box; font-family: var(--mono); font-s
 .side { font-size: .75rem; color: var(--muted); font-weight: 650; }
 .choices { display: flex; flex-wrap: wrap; gap: .3rem 1rem; margin-top: .4rem; font-size: .85rem; }
 
-/* Review: intents with their changes, the text with provenance. */
-.intent { border: 1px solid var(--line); border-radius: 10px; padding: .6rem; display: grid; gap: .4rem; }
-.intent header { display: flex; flex-wrap: wrap; gap: .4rem .7rem; align-items: baseline; }
-.change { display: grid; gap: .3rem; }
-.change.focus, .provenance mark.focus { outline: 2px solid var(--accent); }
-.change .id { font: 700 .82rem var(--mono); }
-.change .edit { font: .82rem/1.5 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
-.change .actions button, .intent .actions button { font-size: .78rem; padding: .15rem .5rem; }
-.change.accepted, .change.modified { border-left: 4px solid var(--ins-ink); }
-.change.rejected, .change.stale { border-left: 4px solid var(--del-ink); opacity: .8; }
-.provenance mark { background: color-mix(in srgb, var(--accent) 22%, transparent); color: inherit; border-bottom: 2px solid var(--accent); }
-.provenance mark.accepted, .provenance mark.modified { background: var(--ins-bg); border-bottom-color: var(--ins-ink); }
+/* Review: the scenario on top, the text with its changes in place, and the review next to it. */
+.playground.visual:has(> .review-head) { grid-template-columns: minmax(380px, 1.15fr) minmax(360px, 1fr); grid-template-rows: auto minmax(0, 1fr); }
+.review-head { grid-column: 1 / -1; }
+.review-head .toolbar { justify-content: space-between; }
+.review-head label { flex-wrap: wrap; max-width: 100%; }
+.review-head select { max-width: min(20rem, 100%); }
+.scenarios { display: flex; flex-wrap: wrap; gap: .4rem; }
+.playground .scenarios button { border-radius: 999px; padding: .35rem .9rem; }
+.playground .scenarios button[aria-pressed=true] { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
+.about { margin: 0; max-width: 62rem; line-height: 1.5; color: var(--text); }
+.review h3 { margin: .7rem 0 0; font-size: .95rem; color: var(--heading); }
+.document > .marked { flex: 1 0 auto; font-family: inherit; font-size: .98rem; line-height: 1.85; padding: 1.1rem 1.3rem; }
+.document > .output { white-space: pre-wrap; overflow-wrap: anywhere; min-height: 12rem; }
+.document .text-input { flex: 1 0 12rem; }
+.document .run { font-weight: 650; }
+
+.in-place [role=button] { cursor: pointer; border-radius: 3px; padding: .08rem .15rem; }
+.in-place .deleted { background: var(--del-bg); color: var(--del-ink); text-decoration: line-through; }
+.in-place .inserted { background: var(--ins-bg); color: var(--ins-ink); text-decoration: underline; }
+.in-place .accepted, .in-place .modified { font-weight: 650; }
+.in-place .deleted.accepted, .in-place .deleted.modified { font-weight: 400; opacity: .55; }
+.in-place .kept { border-bottom: 1px dotted var(--muted); }
+.in-place .alternative { border: 1px dashed var(--ins-ink); margin-left: .25rem; text-decoration: none; }
+.in-place .focus, .change.focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+
+.progress { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.progress progress { flex: 1 1 6rem; min-width: 4rem; height: .5rem; accent-color: var(--accent); }
+.outcome { margin: 0; padding: .55rem .8rem; border-radius: 8px; font-size: .9rem; border: 1px solid color-mix(in srgb, var(--ins-ink) 45%, var(--line)); background: color-mix(in srgb, var(--ins-bg) 55%, var(--panel)); }
+.review .item { display: flex; flex-wrap: wrap; gap: .1rem .5rem; }
+.review .item strong { flex: 1 0 100%; color: var(--heading); }
+.review .next { justify-content: flex-start; gap: .5rem; }
+.review .next button[aria-expanded=true] { border-color: var(--accent); color: var(--accent); }
+.step { display: grid; gap: .5rem; padding: .7rem .8rem; border: 1px solid var(--accent); border-radius: 10px; }
+.step .feedback { flex: none; max-height: 12rem; min-height: 0; white-space: pre-wrap; }
+.playground label.stacked { display: grid; gap: .3rem; justify-items: stretch; color: var(--heading); font-size: .85rem; font-weight: 650; }
+.stacked .hint { font-weight: 400; }
+
+.intent { border: 1px solid var(--line); border-radius: 10px; padding: .7rem .8rem; display: grid; gap: .45rem; }
+.intent header { display: flex; gap: .7rem; align-items: baseline; justify-content: space-between; }
+.intent .actions { flex-wrap: wrap; }
+.badge { flex: none; font-size: .75rem; font-weight: 650; padding: .1rem .5rem; border-radius: 999px; color: var(--muted); border: 1px solid var(--line-strong); }
+.badge.accepted, .badge.partial, .badge.modified { color: var(--ins-ink); background: var(--ins-bg); border-color: transparent; }
+.badge.rejected, .badge.stale { color: var(--del-ink); background: var(--del-bg); border-color: transparent; }
+.change { display: flex; flex-wrap: wrap; gap: .4rem .7rem; align-items: center; }
+.playground .change button.edit { flex: 1 1 9rem; text-align: left; font-weight: 400; border: 0; background: none; padding: .1rem 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+.change .edit del, .change .edit ins { padding: 0 .15rem; border-radius: 3px; }
+.change .actions button, .intent .actions button { font-size: .8rem; padding: .2rem .6rem; }
+.change .modify { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.change .modify label { display: inline-flex; align-items: center; gap: .15rem; }
+.history { margin: 0; padding-left: 1.4rem; font-size: .88rem; line-height: 1.6; }
+.history .refused { color: var(--muted); text-decoration: line-through; }
+.history .hint { display: block; text-decoration: none; }
+.provenance mark { background: var(--ins-bg); color: inherit; border-bottom: 2px solid var(--ins-ink); }
+.brief { display: grid; gap: .4rem; }
 .brief summary span, .editor span { color: var(--muted); font-weight: 400; }
 
 @media (max-width: 900px) {
-  .playground, .playground.visual { grid-template-columns: 1fr; overflow: auto; }
+  .playground, .playground.visual, .playground.visual:has(> .review-head) { grid-template-columns: 1fr; grid-template-rows: none; overflow: auto; }
   .sides { grid-template-columns: 1fr; }
 }

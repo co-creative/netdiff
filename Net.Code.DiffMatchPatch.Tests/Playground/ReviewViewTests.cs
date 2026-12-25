@@ -1,5 +1,7 @@
 #nullable enable
 
+using System;
+using System.Collections.Generic;
 using System.Collections.Immutable;
 using System.Linq;
 using System.Threading.Tasks;
@@ -163,7 +165,7 @@ public sealed class ReviewViewTests
             Actions = [new ReviewAction(ReviewActionKind.Accept, "c9"), new ReviewAction(ReviewActionKind.Accept, "c1"), new ReviewAction(ReviewActionKind.RejectIntent, "i1")],
         });
 
-        await Assert.That(view.Ignored.Length).IsEqualTo(2);
+        await Assert.That(view.Ignored.Count()).IsEqualTo(2);
         foreach (var change in view.Proposal!.Changes)
             await Assert.That(change.State).IsEqualTo(ChangeState.Rejected);
     }
@@ -179,6 +181,69 @@ public sealed class ReviewViewTests
 
         await Assert.That(view.Rendered!.Text).IsEqualTo("alpha beta Omega");
     }
+
+    [Test]
+    [Arguments("The Buyer pays.", "Buyer", "Customer", "The |-Buyer|+Customer| pays.")]
+    [Arguments("EUR 50,000.", "EUR 50,000", "EUR 100,000", "EUR |-50,000|+100,000|.")]
+    [Arguments("at 8% a year", "8%", "5%", "at |-8%|+5%| a year")]
+    [Arguments("one two", "one two", "one new two", "one |+new |two")]
+    [Arguments("cats", "cats", "cat", "-cats|+cat")]
+    [Arguments("a b c", "b ", "", "a |-b |c")]
+    public async Task Changes_are_shown_in_place_as_whole_words(string text, string find, string replace, string expected)
+    {
+        var view = ReviewView.Compute(new ReviewInput(text, $$"""
+            { "intents": [{ "id": "i1", "description": "x" }], "edits": [{ "intentId": "i1", "find": "{{find}}", "replace": "{{replace}}" }] }
+            """));
+
+        await Assert.That(Show(view)).IsEqualTo(expected);
+    }
+
+    [Test]
+    public async Task A_rejected_change_shows_the_text_it_leaves()
+    {
+        var view = ReviewView.Compute(new ReviewInput("alpha beta omega", TwoEdits) { Actions = [new ReviewAction(ReviewActionKind.RejectIntent, "i1")] });
+
+        await Assert.That(Show(view)).IsEqualTo("=alpha| beta |=omega");
+    }
+
+    [Test]
+    [MethodDataSource(nameof(ReviewSamples))]
+    public async Task The_pieces_without_insertions_are_the_base_and_without_deletions_the_result(string name)
+    {
+        var input = ReviewInput.From(Samples.FindVisual(VisualTab.Review, name)!);
+        var view = ReviewView.Compute(input);
+
+        await Assert.That(string.Concat(view.Pieces.Where(p => p.Kind != PieceKind.Inserted).Select(p => p.Text))).IsEqualTo(input.Base);
+        if (view.Proposal!.ChoiceGroups.IsEmpty)
+            await Assert.That(string.Concat(view.Pieces.Where(p => p.Kind != PieceKind.Deleted).Select(p => p.Text))).IsEqualTo(view.Proposal.Preview());
+    }
+
+    [Test]
+    public async Task A_later_round_the_library_refuses_says_why_and_changes_nothing()
+    {
+        var input = new ReviewInput("alpha beta omega", TwoEdits);
+        var view = ReviewView.Compute(input with
+        {
+            Actions = [ReviewAction.Correct("not json"), ReviewAction.Correct("""[{ "id": "e9", "intentId": "i1", "find": "beta", "replace": "x" }]"""), ReviewAction.SecondAgent("{")],
+        });
+
+        await Assert.That(view.Steps).All(step => step.Problem is { Length: > 0 });
+        await Assert.That(view.Steps[1].Problem).Contains("e9");
+        await Assert.That(view.Proposal!.Apply()).IsEqualTo(ReviewView.Compute(input).Proposal!.Apply());
+    }
+
+    [Test]
+    public async Task A_third_agent_gets_a_prefix_of_its_own()
+    {
+        var third = TwoEdits.Replace("ALPHA", "Alpha");
+        var view = ReviewView.Compute(new ReviewInput("alpha beta omega", TwoEdits) { Actions = [ReviewAction.SecondAgent(TwoEdits), ReviewAction.SecondAgent(third)] });
+
+        await Assert.That(view.Ignored).IsEmpty();
+        await Assert.That(view.Proposal!.Intents.Select(intent => intent.Id)).IsEquivalentTo(["i1", "a2-i1", "a3-i1"], CollectionOrdering.Matching);
+    }
+
+    private static string Show(ReviewView view)
+        => string.Join("|", view.Pieces.Select(piece => piece.Kind switch { PieceKind.Deleted => "-", PieceKind.Inserted => "+", PieceKind.Kept => "=", _ => "" } + piece.Text));
 
     public static IEnumerable<string> ReviewSamples()
     {

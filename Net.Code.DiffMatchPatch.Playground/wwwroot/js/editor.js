@@ -5,7 +5,7 @@ import {
   EditorState, EditorView, keymap, lineNumbers, highlightActiveLine, highlightActiveLineGutter, highlightSpecialChars,
   drawSelection, defaultKeymap, history, historyKeymap, searchKeymap, highlightSelectionMatches, closeBrackets,
   closeBracketsKeymap, lintKeymap, lintGutter, setDiagnostics, StreamLanguage, syntaxHighlighting, indentOnInput,
-  bracketMatching, classHighlighter, csharp,
+  bracketMatching, classHighlighter, csharp, json,
 } from "../lib/codemirror/editor.js";
 
 let bridge = null;

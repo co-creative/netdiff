@@ -266,4 +266,30 @@ public sealed class PlaygroundLinkTests
 
         await Assert.That(PlaygroundLink.ToQuery(PlaygroundState.Default with { Tab = VisualTab.Review, Review = new ReviewInput(sample.A, sample.B) })).IsEqualTo("?tab=review");
     }
+
+    [Test]
+    public async Task Later_rounds_round_trip_with_their_texts()
+    {
+        var input = PlaygroundState.DefaultReview with
+        {
+            Actions = [ReviewAction.Correct("[1]"), new ReviewAction(ReviewActionKind.Accept, "c1"), ReviewAction.Rebase("new\ntext"), ReviewAction.SecondAgent("{ }")],
+        };
+
+        var parsed = PlaygroundLink.Parse(PlaygroundLink.ToQuery(PlaygroundState.Default with { Tab = VisualTab.Review, Review = input })).Review;
+
+        await Assert.That(parsed.Actions.AsEnumerable()).IsEquivalentTo(input.Actions.AsEnumerable(), CollectionOrdering.Matching);
+    }
+
+    [Test]
+    public async Task A_scenario_opens_with_its_brief_and_a_link_keeps_a_changed_one()
+    {
+        var opened = PlaygroundLink.Parse("?tab=review&sample=brief");
+        await Assert.That(opened.Review.Protect).HasSingleItem();
+        await Assert.That(opened.Review.Preserve).HasSingleItem();
+        await Assert.That(PlaygroundLink.ToQuery(opened)).IsEqualTo("?tab=review&sample=brief");
+
+        var cleared = PlaygroundLink.Parse(PlaygroundLink.ToQuery(opened with { Review = opened.Review with { Protect = [], Preserve = [] } }));
+        await Assert.That(cleared.Review.Protect).IsEmpty();
+        await Assert.That(cleared.Review.Preserve).IsEmpty();
+    }
 }
