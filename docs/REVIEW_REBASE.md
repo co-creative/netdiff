@@ -39,7 +39,7 @@ Console.WriteLine(result.Proposal.Apply()); // Note: The Purchaser shall pay wit
 Console.WriteLine(result.Proposal.GetChange("c1").State); // Accepted
 ```
 
-A stale change keeps its replacement and gets `StaleRange`, where its text was in the new base. It can only be rejected: the reviewer sees it in the [review report](REVIEW_BRIEF.md#the-review-report) and decides whether to ask the agent again.
+A stale change keeps its replacement and gets `StaleRange`, where its text was in the old base. It can only be rejected: the reviewer sees it in the [review report](REVIEW_BRIEF.md#the-review-report) and decides whether to ask the agent again.
 
 Re-anchoring looks for the text the change replaced, exactly, in the new base. It moves the change only when the text occurs once and the place is free, and can be turned off with `RebaseOptions.Reanchor`. Edits that did not anchor in the old base, and intent regions, are tried again on the new base. The brief's ranges are mapped too; a range whose text was deleted is removed and listed in `RemovedBriefRanges`, so the person can set the brief again.
 
@@ -78,9 +78,9 @@ When the base is an `AttributedText`, such as the rendered text of an earlier ro
 
 ## Merge proposals
 
-`Merge(other)` combines two proposals over the same base. Both must have the same `BaseHash`, and their change and intent ids must differ: give each agent its own prefix. The result keeps this proposal's id and has:
+`Merge(other)` combines two proposals over the same base. Both must have the same `BaseHash`, and their ids must differ. The answers of two agents number their intents, changes and edits alike, so give one of them its own prefix with `WithIdPrefix`: `c1` becomes `b-c1`, and the feedback for the agents names `b-e1`. The result keeps this proposal's id and has:
 
-- the intents and changes of both, with their decisions;
+- the intents and changes of both, with their decisions, and the edits of both that did not anchor;
 - the changes that both proposed (same place, same replacement) once; the other proposal's copies are in `Duplicates`;
 - overlapping changes of the two proposals in a choice group, an existing one or a new one with the key `"merge-1"`, `"merge-2"`, ...: the reviewer chooses between them. Their accepted and modified decisions are reset, because there is now a choice to make;
 - the union of both briefs.
@@ -90,14 +90,14 @@ using Net.Code.DiffMatchPatch.Review;
 
 const string contract = "The Buyer shall pay within 30 days.";
 
-var first = Proposal.FromChanges(contract, [new Intent("a1", "Longer term")], [new ProposedChange("a-c1", "a1", 27, 2, "45")]);
-var second = Proposal.FromChanges(contract,
-    [new Intent("b1", "Longer term"), new Intent("b2", "Rename")],
-    [new ProposedChange("b-c1", "b1", 27, 2, "60"), new ProposedChange("b-c2", "b2", 4, 5, "Purchaser")]);
+var first = Proposal.FromEdits(contract, [new Intent("i1", "Longer term")], [new AgentEdit("i1", "30 days", "45 days")]);
+var second = Proposal.FromEdits(contract,
+    [new Intent("i1", "Longer term"), new Intent("i2", "Rename")],
+    [new AgentEdit("i1", "30 days", "60 days"), new AgentEdit("i2", "Buyer", "Purchaser")]);
 
-var merged = first.Merge(second).Proposal;
+var merged = first.Merge(second.WithIdPrefix("b-")).Proposal;
 
 var group = merged.ChoiceGroups[0];
-Console.WriteLine($"{group.Key}: {string.Join(", ", group.ChangeIds)}"); // merge-1: a-c1, b-c1
-Console.WriteLine(merged.Choose("b-c1").AcceptIntent("b2").Apply()); // The Purchaser shall pay within 60 days.
+Console.WriteLine($"{group.Key}: {string.Join(", ", group.ChangeIds)}"); // merge-1: c1, b-c2
+Console.WriteLine(merged.Choose("b-c2").AcceptIntent("b-i2").Apply()); // The Purchaser shall pay within 60 days.
 ```

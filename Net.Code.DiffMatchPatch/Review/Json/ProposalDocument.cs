@@ -67,6 +67,7 @@ internal sealed class AnchorOptionsDocument
     public bool AllowFuzzy { get; set; }
     public double MatchThreshold { get; set; } = 0.5;
     public int MaxCandidates { get; set; } = 5;
+    public string? Granularity { get; set; }
 }
 
 internal sealed class BriefDocument

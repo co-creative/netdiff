@@ -8,6 +8,7 @@ internal static class JsonNames
     public static readonly string[] ChangeStates = ["pending", "accepted", "modified", "rejected", "superseded", "stale", "alreadyApplied"];
     public static readonly string[] Cohesions = ["atomic", "divisible"];
     public static readonly string[] Associations = ["before", "after"];
+    public static readonly string[] Granularities = ["character", "word", "line"];
     public static readonly string[] AnchorMethods = ["exact", "whitespaceNormalized", "fuzzy"];
     public static readonly string[] UnanchoredReasons = ["notFound", "ambiguous", "occurrenceOutOfRange", "overlaps", "unknownIntent"];
     public static readonly string[] UnrealisedClaimReasons = ["notInTarget", "notAnchored"];

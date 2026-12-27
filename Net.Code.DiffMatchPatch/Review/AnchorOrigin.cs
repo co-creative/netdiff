@@ -4,7 +4,7 @@ namespace Net.Code.DiffMatchPatch.Review;
 
 /// <summary>
 /// Where a <see cref="ProposedChange"/> came from: the <see cref="AgentEdit"/> it was anchored from, how and where.
-/// The change itself is narrowed to the part that differs; the matched range is the whole of <c>Before + Find + After</c>.
+/// The change itself is narrowed to the part that differs (<see cref="AnchorOptions.Granularity"/>); the matched range is the whole of <c>Before + Find + After</c>.
 /// </summary>
 /// <param name="Edit">The edit, with its id.</param>
 /// <param name="Method">The method that anchored it.</param>

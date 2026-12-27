@@ -282,7 +282,7 @@ public class RebaseTests
 
         await Assert.That(result.Proposal.UnanchoredEdits).IsEmpty();
         var change = await Assert.That(result.Proposal.Changes).HasSingleItem();
-        await Assert.That((change.Start, change.Length, change.NewText)).IsEqualTo((4, 4, "Purchas"));
+        await Assert.That((change.Start, change.Length, change.NewText)).IsEqualTo((4, 6, "Purchaser"));
     }
 
     [Test]

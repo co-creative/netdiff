@@ -29,6 +29,21 @@ public sealed record AnchorOptions
         init => field = value is >= 0 and <= 1 ? value : throw new ArgumentOutOfRangeException(nameof(MatchThreshold), value, "Must be between 0 and 1.");
     } = 0.5;
 
+    /// <summary>
+    /// What a change keeps of an edit: the part of <see cref="AgentEdit.Find"/> that differs from
+    /// <see cref="AgentEdit.Replace"/>, in whole words by default (<see cref="DiffGranularity.Word"/>), so that a reviewer
+    /// rewrites words and not parts of them; or in characters or whole lines. A change never reaches outside
+    /// <see cref="AgentEdit.Find"/>.
+    /// </summary>
+    /// <exception cref="ArgumentOutOfRangeException">The value is not defined.</exception>
+    public DiffGranularity Granularity
+    {
+        get;
+        init => field = value is DiffGranularity.Character or DiffGranularity.Word or DiffGranularity.Line
+            ? value
+            : throw new ArgumentOutOfRangeException(nameof(Granularity), value, "Unknown granularity.");
+    } = DiffGranularity.Word;
+
     /// <summary>The most candidates listed for an edit that does not anchor; 5 by default.</summary>
     /// <exception cref="ArgumentOutOfRangeException">The value is negative.</exception>
     public int MaxCandidates

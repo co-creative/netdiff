@@ -2,12 +2,19 @@
 
 ## Unreleased
 
+### New
+
+- **Two agents' answers can be merged.** `Proposal.WithIdPrefix("b-")` puts a prefix before the ids of a proposal's intents, changes and edits and before its choice keys: `first.Merge(second.WithIdPrefix("b-"))`. Without it, two proposals made with `FromEdits` both have a change `c1` and `Merge` refuses them. See [Merge proposals](REVIEW_REBASE.md#merge-proposals).
+
 ### Changed
 
+- **The review API keeps whole words** (experimental API). A change made from an agent's edit covers the words that differ, not the characters: `"Buyer"` to `"Customer"` was stored as `"Buy"` to `"Custom"`, so a reviewer could not rewrite it to `"Client"` with `Modify`. The new `AnchorOptions.Granularity` is `Word` by default; `Character` gives the changes of 2.0. The text with every change accepted is the same, but offsets, lengths and `NewText` can differ, and two edits inside one word now overlap. Stored proposals load unchanged.
+- **`Merge` refuses two unanchored edits with the same id** (experimental API). It accepted them, and correcting one with `Reanchor` then dropped the other.
 - **The playground's Review tab is new.** It opens on an agreement with an agent's changes in place, and shows in five scenarios what the review API does: deciding, correcting the agent, a text that changes during the review, two agents, and a brief. Every review can be undone step by step, shared by link and opened as a C# program. See [Playground](PLAYGROUND.md#review).
 
 ### Fixed
 
+- `Merge` could leave an unanchored edit naming a change (`OverlapsChangeId`) that was left out as a duplicate; it now names the change that was kept.
 - The playground's Review tab did not show the agent's edits, and the playground did not mark the selected mode, tab and view.
 
 ## 2.0.1

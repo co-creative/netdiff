@@ -39,7 +39,7 @@ foreach (var violation in proposal.Review().Violations)
 {
     Console.WriteLine($"{violation.Kind} ({violation.RuleName}): {violation.Message}");
 }
-// Protected (protect): The change 'c1' at line 1, column 19 changes the protected text "1. Parties: Acme Ltd.".
+// Protected (protect): The change 'c1' at line 1, column 18 changes the protected text "1. Parties: Acme Ltd.".
 // PatternChanged (amounts and terms): The change 'c2' at line 2, column 20 changes or introduces a match of the preserved pattern 'amounts and terms'.
 ```
 

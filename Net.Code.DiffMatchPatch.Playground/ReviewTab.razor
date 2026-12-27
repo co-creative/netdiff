@@ -332,7 +332,7 @@
               <label>@before<input type="text" aria-label="Your wording" value="@text" @onchange="e => _modifying[change.Id] = (string)e.Value!" />@after</label>
               <button type="button" class="primary" @onclick="() => Decide(new ReviewAction(ReviewActionKind.Modify, change.Id, _modifying[change.Id]))">Use my wording</button>
               <button type="button" @onclick="() => _modifying.Remove(change.Id)">Cancel</button>
-              @if (before.Length + after.Length > 0) { <span class="hint">The change is only the part in the box: the library keeps the letters that stay the same out of it.</span> }
+              @if (before.Length + after.Length > 0) { <span class="hint">The change is only the part in the box: the library keeps the text that stays the same out of it.</span> }
             </span>
           }
         </li>

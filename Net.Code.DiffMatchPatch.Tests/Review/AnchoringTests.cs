@@ -258,6 +258,7 @@ public partial class AnchoringTests
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => Occurrence.Nth(0));
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new AnchorOptions { MatchThreshold = 1.5 });
         Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new AnchorOptions { MaxCandidates = -1 });
+        Assert.ThrowsExactly<ArgumentOutOfRangeException>(() => new AnchorOptions { Granularity = (DiffGranularity)9 });
     }
 
     [Test]
@@ -314,7 +315,52 @@ public partial class AnchoringTests
         var change = await Assert.That(p.Changes).HasSingleItem();
         await Assert.That(change.Origin!.Method).IsEqualTo(AnchorMethod.WhitespaceNormalized);
         await Assert.That((change.Origin.MatchStart, change.Origin.MatchLength)).IsEqualTo((5, 9));
-        await Assert.That((change.Start, change.Length, change.NewText)).IsEqualTo((5, 4, "1"));
+        await Assert.That((change.Start, change.Length, change.NewText)).IsEqualTo((5, 5, "1\n"));
+    }
+
+    [Test]
+    [Arguments(DiffGranularity.Word, 4, 5, "Customer")]
+    [Arguments(DiffGranularity.Character, 4, 3, "Custom")]
+    [Arguments(DiffGranularity.Line, 0, 15, "The Customer pays.")]
+    public async Task AChangeKeepsWholeTokens(DiffGranularity granularity, int start, int length, string newText)
+    {
+        var p = Anchor("The Buyer pays.", new AnchorOptions { Granularity = granularity }, new AgentEdit("i1", "The Buyer pays.", "The Customer pays."));
+
+        var change = await Assert.That(p.Changes).HasSingleItem();
+        await Assert.That((change.Start, change.Length, change.NewText)).IsEqualTo((start, length, newText));
+        await Assert.That(p.Preview()).IsEqualTo("The Customer pays.");
+    }
+
+    [Test]
+    public async Task AReviewerRewritesAWholeWord()
+    {
+        var p = Anchor("The Buyer pays.", null, new AgentEdit("i1", "Buyer", "Customer"));
+
+        await Assert.That(p.Modify("c1", "Client").Apply()).IsEqualTo("The Client pays.");
+    }
+
+    [Test]
+    [Arguments("a b a", "a a", 2, 2, "")]
+    [Arguments("a a", "a b a", 2, 0, "b ")]
+    [Arguments("x", "", 0, 1, "")]
+    [Arguments("uy", "uys", 0, 2, "uys")]
+    public async Task CommonWordsAtTheEndsAreLeftOut(string find, string replace, int start, int length, string newText)
+    {
+        var p = Anchor(find, null, new AgentEdit("i1", find, replace));
+
+        var change = await Assert.That(p.Changes).HasSingleItem();
+        await Assert.That((change.Start, change.Length, change.NewText)).IsEqualTo((start, length, newText));
+        await Assert.That(p.Preview()).IsEqualTo(replace);
+    }
+
+    [Test]
+    public async Task AChangeStaysInsideTheTextToFind()
+    {
+        var p = Anchor("The Buyers pay.", null, new AgentEdit("i1", "Buyer", "Customer"));
+
+        var change = await Assert.That(p.Changes).HasSingleItem();
+        await Assert.That((change.Start, change.Length)).IsEqualTo((4, 5));
+        await Assert.That(p.Preview()).IsEqualTo("The Customers pay.");
     }
 
     [Test]
@@ -412,7 +458,7 @@ public partial class AnchoringTests
 
         var change = await Assert.That(p.Changes).HasSingleItem();
         await Assert.That((change.Origin!.Method, change.Origin.MatchStart, change.Origin.Occurrence)).IsEqualTo((AnchorMethod.Fuzzy, 16, 2));
-        await Assert.That((change.Start, change.Length, change.NewText)).IsEqualTo((24, 1, "5"));
+        await Assert.That((change.Start, change.Length, change.NewText)).IsEqualTo((23, 2, "45"));
     }
 
     [Test]

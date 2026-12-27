@@ -70,6 +70,24 @@ public class ProposalJsonTests
     }
 
     [Test]
+    [Arguments(null, 3)]
+    [Arguments("character", 3)]
+    [Arguments("word", 5)]
+    public async Task TheGranularityOfTheAnchoringIsStored(string? stored, int length)
+    {
+        var p = Proposal.FromEdits("The Buyer pays.", [new Intent("i1", "Rename")], [new AgentEdit("i1", "Vendor", "Customer")]);
+        var root = JsonNode.Parse(ProposalJson.Serialize(p))!;
+        await Assert.That((string?)root["anchorOptions"]!["granularity"]).IsEqualTo("word");
+
+        // A document of 2.0 has none, and its changes are in characters.
+        if (stored is null) root["anchorOptions"]!.AsObject().Remove("granularity");
+        else root["anchorOptions"]!["granularity"] = stored;
+        var corrected = ProposalJson.Deserialize(root.ToJsonString()).Reanchor([new AgentEdit("i1", "Buyer", "Customer") { Id = "e1" }]);
+
+        await Assert.That(corrected.Changes[0].Length).IsEqualTo(length);
+    }
+
+    [Test]
     public async Task TheFormatIsCamelCaseWithStringEnums()
     {
         var root = JsonNode.Parse(ProposalJson.Serialize(Rich()))!;

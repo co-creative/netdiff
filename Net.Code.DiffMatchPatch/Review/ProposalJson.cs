@@ -47,6 +47,7 @@ public static class ProposalJson
                 AllowFuzzy = details.Options.AllowFuzzy,
                 MatchThreshold = details.Options.MatchThreshold,
                 MaxCandidates = details.Options.MaxCandidates,
+                Granularity = JsonNames.Name(JsonNames.Granularities, details.Options.Granularity),
             },
             Brief = proposal.Brief.IsEmpty ? null : new BriefDocument
             {
@@ -281,6 +282,10 @@ public static class ProposalJson
                     AllowFuzzy = optionsDocument.AllowFuzzy,
                     MatchThreshold = optionsDocument.MatchThreshold,
                     MaxCandidates = optionsDocument.MaxCandidates,
+                    // 2.0 did not write it: its changes were narrowed to characters.
+                    Granularity = optionsDocument.Granularity is null
+                        ? DiffGranularity.Character
+                        : Enum<DiffGranularity>(JsonNames.Granularities, optionsDocument.Granularity, "$.anchorOptions.granularity"),
                 }),
                 Brief = document.Brief is null ? Brief.Empty : ReadBrief(document.Brief, text.Length),
                 Unanchored = Items(document.UnanchoredEdits, "$.unanchoredEdits", (u, path) => new UnanchoredEdit(

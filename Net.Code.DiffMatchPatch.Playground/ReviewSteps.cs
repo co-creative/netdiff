@@ -124,17 +124,13 @@ internal static class ReviewSteps
             => result.Changes.Count(change => change.Outcome == outcome) is var n and > 0 ? $"{Count(n, "change")} {text}" : null;
     }
 
-    // FromEdits numbers every proposal's changes c1, c2, ..., and Merge refuses equal ids: the other agent's intents and
-    // changes get a prefix (design D3).
+    // FromEdits numbers every proposal's changes c1, c2, ..., and Merge refuses equal ids: the other agent's intents, changes
+    // and edits get a prefix.
     private static (Proposal, string) SecondAgent(Proposal proposal, string document)
     {
         var answer = Parse(document);
         var prefix = NextPrefix(proposal);
-        var placed = Proposal.FromEdits(proposal.Base, answer.Intents, answer.Edits);
-        var other = Proposal.FromChanges(
-            proposal.Base,
-            placed.Intents.Select(intent => intent with { Id = prefix + intent.Id, Requires = [.. intent.Requires.Select(id => prefix + id)] }),
-            placed.Changes.Select(change => change with { Id = prefix + change.Id, IntentId = prefix + change.IntentId }));
+        var other = Proposal.FromEdits(proposal.Base, answer.Intents, answer.Edits).WithIdPrefix(prefix);
         var before = proposal.ChoiceGroups.Length;
         var result = proposal.Merge(other);
         var added = other.Changes.Length - result.Duplicates.Length;
@@ -149,9 +145,9 @@ internal static class ReviewSteps
             parts.Add($"{Count(choices, "conflict")} for you to choose");
         }
 
-        if (!placed.UnanchoredEdits.IsEmpty)
+        if (!other.UnanchoredEdits.IsEmpty)
         {
-            parts.Add($"{Count(placed.UnanchoredEdits.Length, "edit")} without a place left out");
+            parts.Add($"{Count(other.UnanchoredEdits.Length, "edit")} without a place");
         }
 
         return (result.Proposal, string.Join(", ", parts) + ".");

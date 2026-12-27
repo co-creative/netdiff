@@ -195,7 +195,7 @@ public sealed partial record Proposal
         if (places.Count != 1) return null;
         var place = places[0];
         var newOrigin = new AnchorOrigin(origin.Edit, method, place.Score, place.MatchStart, place.MatchEnd - place.MatchStart, 1);
-        var slot = EditAnchoring.Narrow(anchorer.Base, place, origin.Edit, newOrigin);
+        var slot = EditAnchoring.Narrow(anchorer, place, origin.Edit, newOrigin);
         if (slot is null) return null;
         if (taken.Any(other => Overlaps(other.Start, other.Length, slot.Start, slot.Length) && (other.ChoiceKey is null || other.ChoiceKey != change.ChoiceKey)))
             return null;

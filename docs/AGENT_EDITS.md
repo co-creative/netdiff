@@ -34,7 +34,7 @@ Console.WriteLine(proposal.Preview());
 // The Purchaser shall pay within 45 days. The Purchaser may terminate with 30 days' notice.
 ```
 
-`Occurrence.All` makes one change for each place, so the reviewer can still see each of them. A change only covers the part of `Find` that differs from `Replace`: replacing `"30 days"` with `"45 days"` changes `"30"`.
+`Occurrence.All` makes one change for each place, so the reviewer can still see each of them. A change only covers the words of `Find` that differ from `Replace`: replacing `"30 days"` with `"45 days"` changes `"30"`. It keeps whole words, so that a reviewer can rewrite one with `Modify`; set `AnchorOptions.Granularity` to `Character` for the smallest change, or to `Line` for whole lines.
 
 ## How an edit is placed
 

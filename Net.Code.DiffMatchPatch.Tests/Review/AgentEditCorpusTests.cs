@@ -13,7 +13,7 @@ namespace Net.Code.DiffMatchPatch.Tests.Review;
 /// <summary>
 /// Anchors the edits of every case of the agent-edit corpus (Corpus/AgentEdits, real answers of agents) and checks the
 /// outcome against Corpus/AgentEdits/expected.json, which was derived independently from the spec's ladder before the
-/// anchoring was written. Whatever the method, no change may anchor outside the base lines the intended result changes.
+/// anchoring was written, for changes narrowed to characters; <see cref="WholeWords"/> compares the default with those. Whatever the method, no change may anchor outside the base lines the intended result changes.
 /// </summary>
 public class AgentEditCorpusTests
 {
@@ -40,11 +40,34 @@ public class AgentEditCorpusTests
 
     [Test]
     [MethodDataSource(nameof(Cases))]
-    public async Task DefaultOptions(string caseId) => await Check(caseId, "default", new AnchorOptions());
+    public async Task DefaultOptions(string caseId) => await Check(caseId, "default", new AnchorOptions { Granularity = DiffGranularity.Character });
 
     [Test]
     [MethodDataSource(nameof(Cases))]
-    public async Task AllowFuzzy(string caseId) => await Check(caseId, "allowFuzzy", new AnchorOptions { AllowFuzzy = true });
+    public async Task AllowFuzzy(string caseId) => await Check(caseId, "allowFuzzy", new AnchorOptions { AllowFuzzy = true, Granularity = DiffGranularity.Character });
+
+    [Test]
+    [MethodDataSource(nameof(Cases))]
+    public async Task WholeWords(string caseId)
+    {
+        using var corpusCase = JsonDocument.Parse(File.ReadAllText(Path.Combine(Directory, caseId + ".json")));
+        var baseText = corpusCase.RootElement.GetProperty("base").GetString()!;
+        var parsed = AgentEditJson.Parse(corpusCase.RootElement.GetProperty("agentEdits").GetRawText());
+
+        var characters = Proposal.FromEdits(baseText, parsed.Intents, parsed.Edits, new AnchorOptions { Granularity = DiffGranularity.Character });
+        var words = Proposal.FromEdits(baseText, parsed.Intents, parsed.Edits);
+
+        // The same places and the same text, with changes that hold those in characters and stay inside the match.
+        await Assert.That(words.UnanchoredEdits.Select(u => u.Edit.Id)).IsEquivalentTo(characters.UnanchoredEdits.Select(u => u.Edit.Id), CollectionOrdering.Matching);
+        await Assert.That(words.Preview()).IsEqualTo(characters.Preview());
+        await Assert.That(words.Changes.Length).IsEqualTo(characters.Changes.Length);
+        foreach (var (word, character) in words.Changes.Zip(characters.Changes))
+        {
+            await Assert.That(word.Origin).IsEqualTo(character.Origin);
+            await Assert.That(word.Start <= character.Start && word.End >= character.End).IsTrue();
+            await Assert.That(word.Start >= word.Origin!.MatchStart && word.End <= word.Origin.MatchStart + word.Origin.MatchLength).IsTrue();
+        }
+    }
 
     private static async Task Check(string caseId, string mode, AnchorOptions options)
     {

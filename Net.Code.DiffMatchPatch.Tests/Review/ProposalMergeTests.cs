@@ -121,7 +121,7 @@ public class ProposalMergeTests
     [Test]
     public async Task AcceptedChangesInANewGroupAreReset()
     {
-        var p = P.Accept("c1").Accept("c2");
+        var p = P.Accept("c1").Accept("c1").Accept("c2");
         var q = Q(D1, D2).Accept("d2");
 
         var merged = p.Merge(q).Proposal;
@@ -160,5 +160,95 @@ public class ProposalMergeTests
         var q = Proposal.FromEdits(AnchoringTests.Base, [new Intent("j1", "y")], [new AgentEdit("j1", "Buyer", "y") { Id = "f1" }]);
 
         await Assert.That(p.Merge(q).Proposal.UnanchoredEdits.Select(u => u.Edit.Id!)).IsEquivalentTo(["e1", "f1"], CollectionOrdering.Matching);
+    }
+
+    private static Proposal Answer(string id, params AgentEdit[] edits)
+        => Proposal.FromEdits(AnchoringTests.Base, [AnchoringTests.I1, AnchoringTests.I2 with { Requires = ["i1"] }], edits, null, new ProposalOptions { Id = id });
+
+    [Test]
+    public async Task TwoAnswersMergeWithAPrefix()
+    {
+        var first = Answer("p", new AgentEdit("i1", "The Buyer shall", "The Purchaser shall"), new AgentEdit("i2", "30", "45"), new AgentEdit("i1", "Buyer", "Purchaser"));
+        var second = Answer("q", new AgentEdit("i1", "The Buyer shall", "The Customer shall"), new AgentEdit("i2", "30", "45"), new AgentEdit("i1", "Buyer", "Customer")).Accept("c1").Accept("c2");
+
+        Assert.ThrowsExactly<ArgumentException>(() => first.Merge(second));
+        var result = first.Merge(second.WithIdPrefix("b-"));
+        var merged = result.Proposal;
+
+        await Assert.That(merged.Intents.Select(i => i.Id)).IsEquivalentTo(["i1", "i2", "b-i1", "b-i2"], CollectionOrdering.Matching);
+        await Assert.That(merged.GetIntent("b-i2").Requires.AsEnumerable()).IsEquivalentTo(["b-i1"], CollectionOrdering.Matching);
+        await Assert.That(merged.Changes.Select(c => c.Id)).IsEquivalentTo(["c1", "b-c1", "c2"], CollectionOrdering.Matching);
+        await Assert.That(result.Duplicates.Select(c => (c.Id, c.State))).IsEquivalentTo([("b-c2", ChangeState.Accepted)], CollectionOrdering.Matching);
+        await Assert.That(merged.GetChange("b-c1").Origin!.EditId).IsEqualTo("b-e1");
+        await Assert.That(merged.Choose("b-c1").Apply()).StartsWith("The Customer shall");
+
+        // Each agent corrects its own edit.
+        await Assert.That(merged.UnanchoredEdits.Select(u => u.Edit.Id!)).IsEquivalentTo(["e3", "b-e3"], CollectionOrdering.Matching);
+        await Assert.That(merged.AnchorReport.ToFeedback()).Contains("Edit b-e3:");
+        var corrected = merged.Reanchor([new AgentEdit("b-i1", "Buyer", "Customer") { Id = "b-e3", After = " may" }]);
+        await Assert.That(corrected.UnanchoredEdits.Select(u => u.Edit.Id!)).IsEquivalentTo(["e3"], CollectionOrdering.Matching);
+        await Assert.That(corrected.Changes[^1].IntentId).IsEqualTo("b-i1");
+    }
+
+    [Test]
+    public void UnanchoredEditsOfOneIdClash()
+    {
+        var mine = Proposal.FromEdits(Base, [ProposalTests.I1], [new AgentEdit("i1", "Seller", "X")]);
+        var theirs = Proposal.FromEdits(Base, [J1], [new AgentEdit("j1", "Vendor", "Y")]);
+
+        Assert.ThrowsExactly<ArgumentException>(() => mine.Merge(theirs));
+    }
+
+    [Test]
+    public async Task AnEditThatOverlapsADuplicateNamesTheChangeThatIsKept()
+    {
+        var mine = Answer("p", new AgentEdit("i1", "will", "x"), new AgentEdit("i2", "30", "45"));
+        var theirs = Answer("q", new AgentEdit("i2", "30", "45"), new AgentEdit("i1", "within 30 days", "in a month"));
+
+        var merged = mine.Merge(theirs.WithIdPrefix("b-")).Proposal;
+
+        await Assert.That(merged.UnanchoredEdits.Single(u => u.Edit.Id == "b-e2").OverlapsChangeId).IsEqualTo("c1");
+    }
+
+    [Test]
+    public async Task APrefixKeepsTheRestOfTheProposal()
+    {
+        var p = Proposal.FromText(
+                "The Buyer pays 30. Notice: 30.",
+                "The Customer pays 45. Notice: 60.",
+                [new Intent("i1", "Rename") { Within = [new RegionAnchor("The Buyer"), new RegionAnchor("Clause")] }],
+                [new AgentEdit("i1", "Buyer", "Customer"), new AgentEdit("i1", "Notice: 30", "Notice: 90")],
+                proposalOptions: new ProposalOptions { Id = "p" })
+            .Modify("c1", "Client", new DecisionMetadata("ann"));
+
+        var q = p.WithIdPrefix("b-");
+
+        await Assert.That(q.Id).IsEqualTo("p");
+        await Assert.That(q.Changes.AsEnumerable()).IsEquivalentTo(p.Changes.Select(c => c with { Id = "b-" + c.Id, IntentId = c.IntentId is null ? null : "b-" + c.IntentId }), CollectionOrdering.Matching);
+        await Assert.That(q.Preview()).IsEqualTo(p.Preview());
+        await Assert.That(q.Unclaimed.Select(c => c.Id)).IsEquivalentTo(p.Unclaimed.Select(c => "b-" + c.Id), CollectionOrdering.Matching);
+        await Assert.That(q.Unclaimed).IsNotEmpty();
+        await Assert.That(q.UnrealisedClaims.Select(u => (u.Claim.Id!, u.Claim.IntentId))).IsEquivalentTo([("b-e2", "b-i1")], CollectionOrdering.Matching);
+        await Assert.That(q.GetIntentRegions("b-i1").AsEnumerable()).IsEquivalentTo(p.GetIntentRegions("i1").AsEnumerable(), CollectionOrdering.Matching);
+        await Assert.That(q.UnanchoredRegions.Single().IntentId).IsEqualTo("b-i1");
+        await Assert.That(ProposalJson.Deserialize(ProposalJson.Serialize(q))).IsEqualTo(q);
+    }
+
+    [Test]
+    public async Task APrefixIsSetBeforeChoiceKeysToo()
+    {
+        var p = Answer("p", new AgentEdit("i1", "30", "45") { ChoiceKey = "term" }, new AgentEdit("i2", "30", "60") { ChoiceKey = "term" }, new AgentEdit("i2", "31", "90") { ChoiceKey = "term" });
+
+        var q = p.WithIdPrefix("b-");
+
+        await Assert.That(q.ChoiceGroups.Single().Key).IsEqualTo("b-term");
+        await Assert.That(q.UnanchoredEdits.Single().Edit.ChoiceKey).IsEqualTo("b-term");
+    }
+
+    [Test]
+    public void APrefixIsNotEmpty()
+    {
+        Assert.ThrowsExactly<ArgumentNullException>(() => P.WithIdPrefix(null!));
+        Assert.ThrowsExactly<ArgumentException>(() => P.WithIdPrefix(""));
     }
 }

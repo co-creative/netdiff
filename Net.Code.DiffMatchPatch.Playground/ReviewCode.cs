@@ -75,11 +75,7 @@ internal static class ReviewCode
 
             // Another agent's answer on the same text. Both proposals number their changes c1, c2, ..., so this one gets a prefix.
             var answer{{n}} = AgentEditJson.Parse({{Literal(document)}});
-            var placed{{n}} = Proposal.FromEdits(proposal.Base, answer{{n}}.Intents, answer{{n}}.Edits);
-            var other{{n}} = Proposal.FromChanges(
-                proposal.Base,
-                placed{{n}}.Intents.Select(intent => intent with { Id = "a{{n}}-" + intent.Id, Requires = [.. intent.Requires.Select(id => "a{{n}}-" + id)] }),
-                placed{{n}}.Changes.Select(change => change with { Id = "a{{n}}-" + change.Id, IntentId = "a{{n}}-" + change.IntentId }));
+            var other{{n}} = Proposal.FromEdits(proposal.Base, answer{{n}}.Intents, answer{{n}}.Edits).WithIdPrefix("a{{n}}-");
             proposal = proposal.Merge(other{{n}}).Proposal;
 
             """.ReplaceLineEndings("\n"));

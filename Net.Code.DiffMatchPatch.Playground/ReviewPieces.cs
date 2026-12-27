@@ -5,7 +5,7 @@ namespace Net.Code.DiffMatchPatch.Playground;
 
 /// <summary>
 /// The base of a proposal with its changes in place, each widened to whole words (review-tab-walkthrough, design D2): the
-/// library keeps only the characters that differ, so "Buyer" to "Customer" is "Buy" to "Custom" in the proposal.
+/// library keeps only the words that differ, and a number with separators is several: "50,000" to "5,000" is "50" to "5".
 /// </summary>
 internal static class ReviewPieces
 {

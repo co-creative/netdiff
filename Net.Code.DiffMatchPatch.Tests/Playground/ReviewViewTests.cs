@@ -233,6 +233,21 @@ public sealed class ReviewViewTests
     }
 
     [Test]
+    public async Task The_second_agent_can_correct_its_edits_too()
+    {
+        const string answer = """{ "intents": [{ "id": "i1", "description": "d" }], "edits": [{ "intentId": "i1", "find": "nowhere", "replace": "x" }] }""";
+        var view = ReviewView.Compute(new ReviewInput("alpha beta omega", answer)
+        {
+            Actions = [ReviewAction.SecondAgent(answer), ReviewAction.Correct("""[{ "id": "a2-e1", "intentId": "a2-i1", "find": "beta", "replace": "x" }]""")],
+        });
+
+        await Assert.That(view.Steps).All(step => step.Problem is null);
+        await Assert.That(view.Steps[0].Note).Contains("1 edit without a place");
+        await Assert.That(view.Proposal!.Preview()).IsEqualTo("alpha x omega");
+        await Assert.That(view.Proposal.UnanchoredEdits.Select(unanchored => unanchored.Edit.Id!)).IsEquivalentTo(["e1"], CollectionOrdering.Matching);
+    }
+
+    [Test]
     public async Task A_third_agent_gets_a_prefix_of_its_own()
     {
         var third = TwoEdits.Replace("ALPHA", "Alpha");

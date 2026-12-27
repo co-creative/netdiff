@@ -78,7 +78,7 @@ public sealed partial record Proposal
     /// <summary>
     /// Create a proposal from agent edits: anchor each edit in the base, in input order, by the anchoring ladder (exact,
     /// white-space-normalised, then fuzzy when <see cref="AnchorOptions.AllowFuzzy"/> is set), and make each anchored place one
-    /// pending change of the edit's intent, narrowed to the part that differs, with an <see cref="AnchorOrigin"/>.
+    /// pending change of the edit's intent, narrowed to the part that differs (<see cref="AnchorOptions.Granularity"/>), with an <see cref="AnchorOrigin"/>.
     /// An edit that does not anchor is listed in <see cref="UnanchoredEdits"/>; it never throws. Edits without an id get
     /// <c>"e1"</c>, <c>"e2"</c>, ... by input position, and changes get <c>"c1"</c>, <c>"c2"</c>, ... in base order.
     /// </summary>
@@ -211,7 +211,7 @@ public sealed partial record Proposal
             foreach (var (place, number) in chosen)
             {
                 var origin = new AnchorOrigin(edit, method, place.Score, place.MatchStart, place.MatchEnd - place.MatchStart, number);
-                var slot = Narrow(anchorer.Base, place, edit, origin);
+                var slot = Narrow(anchorer, place, edit, origin);
                 if (slot is null) continue;
                 var overlapped = _slots.FirstOrDefault(other =>
                     Overlaps(other.Start, other.Length, slot.Start, slot.Length) && (other.ChoiceKey is null || other.ChoiceKey != slot.ChoiceKey));
@@ -264,28 +264,48 @@ public sealed partial record Proposal
         private void Fail(AgentEdit edit, UnanchoredReason reason, IEnumerable<AnchorCandidate> candidates, Slot? overlapped = null)
             => _unanchored.Add((new UnanchoredEdit(edit, reason, candidates.Take(anchorer.Options.MaxCandidates).ToImmutableArray()), overlapped));
 
-        // The change for a place: Find's range replaced by Replace, without their common prefix and suffix; null when
-        // the edit changes nothing there. An insertion is attached to the text before it when matched text precedes it.
-        internal static Slot? Narrow(string baseText, AnchorPlace place, AgentEdit edit, AnchorOrigin origin)
+        // The change for a place: Find's range replaced by Replace, without the tokens they start and end with in common;
+        // null when the edit changes nothing there. An insertion is attached to the text before it when matched text precedes it.
+        internal static Slot? Narrow(EditAnchorer anchorer, AnchorPlace place, AgentEdit edit, AnchorOrigin origin)
         {
-            var matched = baseText.AsSpan(place.FindStart, place.FindEnd - place.FindStart);
-            var replace = edit.Replace.AsSpan();
-            var prefix = 0;
-            while (prefix < matched.Length && prefix < replace.Length && matched[prefix] == replace[prefix])
-                prefix++;
-            var suffix = 0;
-            while (suffix < matched.Length - prefix && suffix < replace.Length - prefix
-                   && matched[matched.Length - 1 - suffix] == replace[replace.Length - 1 - suffix])
-                suffix++;
+            var matched = anchorer.Base.Substring(place.FindStart, place.FindEnd - place.FindStart);
+            var replace = edit.Replace;
+            if (matched == replace) return null;
+            var (prefix, suffix) = CommonEnds(matched, replace, anchorer.Options.Granularity);
             var start = place.FindStart + prefix;
             var length = matched.Length - prefix - suffix;
-            var newText = edit.Replace.Substring(prefix, replace.Length - prefix - suffix);
-            if (length == 0 && newText.Length == 0) return null;
+            var newText = replace.Substring(prefix, replace.Length - prefix - suffix);
             return new Slot(start, length, edit.ChoiceKey, origin)
             {
                 NewText = newText,
                 Association = start > place.MatchStart ? Association.Before : Association.After,
             };
+        }
+
+        /// <summary>The lengths of the whole tokens two texts start with and end with in common; the two do not overlap.</summary>
+        private static (int Prefix, int Suffix) CommonEnds(string first, string second, DiffGranularity granularity)
+        {
+            var ends1 = TokenEnds(first, granularity);
+            var ends2 = TokenEnds(second, granularity);
+            var shortest = Math.Min(ends1.Count, ends2.Count) - 1;
+            var before = 0;
+            while (before < shortest && Same(before + 1, before + 1)) before++;
+            var after = 0;
+            while (after < shortest - before && Same(ends1.Count - 1 - after, ends2.Count - 1 - after)) after++;
+            return (ends1[before], first.Length - ends1[ends1.Count - 1 - after]);
+
+            // Whether token i of the first text and token j of the second, counted from 1, are the same.
+            bool Same(int i, int j)
+                => first.AsSpan(ends1[i - 1], ends1[i] - ends1[i - 1]).SequenceEqual(second.AsSpan(ends2[j - 1], ends2[j] - ends2[j - 1]));
+        }
+
+        /// <summary>0, and then where each token of the text ends.</summary>
+        private static List<int> TokenEnds(string text, DiffGranularity granularity)
+        {
+            var ends = new List<int> { 0 };
+            for (var position = 0; position < text.Length; ends.Add(position))
+                position = granularity == DiffGranularity.Character ? position + 1 : Tokenizer.TokenEnd(granularity, text, position, text.Length);
+            return ends;
         }
     }
 
