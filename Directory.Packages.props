@@ -5,7 +5,7 @@
   <ItemGroup>
     <!-- The library on netstandard2.1 (framework assemblies on net10.0). -->
     <PackageVersion Include="System.Collections.Immutable" Version="10.0.16" />
-    <PackageVersion Include="System.Text.Json" Version="10.0.16" />
+    <PackageVersion Include="System.Text.Json" Version="11.0.1" />
     <!-- The review components on net10.0; the playground (net11.0) gets its own, newer version. -->
     <PackageVersion Include="Microsoft.AspNetCore.Components.Web" Version="10.0.16" />
     <!-- The playground and the tests. -->
