@@ -1,14 +1,14 @@
 <!-- Managed by co-creative/library-kit (kit sync): change the template there, not this file. -->
 # Releasing
 
-For maintainers. `Net.Code.DiffMatchPatch` is published to nuget.org by `.github/workflows/release.yml` when a version tag is
+For maintainers. `Net.Code.DiffMatchPatch` and `Net.Code.DiffMatchPatch.Tool` are published to nuget.org by `.github/workflows/release.yml` when a version tag is
 pushed, and the tag is pushed by one explicit step: `kit release`. Work goes straight to `master`; every push
 there runs CI and deploys the documentation site and the playground. All co-creative libraries build and release the
 same way, from `co-creative/library-kit`.
 
 ## Setup (done once)
 
-1. nuget.org *Trusted Publishing* policy for `Net.Code.DiffMatchPatch`: owner `co-creative`, repository `netdiff`,
+1. nuget.org *Trusted Publishing* policy for `Net.Code.DiffMatchPatch` and `Net.Code.DiffMatchPatch.Tool`: owner `co-creative`, repository `netdiff`,
    workflow file `release.yml`, environment `release`.
 2. GitHub environment `release` with the secret `NUGET_USER`: the nuget.org profile name, not the email address.
 3. *Settings > Pages > Source*: *GitHub Actions*.

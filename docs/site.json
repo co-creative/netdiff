@@ -69,6 +69,7 @@
       "id": "tools",
       "title": "Tools",
       "pages": [
+        { "path": "CLI.md", "title": "The netdiff command" },
         { "path": "AGENT_SKILL.md", "title": "The agent skill" },
         { "path": "PLAYGROUND.md", "title": "The playground" }
       ]

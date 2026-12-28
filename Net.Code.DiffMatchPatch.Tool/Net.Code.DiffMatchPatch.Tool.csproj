@@ -1,0 +1,38 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <!-- The netdiff command (openspec/changes/archive/2026-12-28-add-review-app). A web project, because packing its publish output brings the
+       static files of the review page, of its components and of Blazor (design D1). Neither trimmed nor AOT-compiled. -->
+  <PropertyGroup>
+    <TargetFramework>net10.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <IsPackable>true</IsPackable>
+    <PackAsTool>true</PackAsTool>
+    <ToolCommandName>netdiff</ToolCommandName>
+    <SatelliteResourceLanguages>en</SatelliteResourceLanguages>
+    <RequiresAspNetWebAssets>true</RequiresAspNetWebAssets>
+    <IsTransformWebConfigDisabled>true</IsTransformWebConfigDisabled>
+    <!-- The review API is experimental; the tool follows it in the same commit when it changes. -->
+    <NoWarn>$(NoWarn);DMP0001</NoWarn>
+  </PropertyGroup>
+
+  <PropertyGroup>
+    <PackageId>Net.Code.DiffMatchPatch.Tool</PackageId>
+    <Title>netdiff</Title>
+    <Description>The netdiff command: review the changes an agent or a colleague proposes to a text file, in a local page, reason by reason, and write what you accept. The document never leaves your machine.</Description>
+    <Copyright>Copyright Jeroen Haegebaert</Copyright>
+    <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
+    <PackageTags>diff;review;agent;text;dotnet-tool</PackageTags>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <None Include="README.md" Pack="true" PackagePath="\" />
+    <PackageReference Include="System.CommandLine" />
+    <ProjectReference Include="..\Net.Code.DiffMatchPatch\Net.Code.DiffMatchPatch.csproj" />
+    <ProjectReference Include="..\Net.Code.DiffMatchPatch.Components\Net.Code.DiffMatchPatch.Components.csproj" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <InternalsVisibleTo Include="Net.Code.DiffMatchPatch.Tool.Tests" />
+  </ItemGroup>
+
+</Project>

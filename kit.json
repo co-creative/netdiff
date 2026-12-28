@@ -2,7 +2,7 @@
   "repository": "co-creative/netdiff",
   "defaultBranch": "master",
   "solution": "Net.Code.DiffMatchPatch.slnx",
-  "packages": ["Net.Code.DiffMatchPatch"],
+  "packages": ["Net.Code.DiffMatchPatch", "Net.Code.DiffMatchPatch.Tool"],
   "versionProject": "Net.Code.DiffMatchPatch/Net.Code.DiffMatchPatch.csproj",
   "site": {
     "host": "Net.Code.DiffMatchPatch.Site/Net.Code.DiffMatchPatch.Site.csproj",

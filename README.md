@@ -55,6 +55,15 @@ Console.WriteLine(proposal.AcceptIntent("i1").Apply());
 
 The review types are experimental: suppress `DMP0001` to use them.
 
+### Reviewing the changes to a file
+
+The `netdiff` command opens a stored proposal, or the differences between two versions of a file, in a page on your own machine, and writes what you accept:
+
+```sh
+dotnet tool install --global Net.Code.DiffMatchPatch.Tool
+netdiff review contract.md returned.md
+```
+
 ## Documentation
 
 The documentation is at **[co-creative.github.io/netdiff](https://co-creative.github.io/netdiff/)**, with a [playground](https://co-creative.github.io/netdiff/playground/) that runs in the browser.

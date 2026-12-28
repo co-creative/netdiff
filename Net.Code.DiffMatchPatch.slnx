@@ -6,6 +6,8 @@
   <Project Path="Net.Code.DiffMatchPatch.Playground/Net.Code.DiffMatchPatch.Playground.csproj" />
   <Project Path="Net.Code.DiffMatchPatch.Site/Net.Code.DiffMatchPatch.Site.csproj" />
   <Project Path="Net.Code.DiffMatchPatch.Tests/Net.Code.DiffMatchPatch.Tests.csproj" />
+  <Project Path="Net.Code.DiffMatchPatch.Tool.Tests/Net.Code.DiffMatchPatch.Tool.Tests.csproj" />
+  <Project Path="Net.Code.DiffMatchPatch.Tool/Net.Code.DiffMatchPatch.Tool.csproj" />
   <Project Path="Net.Code.DiffMatchPatch/Net.Code.DiffMatchPatch.csproj" />
   <Project Path="TestConsole/TestConsole.csproj" />
 </Solution>

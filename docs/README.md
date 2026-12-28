@@ -5,7 +5,7 @@ The Net.Code.DiffMatchPatch documentation, published at [co-creative.github.io/n
 ## Get started
 
 - [Overview](index.md)
-- [Install](INSTALL.md): the package and the platforms it runs on.
+- [Install](INSTALL.md): the package, the command and the platforms it runs on.
 - [Quickstart](QUICKSTART.md): compare two texts, make a patch and apply it, in one small program.
 - [For agents](FOR_AGENTS.md): the call for each task, the rules and the fix for each error, for coding agents and their reviewers.
 
@@ -29,6 +29,7 @@ The Net.Code.DiffMatchPatch documentation, published at [co-creative.github.io/n
 
 ## Tools
 
+- [The netdiff command](CLI.md): review the changes to a file in a local page, report the review in a script, and write what was accepted.
 - [The agent skill](AGENT_SKILL.md): how to install the skill that teaches a coding agent this library.
 - [The playground](PLAYGROUND.md): diff, patch, merge and review your own texts in the browser, and run the examples of these pages.
 

@@ -1,0 +1,87 @@
+@* The base and the proposed text next to each other (add-review-app, design D10), with the long unchanged parts folded. *@
+
+<div class="side-by-side" role="table" aria-label="Side by side">
+  <div class="row head" role="row"><span role="columnheader">Document</span><span role="columnheader">With the changes</span></div>
+  @foreach (var section in _sections)
+  {
+    var first = section.Rows[0].Left!.Number;
+    @if (section.Folded && !_unfolded.Contains(first))
+    {
+      <div class="row fold" role="row"><span role="cell"><button type="button" class="link" @onclick="() => _unfolded.Add(first)">Show @ReviewWords.Plural(section.Rows.Length, "unchanged line")</button></span></div>
+    }
+    else
+    {
+      @foreach (var row in section.Rows)
+      {
+        <div class="row @(row.Changed ? "changed" : "")" role="row">@Line(row.Left, left: true)@Line(row.Right, left: false)</div>
+      }
+    }
+  }
+</div>
+
+@code {
+    [Parameter, EditorRequired] public ReviewView View { get; set; } = null!;
+
+    /// <summary>The changes to point out.</summary>
+    [Parameter] public ImmutableHashSet<string> Focus { get; set; } = [];
+
+    /// <summary>The person chose a change in the text.</summary>
+    [Parameter] public EventCallback<string> OnSelect { get; set; }
+
+    private readonly HashSet<int> _unfolded = [];
+    private ImmutableArray<SideSection> _sections = [];
+    private Dictionary<string, SidePart> _targets = [];
+    private ReviewView? _shown;
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(View, _shown))
+        {
+            return;
+        }
+
+        // Line numbers of another base say nothing.
+        if (_shown?.Proposal!.Base != View.Proposal!.Base)
+        {
+            _unfolded.Clear();
+        }
+
+        _shown = View;
+        var rows = SideBySide.Rows(View.Pieces);
+        _sections = SideBySide.Fold(rows);
+        // One element a change has the id to scroll to: its first part on the right, else on the left.
+        _targets = [];
+        foreach (var part in rows.SelectMany(row => row.Right?.Parts ?? []).Concat(rows.SelectMany(row => row.Left?.Parts ?? [])))
+        {
+            if (part.Change is { } change)
+            {
+                _targets.TryAdd(change.ChangeId!, part);
+            }
+        }
+    }
+
+    private RenderFragment Line(SideLine? line, bool left) => __builder =>
+    {
+        @if (line is null)
+        {
+          <span class="number" role="presentation"></span><span class="line empty" role="cell" aria-label="No line"></span>
+        }
+        else
+        {
+          <span class="number" role="presentation">@line.Number</span><span class="line" role="cell">@foreach (var part in line.Parts){@if (part.Change is null){@part.Text.TrimEnd('\r', '\n')}else{@Mark(part)}}</span>
+        }
+    };
+
+    private RenderFragment Mark(SidePart part) => __builder =>
+    {
+        var piece = part.Change!;
+        var id = piece.ChangeId!;
+        <span id="@(ReferenceEquals(_targets[id], part) ? "piece-" + id : null)" class="@ReviewWords.PieceClass(piece, Focus.Contains(id))" role="button" tabindex="0" title="@ReviewWords.PieceTitle(piece)" @onclick="() => OnSelect.InvokeAsync(id)" @onkeydown="e => Key(e, id)">@Visible(part.Text)</span>
+    };
+
+    private Task Key(KeyboardEventArgs e, string changeId) => e.Key is "Enter" ? OnSelect.InvokeAsync(changeId) : Task.CompletedTask;
+
+    // A change of line endings only would have nothing to see or to click.
+    private static string Visible(string text)
+        => text.TrimEnd('\r', '\n') is { Length: > 0 } visible ? visible : text.Replace("\r", "␍", StringComparison.Ordinal).Replace("\n", "↵", StringComparison.Ordinal);
+}

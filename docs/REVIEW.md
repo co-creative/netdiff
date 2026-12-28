@@ -4,6 +4,8 @@ The review API is for applications where an agent (or a person) proposes changes
 
 The types are in the `Net.Code.DiffMatchPatch.Review` namespace and are experimental: suppress `DMP0001` as [Install](INSTALL.md#the-review-api-is-experimental) explains.
 
+To review the changes to a file without writing a program, use [the netdiff command](CLI.md).
+
 The other review pages:
 
 - [Agent edits](AGENT_EDITS.md): let an agent describe changes as search-and-replace edits, place them in the text, and tell the agent which ones failed.

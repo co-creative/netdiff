@@ -30,6 +30,8 @@ This page is for coding agents, and for people who review their code. The tests 
 | Propose edits for a person to review | `Proposal.FromEdits(baseText, intents, edits)` with `AgentEdit`s (find, replace, context), in `Net.Code.DiffMatchPatch.Review`. See [Agent edits](https://co-creative.github.io/netdiff/AGENT_EDITS.md). |
 | Read an agent's edits as JSON | `AgentEditJson.Parse(json)`; `AgentEditJson.Schema` is the JSON Schema for a tool definition. |
 | Store a proposal | `ProposalJson.Serialize(proposal)`, `ProposalJson.Deserialize(json)`. See [Reviewing proposed changes](https://co-creative.github.io/netdiff/REVIEW.md#storing-a-proposal). |
+| Let a person review a proposal for a file | Store it as `<document>.proposal.json` beside the document and ask the person to run `netdiff review <document>` (the tool `Net.Code.DiffMatchPatch.Tool`). Don't decide or apply for them. See [The netdiff command](https://co-creative.github.io/netdiff/CLI.md). |
+| Check or apply that review from a script | `netdiff show <document> --json`, exit code 1 while something is pending or requires attention; `netdiff apply <document>`. |
 
 Everything is in the namespace `Net.Code.DiffMatchPatch`, except the review API in `Net.Code.DiffMatchPatch.Review`. Every result is immutable: a method that changes something returns a new value.
 
@@ -118,4 +120,5 @@ At run time:
 | `ArgumentException` from `ChangeSet.Create` or `Apply` | Edits that overlap or fall outside the base, or a text whose length is not `BaseLength`. | Make the edits over the base, in base offsets. |
 | `ArgumentException` from `Proposal.FromChanges` | Two changes that overlap, outside a choice group. | Make them alternatives with a choice group, or one change. |
 | `InvalidOperationException` from a decision, such as `Accept` | The proposal's rules do not allow it, such as accepting one change of an atomic intent. | Ask first with `CanAccept(id, out var reason)`, and the other `Can...` methods. |
+| `netdiff apply` ends with exit code 1 | Changes are still pending, or the document changed after the proposal was made. | Ask the person to decide or rebase in `netdiff review`; don't edit the proposal file. |
 | `InvalidDataException` from `ProposalJson.Deserialize` | The JSON does not match its base hash or a rule of proposals; the message has the JSON path. | Store what `ProposalJson.Serialize` wrote, unchanged. |

@@ -1,0 +1,17 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>net11.0</TargetFramework>
+    <!-- The review API is experimental; the tests use it knowingly. -->
+    <NoWarn>$(NoWarn);DMP0001</NoWarn>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="TUnit" />
+    <ProjectReference Include="..\Net.Code.DiffMatchPatch\Net.Code.DiffMatchPatch.csproj" />
+    <ProjectReference Include="..\Net.Code.DiffMatchPatch.Components\Net.Code.DiffMatchPatch.Components.csproj" />
+    <ProjectReference Include="..\Net.Code.DiffMatchPatch.Tool\Net.Code.DiffMatchPatch.Tool.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- Where the tool's static files are. -->
+    <AssemblyMetadata Include="ToolFolder" Value="$(MSBuildThisFileDirectory)..\Net.Code.DiffMatchPatch.Tool\bin\$(Configuration)\net10.0" />
+  </ItemGroup>
+</Project>

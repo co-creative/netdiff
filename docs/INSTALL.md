@@ -1,6 +1,6 @@
 # Install
 
-Net.Code.DiffMatchPatch is one NuGet package, [Net.Code.DiffMatchPatch](https://www.nuget.org/packages/Net.Code.DiffMatchPatch). It targets .NET 10 and .NET Standard 2.1. Applications on .NET 10 and later use the .NET 10 build; applications on .NET Core 3.0 to .NET 9 use the .NET Standard 2.1 build. It does not run on .NET Framework, which does not implement .NET Standard 2.1.
+The library is one NuGet package, [Net.Code.DiffMatchPatch](https://www.nuget.org/packages/Net.Code.DiffMatchPatch). It targets .NET 10 and .NET Standard 2.1. Applications on .NET 10 and later use the .NET 10 build; applications on .NET Core 3.0 to .NET 9 use the .NET Standard 2.1 build. It does not run on .NET Framework, which does not implement .NET Standard 2.1.
 
 ## Add the package
 
@@ -25,6 +25,16 @@ dotnet add package Net.Code.DiffMatchPatch
   <PackageReference Include="Net.Code.DiffMatchPatch" />
 </ItemGroup>
 ```
+
+## The netdiff command
+
+To review the changes to a file without writing a program, install the command, a .NET tool in a package of its own:
+
+```bash
+dotnet tool install --global Net.Code.DiffMatchPatch.Tool
+```
+
+It needs the .NET SDK, version 10 or later. [The netdiff command](CLI.md) describes it.
 
 ## What comes with the package
 

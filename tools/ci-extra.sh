@@ -4,8 +4,39 @@
 set -euo pipefail
 
 # The tests against the library's netstandard2.1 build (the playground tests are left out: see the test project).
-dotnet test --solution Net.Code.DiffMatchPatch.slnx -c Release -p:LibraryTargetFramework=netstandard2.1
+dotnet test --project Net.Code.DiffMatchPatch.Tests/Net.Code.DiffMatchPatch.Tests.csproj -c Release -p:LibraryTargetFramework=netstandard2.1
 
 # Native AOT: publishing fails on any trim or AOT warning, and the program runs the library's main paths.
 dotnet publish Net.Code.DiffMatchPatch.AotSmokeTest/Net.Code.DiffMatchPatch.AotSmokeTest.csproj -c Release -o aot
 ./aot/Net.Code.DiffMatchPatch.AotSmokeTest
+
+# The netdiff tool as a person gets it: packed, installed from a local feed and run from another folder. Its page needs
+# the static files in the package (openspec/changes/archive/2026-12-28-add-review-app, design D1).
+work=$(mktemp -d)
+page=
+# Leave the folder and wait for the page to stop first: Windows does not delete a folder that is in use.
+trap 'cd /; [ -z "$page" ] || { kill "$page"; wait "$page"; } 2>/dev/null || true; rm -rf "$work"' EXIT
+dotnet pack Net.Code.DiffMatchPatch.Tool/Net.Code.DiffMatchPatch.Tool.csproj -c Release -o "$work/feed"
+printf '<configuration><packageSources><clear /><add key="local" value="feed" /></packageSources></configuration>' > "$work/nuget.config"
+cd "$work"
+# A cache of its own: the version is the same as that of an earlier build.
+NUGET_PACKAGES="$work/cache" dotnet tool install Net.Code.DiffMatchPatch.Tool --tool-path tool --configfile nuget.config
+printf 'The Buyer pays.\n' > a.md
+printf 'The Customer pays.\n' > b.md
+./tool/netdiff review a.md b.md --no-open > page.log &
+page=$!
+for _ in $(seq 100); do
+  address=$(sed -n 's/.* at \(http:.*\)$/\1/p' page.log | tr -d '\r')
+  [ -z "$address" ] || break
+  sleep 0.1
+done
+[ -n "$address" ] || { echo "netdiff review printed no address" >&2; exit 1; }
+curl -sSf "$address" | grep -q '<title>a.md'
+for file in app.css app.js _content/Net.Code.DiffMatchPatch.Components/review.css _content/Net.Code.DiffMatchPatch.Components/review.js _framework/blazor.web.js; do
+  curl -sSf -o /dev/null "$address$file"
+done
+# One change to decide: exit code 1, and the change in the JSON.
+status=0
+./tool/netdiff show a.md --json > report.json || status=$?
+[ "$status" -eq 1 ] && grep -q '"new": "Customer"' report.json
+echo "The netdiff tool installs, serves its page and reports."
