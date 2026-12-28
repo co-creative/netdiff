@@ -206,7 +206,7 @@ public sealed partial record Proposal
 
     /// <summary>
     /// Whether <paramref name="other"/> has the same id, base (with the same origins), intents, changes (with the same
-    /// states) and unanchored edits.
+    /// states), unanchored edits and requests for a revision.
     /// </summary>
     /// <param name="other">The proposal to compare with.</param>
     public bool Equals(Proposal? other)

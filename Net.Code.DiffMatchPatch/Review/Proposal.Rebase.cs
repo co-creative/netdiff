@@ -40,7 +40,8 @@ public sealed partial record Proposal
     /// and the intents' regions are mapped with <see cref="ChangeSet.MapRange"/> (a modified range grows to cover the
     /// new text, a deleted one is removed, except the last range of a scope, which stays as an empty range); unanchored
     /// edits and regions are anchored again in the new base. An attributed base keeps its origins, and text the base's
-    /// changes inserted has <see cref="ExternalOrigin"/>; a plain base stays plain.
+    /// changes inserted has <see cref="ExternalOrigin"/>; a plain base stays plain. The requests for a revision stay, those
+    /// about a stale change too: the agent's answer replaces it. A request about changes that are all applied goes.
     /// </summary>
     /// <param name="newBase">The new base text.</param>
     /// <param name="baseChanges">The changes from <see cref="Base"/> to <paramref name="newBase"/>.</param>
@@ -166,10 +167,10 @@ public sealed partial record Proposal
                 .Concat(found).OrderBy(r => r.Start).ThenBy(r => r.Length).Distinct().ToImmutableArray();
         }
 
-        var retry = new EditAnchoring(anchorer, Intents.Select(intent => intent.Id), taken);
+        var retry = new EditAnchoring(anchorer, Intents.Select(intent => intent.Id), taken, _details.RetiredChanges);
         foreach (var unanchored in _details.Unanchored)
             retry.Anchor(unanchored.Edit);
-        var added = retry.Finish(new HashSet<string>(_proposed.Select(c => c.Id), StringComparer.Ordinal), out var stillUnanchored);
+        var added = retry.Finish(UsedChangeIds(_details.RetiredChanges), out var stillUnanchored);
 
         var details = _details with
         {
@@ -177,8 +178,9 @@ public sealed partial record Proposal
             Regions = regions.ToImmutable(),
             UnanchoredRegions = unanchoredRegions.ToImmutable(),
             Unanchored = stillUnanchored,
+            Unclaimed = _details.Unclaimed.AddRange(WithoutIntent(added)),
         };
-        var proposal = Create(RebaseBase(newBase, baseChanges), Intents, moved.Concat(added), Id, details, decisions.ToImmutable());
+        var proposal = Create(RebaseBase(newBase, baseChanges), Intents, moved.Concat(added), Id, details, decisions.ToImmutable()).WithoutSettledRequests();
         return new RebaseResult(proposal, outcomes.ToImmutableArray(), removed.ToImmutableArray());
     }
 

@@ -10,7 +10,7 @@ namespace Net.Code.DiffMatchPatch.Review;
 /// <summary>
 /// Stores proposals as JSON, in the format <c>"dmp.proposal/1"</c>: every part of a proposal (base text with its hash
 /// and, when attributed, its spans; brief; intents; changes with their states, origins and decision metadata; choice
-/// groups; unanchored edits and regions; the claims of a hybrid proposal). Property names are camelCase and enum values
+/// groups; unanchored edits and regions; the claims of a hybrid proposal; the requests for a revision). Property names are camelCase and enum values
 /// camelCase strings. Serialization uses a source-generated serializer context, so it works with trimming and native AOT.
 /// </summary>
 [Experimental("DMP0001")]
@@ -119,6 +119,15 @@ public static class ProposalJson
                 AnchorFailure = u.AnchorFailure is { } failure ? JsonNames.Name(JsonNames.UnanchoredReasons, failure) : null,
                 Candidates = Candidates(u.Candidates),
             }).ToNullableList(),
+            RevisionRequests = details.Requests.IsEmpty ? null : details.Requests.Select(r => new RevisionRequestDocument
+            {
+                IntentId = r.IntentId,
+                ChangeId = r.ChangeId,
+                Comment = r.Comment,
+                Metadata = ToDocument(r.Metadata),
+            }).ToNullableList(),
+            RetiredChanges = details.RetiredChanges.IsEmpty ? null : details.RetiredChanges.OrderBy(r => r.Key, StringComparer.Ordinal)
+                .Select(r => new RetiredChangeDocument { Id = r.Key, IntentId = r.Value }).ToNullableList(),
         };
         return JsonSerializer.Serialize(document, ProposalJsonContext.Default.ProposalDocument);
     }
@@ -310,6 +319,8 @@ public static class ProposalJson
                     Enum<UnrealisedClaimReason>(JsonNames.UnrealisedClaimReasons, u.Reason, path + ".reason"),
                     u.AnchorFailure is null ? null : Enum<UnanchoredReason>(JsonNames.UnanchoredReasons, u.AnchorFailure, path + ".anchorFailure"),
                     ReadCandidates(u.Candidates, path + ".candidates"))).ToImmutableArray(),
+                Requests = Items(document.RevisionRequests, "$.revisionRequests", (r, path) => ReadRequest(r, path, intentIds, changes, decisions)).ToImmutableArray(),
+                RetiredChanges = ReadRetired(document.RetiredChanges, intentIds, changeIds),
             };
 
             try
@@ -320,6 +331,40 @@ public static class ProposalJson
             {
                 throw Invalid("$.changes", e.Message, e);
             }
+        }
+
+        private static RevisionRequest ReadRequest(
+            RevisionRequestDocument request,
+            string path,
+            HashSet<string> intentIds,
+            List<ProposedChange> changes,
+            ImmutableDictionary<string, ChangeDecision>.Builder decisions)
+        {
+            if (request.IntentId is null == request.ChangeId is null)
+                throw Invalid(path, "A request for a revision names an intent or a change, and not both.");
+            if (request.IntentId is not null && !intentIds.Contains(request.IntentId))
+                throw Invalid(path + ".intentId", $"The request names the unknown intent '{request.IntentId}'.");
+            if (request.ChangeId is not null && changes.TrueForAll(c => c.Id != request.ChangeId))
+                throw Invalid(path + ".changeId", $"The request names the unknown change '{request.ChangeId}'.");
+            var open = changes.Exists(c => (request.ChangeId is null ? c.IntentId == request.IntentId : c.Id == request.ChangeId)
+                && (!decisions.TryGetValue(c.Id, out var decision) || decision.State is ChangeState.Pending or ChangeState.Stale));
+            if (!open)
+                throw Invalid(path, $"The request is about '{request.IntentId ?? request.ChangeId}', which has no change left to decide.");
+            return new RevisionRequest(request.IntentId, request.ChangeId, Required(request.Comment, path + ".comment"), ReadMetadata(request.Metadata));
+        }
+
+        private static ImmutableDictionary<string, string?> ReadRetired(List<RetiredChangeDocument?>? retired, HashSet<string> intentIds, HashSet<string> changeIds)
+        {
+            var result = ImmutableDictionary.CreateBuilder<string, string?>(StringComparer.Ordinal);
+            foreach (var (id, intentId, path) in Items(retired, "$.retiredChanges", (r, path) => (Required(r.Id, path + ".id"), r.IntentId, path)))
+            {
+                if (changeIds.Contains(id) || result.ContainsKey(id))
+                    throw Invalid(path + ".id", $"The retired change '{id}' is still a change of the proposal, or is listed twice.");
+                if (intentId is not null && !intentIds.Contains(intentId))
+                    throw Invalid(path + ".intentId", $"The retired change names the unknown intent '{intentId}'.");
+                result.Add(id, intentId);
+            }
+            return result.ToImmutable();
         }
 
         private static AttributedText ReadSpans(string text, List<SpanDocument?> spans)

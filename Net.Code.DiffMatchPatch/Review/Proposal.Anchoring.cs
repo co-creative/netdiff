@@ -61,10 +61,10 @@ public sealed partial record Proposal
             edits.Add(edit);
         }
 
-        var anchoring = new EditAnchoring(new EditAnchorer(Base, _details.Options), Intents.Select(i => i.Id), _proposed);
+        var anchoring = new EditAnchoring(new EditAnchorer(Base, _details.Options), Intents.Select(i => i.Id), _proposed, _details.RetiredChanges);
         foreach (var edit in edits)
             anchoring.Anchor(edit);
-        var added = anchoring.Finish(new HashSet<string>(_proposed.Select(c => c.Id), StringComparer.Ordinal), out var stillUnanchored);
+        var added = anchoring.Finish(UsedChangeIds(_details.RetiredChanges), out var stillUnanchored);
 
         var replacements = stillUnanchored.ToDictionary(u => u.Edit.Id!, StringComparer.Ordinal);
         var unanchored = _details.Unanchored
@@ -72,7 +72,7 @@ public sealed partial record Proposal
             .Select(u => replacements.TryGetValue(u.Edit.Id!, out var replacement) ? replacement : u)
             .ToImmutableArray();
 
-        return Create(_attributedBase, Intents, _proposed.Concat(added), Id, _details with { Unanchored = unanchored }, _decisions);
+        return Create(_attributedBase, Intents, _proposed.Concat(added), Id, _details with { Unanchored = unanchored, Unclaimed = _details.Unclaimed.AddRange(WithoutIntent(added)) }, _decisions);
     }
 
     /// <summary>
@@ -182,9 +182,16 @@ public sealed partial record Proposal
 
     /// <summary>
     /// Anchors edits one after the other against the changes already placed (the proposal's, for a re-anchoring) and
-    /// collects the new changes and the edits that did not anchor.
+    /// collects the new changes and the edits that did not anchor. An edit may name, instead of an intent, a change that
+    /// a revision removed (<paramref name="retired"/>), and then belongs to the intent of that change. An edit without a
+    /// choice key that overlaps a change with one of the <paramref name="openKeys"/> becomes an alternative to it.
     /// </summary>
-    private sealed class EditAnchoring(EditAnchorer anchorer, IEnumerable<string> intentIds, IEnumerable<ProposedChange> existing)
+    private sealed class EditAnchoring(
+        EditAnchorer anchorer,
+        IEnumerable<string> intentIds,
+        IEnumerable<ProposedChange> existing,
+        ImmutableDictionary<string, string?>? retired = null,
+        HashSet<string>? openKeys = null)
     {
         private readonly HashSet<string> _intentIds = new(intentIds, StringComparer.Ordinal);
 
@@ -194,7 +201,7 @@ public sealed partial record Proposal
 
         public void Anchor(AgentEdit edit)
         {
-            if (!_intentIds.Contains(edit.IntentId))
+            if (!_intentIds.Contains(edit.IntentId) && retired?.ContainsKey(edit.IntentId) != true)
             {
                 Fail(edit, UnanchoredReason.UnknownIntent, []);
                 return;
@@ -213,6 +220,9 @@ public sealed partial record Proposal
                 var origin = new AnchorOrigin(edit, method, place.Score, place.MatchStart, place.MatchEnd - place.MatchStart, number);
                 var slot = Narrow(anchorer, place, edit, origin);
                 if (slot is null) continue;
+                if (slot.ChoiceKey is null && openKeys is { Count: > 0 }
+                    && _slots.FirstOrDefault(other => Overlaps(other.Start, other.Length, slot.Start, slot.Length))?.ChoiceKey is { } open && openKeys.Contains(open))
+                    slot.ChoiceKey = open;
                 var overlapped = _slots.FirstOrDefault(other =>
                     Overlaps(other.Start, other.Length, slot.Start, slot.Length) && (other.ChoiceKey is null || other.ChoiceKey != slot.ChoiceKey));
                 if (overlapped is not null)
@@ -248,7 +258,7 @@ public sealed partial record Proposal
                 do id = "c" + (++number).ToString(CultureInfo.InvariantCulture);
                 while (!usedIds.Add(id));
                 slot.Id = id;
-                changes.Add(new ProposedChange(id, slot.Origin!.Edit.IntentId, slot.Start, slot.Length, slot.NewText!)
+                changes.Add(new ProposedChange(id, IntentOf(slot.Origin!.Edit), slot.Start, slot.Length, slot.NewText!)
                 {
                     Association = slot.Association,
                     ChoiceKey = slot.ChoiceKey is not null && keyCounts[slot.ChoiceKey] > 1 ? slot.ChoiceKey : null,
@@ -260,6 +270,8 @@ public sealed partial record Proposal
                 .ToImmutableArray();
             return changes;
         }
+
+        private string? IntentOf(AgentEdit edit) => _intentIds.Contains(edit.IntentId) ? edit.IntentId : retired![edit.IntentId];
 
         private void Fail(AgentEdit edit, UnanchoredReason reason, IEnumerable<AnchorCandidate> candidates, Slot? overlapped = null)
             => _unanchored.Add((new UnanchoredEdit(edit, reason, candidates.Take(anchorer.Options.MaxCandidates).ToImmutableArray()), overlapped));
@@ -316,7 +328,7 @@ public sealed partial record Proposal
 
         public int Length { get; } = length;
 
-        public string? ChoiceKey { get; } = choiceKey;
+        public string? ChoiceKey { get; set; } = choiceKey;
 
         public AnchorOrigin? Origin { get; } = origin;
 

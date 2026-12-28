@@ -270,8 +270,9 @@ public sealed partial record Proposal
         return reason is null ? new Outcome(null, result) : Refuse(reason);
     }
 
+    // A decision withdraws the requests that have nothing left to decide.
     private Proposal WithDecisions(ImmutableDictionary<string, ChangeDecision> decisions)
-        => new(Id, _attributedBase, BaseHash, Intents, _proposed, ChoiceGroups, _index, decisions, _details);
+        => new Proposal(Id, _attributedBase, BaseHash, Intents, _proposed, ChoiceGroups, _index, decisions, _details).WithoutSettledRequests();
 
     private Outcome Unchanged => new(null, this);
 

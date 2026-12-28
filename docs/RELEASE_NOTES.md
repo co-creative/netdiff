@@ -5,6 +5,7 @@
 ### New
 
 - **The `netdiff` command.** A .NET tool, `Net.Code.DiffMatchPatch.Tool`, with which a person reviews the changes to a text file: `netdiff review contract.md` opens the stored proposal, and `netdiff review contract.md returned.md` the differences between two versions, in a local page that lists the changes by reason and shows them in place or side by side. `netdiff show` reports the review for scripts, and `netdiff apply` writes what was accepted. See [The netdiff command](CLI.md).
+- **Ask an agent for a better version** (experimental API). `Proposal.RequestRevision` asks for a revision of a pending change or intent with a comment, `GetRevisionFeedback` and `GetRevisionFeedbackJson` tell the agent, and `Revise` replaces only those changes: every other decision stays. Requests are stored with the proposal, as `revisionRequests` in the JSON. The page of `netdiff review` has a button for it, shows who proposed each change, and shows the agent's answer as it arrives. See [Revisions](REVIEW.md#revisions).
 - **An agent skill.** `netdiff` teaches a coding agent to use the library. See [The agent skill](AGENT_SKILL.md).
 
 ### Fixed

@@ -30,6 +30,15 @@ internal sealed record ProposalDetails
     /// <summary>The claims of a hybrid proposal that the target does not bear out, in input order.</summary>
     public ImmutableArray<UnrealisedClaim> UnrealisedClaims { get; init; } = [];
 
+    /// <summary>The open requests for a revision, in the order they were made; each has a change left to decide.</summary>
+    public ImmutableArray<RevisionRequest> Requests { get; init; } = [];
+
+    /// <summary>
+    /// The ids of the changes a revision removed, with the intent they belonged to: no later change gets such an id, and
+    /// an edit can still name the change it replaces.
+    /// </summary>
+    public ImmutableDictionary<string, string?> RetiredChanges { get; init; } = ImmutableDictionary.Create<string, string?>(StringComparer.Ordinal);
+
     /// <summary>Whether <paramref name="other"/> holds the same values; the options are not compared.</summary>
     public bool Equals(ProposalDetails? other)
         => other is not null
@@ -39,6 +48,9 @@ internal sealed record ProposalDetails
                     && UnanchoredRegions.SequenceEqual(other.UnanchoredRegions)
                     && Unclaimed.SequenceEqual(other.Unclaimed)
                     && UnrealisedClaims.SequenceEqual(other.UnrealisedClaims)
+                    && Requests.SequenceEqual(other.Requests)
+                    && RetiredChanges.Count == other.RetiredChanges.Count
+                    && RetiredChanges.All(pair => other.RetiredChanges.TryGetValue(pair.Key, out var intentId) && intentId == pair.Value)
                     && Regions.Count == other.Regions.Count
                     && Regions.All(pair => other.Regions.TryGetValue(pair.Key, out var ranges) && ranges.SequenceEqual(pair.Value))));
 

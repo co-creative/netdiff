@@ -100,6 +100,33 @@ Every decision method takes an optional `DecisionMetadata`: the actor, the time,
 proposal = proposal.Reject("c2", new DecisionMetadata("ann", DateTimeOffset.UtcNow, "Keep 30 days."));
 ```
 
+## Revisions
+
+Sometimes a change is almost right. `RequestRevision` asks the agent for a better version of a pending change, or of an intent with pending changes, with a comment. The changes stay pending: you can still decide on them, and then the request is withdrawn. `WithdrawRevision` withdraws it without a decision, and `RevisionRequests` lists the open ones.
+
+`GetRevisionFeedback` writes the requests as text for the agent, and `GetRevisionFeedbackJson` as JSON. `Revise` takes the answer: it replaces the changes of that change or intent by the new edits, and leaves every other change and decision as it was.
+
+```csharp
+using Net.Code.DiffMatchPatch.Review;
+
+var proposal = Proposal.FromEdits(
+    "The Buyer shall pay within 30 days.",
+    [new Intent("i1", "Use the defined term Customer"), new Intent("i2", "Shorter payment term")],
+    [new AgentEdit("i1", "Buyer", "Customer"), new AgentEdit("i2", "30 days", "14 days")]);
+
+var asked = proposal.AcceptIntent("i1").RequestRevision("i2", "Too strict: make it 21 days.");
+Console.WriteLine(asked.RevisionRequests[0].Comment); // Too strict: make it 21 days.
+
+// The agent's answer to asked.GetRevisionFeedback():
+var revised = asked.Revise("i2", [new AgentEdit("i2", "30 days", "21 days")]);
+
+Console.WriteLine(revised.Preview()); // The Customer shall pay within 21 days.
+Console.WriteLine(revised.GetIntentStatus("i1")); // Accepted
+Console.WriteLine(string.Join(", ", revised.Changes.Select(change => change.Id))); // c1, c3
+```
+
+The new changes are pending and get ids the proposal never used, so that no old decision applies to them. The edits are made on the base text, not on the text with the changes. An edit that cannot be placed is listed in `UnanchoredEdits`, and [`Reanchor`](AGENT_EDITS.md#the-feedback-loop) takes its correction; the changes it was to replace are gone by then. `Revise` without a request throws `InvalidOperationException`. Requests are kept when a proposal is [stored](#storing-a-proposal), [rebased or merged](REVIEW_REBASE.md).
+
 ## Intents
 
 An `Intent` says why the text changes: "use the defined term Purchaser" with fourteen changes is one decision for the reviewer, not fourteen.

@@ -15,7 +15,10 @@ Check(parsed.Errors.IsEmpty, "the agent edits parse without errors");
 
 var proposal = Proposal.FromEdits(baseText, parsed.Intents, parsed.Edits)
     .Accept("c1", new DecisionMetadata("reviewer", DateTimeOffset.UnixEpoch, "fine"))
-    .WithBrief(Brief.Empty with { Preserve = [new PreservePattern("numbers", @"\d+")] });
+    .WithBrief(Brief.Empty with { Preserve = [new PreservePattern("numbers", @"\d+")] })
+    .RequestRevision("i2", "Shorter", new DecisionMetadata("reviewer"))
+    .Revise("i2", [new AgentEdit("i2", "30 days", "40 days")])
+    .RequestRevision("c3", "Another word");
 Check(proposal.UnanchoredEdits.Length == 1, "the third edit is unanchored");
 
 var json = ProposalJson.Serialize(proposal);
@@ -24,6 +27,7 @@ Check(loaded.Equals(proposal), "the proposal round-trips");
 Check(ProposalJson.Serialize(loaded) == json, "the JSON round-trips");
 Check(loaded.Review().Items.Length > 0, "the loaded proposal can be reviewed");
 Check(proposal.AnchorReport.ToFeedbackJson().Contains("\"notFound\"", StringComparison.Ordinal), "the feedback is written");
+Check(loaded.GetRevisionFeedbackJson().Contains("\"changeId\":\"c3\"", StringComparison.Ordinal), "the request for a revision is written");
 Check(AgentEditJson.Schema.Contains("2020-12", StringComparison.Ordinal), "the schema is available");
 
 Console.WriteLine("AOT smoke test passed.");

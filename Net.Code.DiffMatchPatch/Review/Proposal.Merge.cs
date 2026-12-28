@@ -14,7 +14,8 @@ public sealed partial record Proposal
     /// pending. A choice key of <paramref name="other"/> that this proposal also uses is renamed (<c>"key-2"</c>, ...),
     /// because the two groups are not alternatives to each other unless their changes overlap. Ids are never renamed: for
     /// the proposals of several agents, which number their changes and edits alike, give each its own prefix with
-    /// <see cref="WithIdPrefix"/>.
+    /// <see cref="WithIdPrefix"/>. The requests for a revision of both are kept; one about a duplicate is about the change that
+    /// was kept, while that is not decided.
     /// </summary>
     /// <param name="other">A proposal over the same base text.</param>
     /// <returns>The merged proposal and the duplicates.</returns>
@@ -98,9 +99,23 @@ public sealed partial record Proposal
             UnanchoredRegions = _details.UnanchoredRegions.AddRange(other._details.UnanchoredRegions),
             Unclaimed = _details.Unclaimed.AddRange(other._details.Unclaimed.Where(changeIds.Contains)),
             UnrealisedClaims = _details.UnrealisedClaims.AddRange(other._details.UnrealisedClaims),
+            Requests = _details.Requests.AddRange(other._details.Requests.SelectMany(request => other.RequestAfterMerge(request, duplicateOf))),
+            RetiredChanges = other._details.RetiredChanges.SetItems(_details.RetiredChanges).RemoveRange(changeIds),
         };
-        var merged = Create(_attributedBase, Intents.AddRange(other.Intents), all, Id, details, decisions.ToImmutable());
+        var merged = Create(_attributedBase, Intents.AddRange(other.Intents), all, Id, details, decisions.ToImmutable()).WithoutSettledRequests();
         return new ProposalMergeResult(merged, duplicates.ToImmutable());
+    }
+
+    /// <summary>
+    /// A request of this proposal when the changes in <paramref name="duplicateOf"/> were left out: about the changes that
+    /// were kept instead, unless its intent has others left to decide.
+    /// </summary>
+    private IEnumerable<RevisionRequest> RequestAfterMerge(RevisionRequest request, Dictionary<string, string> duplicateOf)
+    {
+        var undecided = UndecidedChanges(request).Select(IdAt).ToList();
+        return undecided.TrueForAll(duplicateOf.ContainsKey)
+            ? undecided.Select(id => request with { IntentId = null, ChangeId = duplicateOf[id] })
+            : [request];
     }
 
     /// <summary>
@@ -142,6 +157,8 @@ public sealed partial record Proposal
             UnrealisedClaims = _details.UnrealisedClaims
                 .Select(u => new UnrealisedClaim(PrefixedEdit(u.Claim), u.Reason, u.AnchorFailure, u.Candidates))
                 .ToImmutableArray(),
+            Requests = _details.Requests.Select(r => r with { IntentId = Prefixed(r.IntentId), ChangeId = Prefixed(r.ChangeId) }).ToImmutableArray(),
+            RetiredChanges = _details.RetiredChanges.ToImmutableDictionary(pair => prefix + pair.Key, pair => Prefixed(pair.Value), StringComparer.Ordinal),
         };
         var decisions = _decisions.ToImmutableDictionary(pair => prefix + pair.Key, pair => pair.Value, StringComparer.Ordinal);
         return Create(_attributedBase, intents, changes, Id, details, decisions);

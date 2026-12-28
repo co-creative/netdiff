@@ -156,19 +156,32 @@ public sealed record AnchorReport
             text.Append("  line ").Append(candidate.Line.ToString(CultureInfo.InvariantCulture))
                 .Append(", column ").Append(candidate.Column.ToString(CultureInfo.InvariantCulture)).Append(": \"");
             var length = Math.Min(QuoteLength, _baseText.Length - candidate.Start);
-            foreach (var c in _baseText.AsSpan(candidate.Start, length))
-            {
-                text.Append(c switch
-                {
-                    '\r' => "\\r",
-                    '\n' => "\\n",
-                    '\t' => "\\t",
-                    '"' => "\\\"",
-                    '\\' => "\\\\",
-                    _ => c.ToString(),
-                });
-            }
+            AppendEscaped(text, _baseText.AsSpan(candidate.Start, length));
             text.Append(candidate.Start + length < _baseText.Length ? "...\"\n" : "\"\n");
+        }
+    }
+
+    /// <summary>Append a text between quotation marks, on one line.</summary>
+    internal static void AppendQuoted(StringBuilder text, string quoted)
+    {
+        text.Append('"');
+        AppendEscaped(text, quoted.AsSpan());
+        text.Append('"');
+    }
+
+    private static void AppendEscaped(StringBuilder text, ReadOnlySpan<char> escaped)
+    {
+        foreach (var c in escaped)
+        {
+            text.Append(c switch
+            {
+                '\r' => "\\r",
+                '\n' => "\\n",
+                '\t' => "\\t",
+                '"' => "\\\"",
+                '\\' => "\\\\",
+                _ => c.ToString(),
+            });
         }
     }
 }

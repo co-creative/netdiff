@@ -6,7 +6,8 @@ public sealed partial record Proposal
 {
     /// <summary>
     /// The changes of a hybrid proposal that no claim explains, in base order: what the agent's text does that its
-    /// account of its work does not say. Empty for proposals not made with <c>FromText</c>.
+    /// account of its work does not say. A revision of a change without an intent (<see cref="Revise"/>) is listed too.
+    /// Otherwise empty for proposals not made with <c>FromText</c>.
     /// </summary>
     public ImmutableArray<ProposedChange> Unclaimed => _details.Unclaimed.Select(GetChange).ToImmutableArray();
 

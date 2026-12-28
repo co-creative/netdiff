@@ -20,6 +20,22 @@ internal sealed class ProposalDocument
     public List<UnanchoredRegionDocument?>? UnanchoredRegions { get; set; }
     public List<string?>? Unclaimed { get; set; }
     public List<UnrealisedClaimDocument?>? UnrealisedClaims { get; set; }
+    public List<RevisionRequestDocument?>? RevisionRequests { get; set; }
+    public List<RetiredChangeDocument?>? RetiredChanges { get; set; }
+}
+
+internal sealed class RevisionRequestDocument
+{
+    public string? IntentId { get; set; }
+    public string? ChangeId { get; set; }
+    public string? Comment { get; set; }
+    public MetadataDocument? Metadata { get; set; }
+}
+
+internal sealed class RetiredChangeDocument
+{
+    public string? Id { get; set; }
+    public string? IntentId { get; set; }
 }
 
 internal sealed class BaseDocument
