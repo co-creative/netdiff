@@ -182,8 +182,12 @@ public static class ReviewSteps
             ReviewActionKind.SecondAgent => "Another agent answered",
             ReviewActionKind.AcceptUnexplained => "Accepted the changes without a reason",
             ReviewActionKind.RejectUnexplained => "Rejected the changes without a reason",
+            ReviewActionKind.RequestRevision => $"Asked for a revision of {Target()}",
+            ReviewActionKind.WithdrawRevision => $"Withdrew the request about {Target()}",
             _ => "Reopened the changes without a reason",
         };
+
+        string Target() => proposal.Intents.Any(intent => intent.Id == action.Id) ? Intent() : Change();
 
         string Intent() => proposal.Intents.FirstOrDefault(intent => intent.Id == action.Id) is { } intent ? $"“{intent.Description}”" : action.Id;
 
@@ -198,13 +202,15 @@ public static class ReviewSteps
     {
         ReviewActionKind.AcceptIntent or ReviewActionKind.RejectIntent or ReviewActionKind.ReopenIntent or ReviewActionKind.Split
             => proposal.Intents.Any(intent => intent.Id == action.Id),
+        ReviewActionKind.RequestRevision or ReviewActionKind.WithdrawRevision
+            => proposal.Intents.Any(intent => intent.Id == action.Id) || proposal.Changes.Any(change => change.Id == action.Id),
         _ => proposal.Changes.Any(change => change.Id == action.Id),
     };
 
     /// <summary>Null when the action is allowed on the proposal, else the reason.</summary>
     public static string? Check(Proposal proposal, ReviewAction action)
     {
-        if (action.Kind >= ReviewActionKind.AcceptUnexplained)
+        if (action.Kind is ReviewActionKind.AcceptUnexplained or ReviewActionKind.RejectUnexplained or ReviewActionKind.ReopenUnexplained)
         {
             return Unexplained(proposal, action.Kind).Count > 0 ? null : "There is no such change without a reason.";
         }
@@ -212,6 +218,17 @@ public static class ReviewSteps
         if (!Exists(proposal, action))
         {
             return $"There is no {(action.Kind is ReviewActionKind.AcceptIntent or ReviewActionKind.RejectIntent or ReviewActionKind.ReopenIntent or ReviewActionKind.Split ? "intent" : "change")} '{action.Id}'.";
+        }
+
+        if (action.Kind == ReviewActionKind.WithdrawRevision)
+        {
+            return proposal.RevisionRequests.Any(request => request.TargetId == action.Id) ? null : $"No revision of '{action.Id}' was asked for.";
+        }
+
+        if (action.Kind == ReviewActionKind.RequestRevision)
+        {
+            return !proposal.CanRequestRevision(action.Id, out var refusal) ? refusal
+                : string.IsNullOrWhiteSpace(action.Text) ? "Say what the revision should do." : null;
         }
 
         string? reason;
@@ -254,6 +271,8 @@ public static class ReviewSteps
             ReviewActionKind.RejectIntent => proposal.RejectIntent(action.Id, by),
             ReviewActionKind.ReopenIntent => proposal.ReopenIntent(action.Id, by),
             ReviewActionKind.Split => proposal.Split(action.Id, by),
+            ReviewActionKind.RequestRevision => proposal.RequestRevision(action.Id, action.Text, by),
+            ReviewActionKind.WithdrawRevision => proposal.WithdrawRevision(action.Id),
             ReviewActionKind.AcceptUnexplained => Unexplained(proposal, action.Kind).Aggregate(proposal, (next, id) => next.Accept(id, by)),
             ReviewActionKind.RejectUnexplained => Unexplained(proposal, action.Kind).Aggregate(proposal, (next, id) => next.Reject(id, by)),
             _ => Unexplained(proposal, action.Kind).Aggregate(proposal, (next, id) => next.Reopen(id, by)),

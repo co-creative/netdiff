@@ -1,7 +1,7 @@
 // Checks the page of an installed netdiff in headless Chrome (see README.md).
 // Usage: node tools/review-check/check.mjs <netdiff executable> [folder for screenshots]
 // Prints one line per check and exits with 1 when one fails.
-import { spawn } from "node:child_process";
+import { spawn, spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -47,6 +47,8 @@ async function open(address) {
     if (message.sessionId === page.sessionId && message.method === "Log.entryAdded") page.problems.push(message.params.entry.text);
   });
   await page.send("Log.enable");
+  // The scenarios run side by side: a tab behind another one would not react to a change of the system's colours.
+  await page.send("Emulation.setFocusEmulationEnabled", { enabled: true });
   await page.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "light" }] });
   await page.open(address);
   await page.waitFor("document.querySelector('.progress') !== null", 20000);
@@ -161,9 +163,40 @@ async function reasons() {
   report(await page.evaluate("document.documentElement.scrollWidth") <= 390, "a narrow window fits");
 }
 
+// The loop with an agent: it proposes, the person asks for a revision, and the answer arrives in the open page.
+async function loop() {
+  write("loop.md", "The Buyer pays within 30 days.\nThe Buyer signs.\n");
+  const agent = (command, edits) => spawnSync(netdiff, [command, "loop.md", "--as", "drafter"], { cwd: folder, input: JSON.stringify(edits) });
+  agent("propose", {
+    intents: [{ id: "i1", description: "Rename", cohesion: "atomic" }, { id: "i2", description: "Shorter term" }],
+    edits: [{ intentId: "i1", find: "Buyer", replace: "Customer", occurrence: "all" }, { intentId: "i2", find: "30 days", replace: "14 days" }],
+  });
+  const page = await open(await review("loop.md", "--as", "ann"));
+  report(await page.evaluate("[...document.querySelectorAll('.producer')].filter(p => p.textContent.includes('drafter')).length === 2"), "the page shows who proposed");
+  await page.evaluate("document.querySelector('[data-action=AcceptIntent]').click()");
+  await page.waitFor("document.querySelector('.badge.accepted') !== null", 5000);
+
+  await page.evaluate("document.querySelector('[data-ask=i2]').click()");
+  await page.waitFor("document.querySelector('#ask-i2') !== null", 5000);
+  await page.evaluate("(() => { const t = document.querySelector('#ask-i2'); t.value = 'Softer wording'; t.dispatchEvent(new Event('change', { bubbles: true })); })()");
+  await page.evaluate("document.querySelector('[data-action=RequestRevision]').click()");
+  report(await page.waitFor("document.querySelector('[data-request=i2]')?.textContent.includes('Softer wording') && document.querySelector('.intent .badge.pending.waiting') !== null", 5000).catch(() => false), "a request shows the reason as waiting for the agent");
+  report(JSON.parse(read("loop.md.proposal.json")).revisionRequests?.[0]?.comment === "Softer wording", "the request is saved");
+  await page.shot("request");
+
+  const revised = agent("revise", { edits: [{ intentId: "i2", find: "30 days", replace: "a reasonable period" }] });
+  report(revised.status === 0, "the agent answers", String(revised.stderr));
+  report(await page.waitFor("document.querySelectorAll('.change .badge.new').length === 1 && document.querySelector('.in-place .inserted.new')?.textContent.includes('reasonable')", 8000).catch(() => false), "the answer arrives without a reload, marked as new");
+  report(await page.evaluate("document.querySelector('.badge.accepted') !== null && document.querySelector('[data-request]') === null"), "the other decision stays and the request is gone");
+  await page.shot("revision");
+  await page.evaluate("document.querySelector('.change:has(.badge.new) button.edit').click()");
+  report(await page.waitFor("document.querySelector('.badge.new') === null && document.querySelector('.in-place .new') === null", 5000).catch(() => false), "a change that was looked at is no longer new");
+  report(read("loop.md") === "The Buyer pays within 30 days.\nThe Buyer signs.\n", "the document did not change");
+}
+
 const proposal = JSON.parse(readFileSync(new URL("proposal.json", import.meta.url), "utf8"));
 try {
-  for (const result of await Promise.allSettled([twoFiles(), reasons()])) {
+  for (const result of await Promise.allSettled([twoFiles(), reasons(), loop()])) {
     if (result.status === "rejected") report(false, "the check ran to its end", result.reason.stack);
   }
 } finally {

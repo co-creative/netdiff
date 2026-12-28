@@ -8,6 +8,8 @@ public sealed class Workspace : IDisposable
 {
     private readonly string _folder = Directory.CreateTempSubdirectory("netdiff-tests-").FullName;
 
+    public string Folder => _folder;
+
     public string PathOf(string name) => Path.Combine(_folder, name);
 
     public string Write(string name, string text) => Write(name, Encoding.UTF8.GetBytes(text));
@@ -29,11 +31,14 @@ public sealed class Workspace : IDisposable
         return store;
     }
 
-    internal static async Task<(int ExitCode, string Output, string Error)> RunAsync(params string[] args)
+    internal static Task<(int ExitCode, string Output, string Error)> RunAsync(params string[] args) => RunWithInputAsync("", args);
+
+    internal static async Task<(int ExitCode, string Output, string Error)> RunWithInputAsync(string text, params string[] args)
     {
+        using var input = new StringReader(text);
         using var output = new StringWriter();
         using var error = new StringWriter();
-        var exitCode = await NetdiffCommand.RunAsync(args, output, error, _ => { });
+        var exitCode = await NetdiffCommand.RunAsync(args, output, error, input, _ => { });
         return (exitCode, output.ToString(), error.ToString());
     }
 

@@ -25,13 +25,14 @@ public static class ReviewWords
     };
 
     /// <summary>The CSS classes of a marked piece of the text.</summary>
-    public static string PieceClass(ReviewPiece piece, bool focus)
-        => $"{piece.Kind.ToString().ToLowerInvariant()} {piece.State.ToString().ToLowerInvariant()}{(piece.Alternative ? " alternative" : "")}{(focus ? " focus" : "")}";
+    public static string PieceClass(ReviewPiece piece, bool focus, bool isNew = false)
+        => $"{piece.Kind.ToString().ToLowerInvariant()} {piece.State.ToString().ToLowerInvariant()}{(piece.Alternative ? " alternative" : "")}{(focus ? " focus" : "")}{(isNew ? " new" : "")}";
 
     internal static string Status(Proposal proposal, Intent intent, List<ProposedChange> changes) => proposal.GetIntentStatus(intent.Id) switch
     {
         _ when changes.Any(change => change.State == ChangeState.Stale) => "Out of date",
         _ when changes.All(change => change.State == ChangeState.AlreadyApplied) => "Already in the text",
+        IntentStatus.Pending or IntentStatus.Partial or IntentStatus.Blocked when Waits(proposal, intent, changes) => Waiting,
         IntentStatus.Pending => "To decide",
         IntentStatus.Accepted => "Accepted",
         IntentStatus.Rejected => "Rejected",
@@ -39,6 +40,15 @@ public static class ReviewWords
         IntentStatus.Blocked => "Blocked",
         _ => "Not chosen",
     };
+
+    /// <summary>What a change or an intent with an open request says.</summary>
+    internal const string Waiting = "Waiting for the agent";
+
+    /// <summary>Whether the agent has to answer before there is something to decide in an intent.</summary>
+    internal static bool Waits(Proposal proposal, Intent intent, List<ProposedChange> changes)
+        => proposal.RevisionRequests.Any(request => request.IntentId == intent.Id)
+            || (changes.Where(change => change.State == ChangeState.Pending).ToList() is { Count: > 0 } pending
+                && pending.All(change => proposal.RevisionRequests.Any(request => request.ChangeId == change.Id)));
 
     internal static string? State(ProposedChange change) => change.State switch
     {

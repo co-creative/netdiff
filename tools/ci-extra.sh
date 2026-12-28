@@ -39,4 +39,16 @@ done
 status=0
 ./tool/netdiff show a.md --json > report.json || status=$?
 [ "$status" -eq 1 ] && grep -q '"new": "Customer"' report.json
-echo "The netdiff tool installs, serves its page and reports."
+# An agent's edits from standard input, and the MCP server: it answers on standard output with nothing but the protocol.
+printf 'The Buyer signs.\n' > c.md
+printf '{"intents":[{"id":"i1","description":"Rename"}],"edits":[{"intentId":"i1","find":"Buyer","replace":"Customer"}]}' | ./tool/netdiff propose c.md --as ci > /dev/null
+grep -q '"producer":"ci"' c.md.proposal.json
+{
+  printf '%s\n' '{"jsonrpc":"2.0","id":1,"method":"initialize","params":{"protocolVersion":"2025-06-18","capabilities":{},"clientInfo":{"name":"ci","version":"1"}}}'
+  printf '%s\n' '{"jsonrpc":"2.0","method":"notifications/initialized"}'
+  printf '%s\n' '{"jsonrpc":"2.0","id":2,"method":"tools/call","params":{"name":"status","arguments":{"document":"c.md"}}}'
+  sleep 5
+} | ./tool/netdiff mcp > mcp.log
+grep '"id":2' mcp.log | grep -q '"pending":1'
+if grep -qv '^{"' mcp.log; then echo "netdiff mcp wrote something else than the protocol" >&2; exit 1; fi
+echo "The netdiff tool installs, serves its page, reports, and answers an agent."

@@ -45,10 +45,15 @@ internal sealed class ProposalStore(string document)
         }
     }
 
+    public bool Exists => File.Exists(Path);
+
     /// <summary>Stores a new proposal; fails when there is one already, unless it may be replaced.</summary>
-    public void Create(Proposal proposal, bool force) => Update(stored =>
+    /// <param name="proposal">The proposal.</param>
+    /// <param name="force">Whether to replace a stored one.</param>
+    /// <param name="refusal">The failure when there is one; null for the one a person gets.</param>
+    public void Create(Proposal proposal, bool force, Func<ProposalStore, ToolException>? refusal = null) => Update(stored =>
         stored is not null && !force
-            ? throw new ToolException($"{Path} already holds a review of {Document}: run 'netdiff review {Document}' to continue it, or add --force to replace it and its decisions.")
+            ? throw refusal?.Invoke(this) ?? new ToolException($"{Path} already holds a review of {Document}: run 'netdiff review {Document}' to continue it, or add --force to replace it and its decisions.")
             : ProposalJson.Serialize(proposal));
 
     /// <summary>

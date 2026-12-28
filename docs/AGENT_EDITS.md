@@ -113,6 +113,10 @@ Console.WriteLine(corrected.Preview()); // The Buyer shall pay within 45 days. T
   "fix":"add \"before\" or \"after\" context ..."}]}
 ```
 
+### When the reviewer asks for something else
+
+The feedback above is about edits without a place. A reviewer can also ask for a better version of a change that has one: `Proposal.GetRevisionFeedback()` tells the agent what was asked, and `Proposal.Revise` takes its answer. See [Revisions](REVIEW.md#revisions). [The netdiff command](CLI.md#propose-revise-and-explain) and [the MCP server](MCP.md) take both kinds of answer in one call, `revise`.
+
 ## Intent regions
 
 An intent can say where it may change the text: `Intent.Within` is a list of `RegionAnchor`s, found like edits (`Find`, `Before`, `After`, `Occurrence`). A change of the intent outside its regions is listed in the review report as `OutsideIntentRegion`: an agent asked to fix clause 2.3 that also touched clause 7 should be noticed.

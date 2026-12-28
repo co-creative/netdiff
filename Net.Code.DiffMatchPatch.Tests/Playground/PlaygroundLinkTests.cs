@@ -293,4 +293,13 @@ public sealed class PlaygroundLinkTests
         await Assert.That(cleared.Review.Protect).IsEmpty();
         await Assert.That(cleared.Review.Preserve).IsEmpty();
     }
+
+    [Test]
+    public async Task Every_kind_of_step_survives_the_link()
+    {
+        ReviewAction[] steps = [.. Enum.GetValues<ReviewActionKind>().Select(kind => new ReviewAction(kind, "x1", ReviewAction.HasText(kind) ? "text" : ""))];
+        var state = PlaygroundState.Default with { Tab = VisualTab.Review, Review = new ReviewInput("text", "{ }") { Actions = [.. steps] } };
+
+        await Assert.That(PlaygroundLink.Parse(PlaygroundLink.ToQuery(state)).Review.Actions.ToArray()).IsEquivalentTo(steps);
+    }
 }

@@ -33,11 +33,17 @@ public enum ReviewActionKind
 
     /// <summary>Reopens every decided change without an intent.</summary>
     ReopenUnexplained,
+
+    /// <summary>Asks the agent for a better version of a change or an intent; the text is the comment.</summary>
+    RequestRevision,
+
+    /// <summary>Withdraws the request about a change or an intent.</summary>
+    WithdrawRevision,
 }
 
 /// <summary>
 /// One step of the review: a decision with the change or intent id (and the new text of
-/// <see cref="ReviewActionKind.Modify"/>), or a later round with its text (review-tab-walkthrough, design D1).
+/// <see cref="ReviewActionKind.Modify"/>, or the comment of <see cref="ReviewActionKind.RequestRevision"/>), or a later round with its text (review-tab-walkthrough, design D1).
 /// </summary>
 public sealed record ReviewAction(ReviewActionKind Kind, string Id, string Text = "")
 {
@@ -49,7 +55,7 @@ public sealed record ReviewAction(ReviewActionKind Kind, string Id, string Text 
 
     /// <summary>Whether the step has a text of its own.</summary>
     public static bool HasText(ReviewActionKind kind)
-        => kind is ReviewActionKind.Modify or ReviewActionKind.Correct or ReviewActionKind.Rebase or ReviewActionKind.SecondAgent;
+        => kind is ReviewActionKind.Modify or ReviewActionKind.Correct or ReviewActionKind.Rebase or ReviewActionKind.SecondAgent or ReviewActionKind.RequestRevision;
 
     public static ReviewAction Correct(string edits) => new(ReviewActionKind.Correct, "agent", edits);
 

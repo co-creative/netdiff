@@ -52,7 +52,7 @@
     </div>
     @if (Session.TextView == TextView.SideBySide)
     {
-      <SideBySideView View="view" Focus="_focus" OnSelect="ShowCard" />
+      <SideBySideView View="view" Focus="_focus" New="state.New" OnSelect="ShowCard" />
     }
     else if (Session.TextView == TextView.Result)
     {
@@ -61,7 +61,7 @@
     }
     else
     {
-      <ReviewInPlace View="view" Focus="_focus" OnSelect="ShowCard" />
+      <ReviewInPlace View="view" Focus="_focus" New="state.New" OnSelect="ShowCard" />
     }
   </section>
 
@@ -101,7 +101,7 @@
       </div>
     }
 
-    <ReviewPanel View="view" Focus="_focus" OnDecide="Decide" OnUndo="() => Act(Session.UndoAsync)" OnStartOver="() => Act(Session.StartOverAsync)"
+    <ReviewPanel View="view" Focus="_focus" New="state.New" CanAsk="true" OnDecide="Decide" OnUndo="() => Act(Session.UndoAsync)" OnStartOver="() => Act(Session.StartOverAsync)"
                  OnShowInText="id => ShowInText([id])" OnShowCard="ShowCard" OnShowGroup="ShowInText" />
   </section>
 </main>
@@ -155,11 +155,11 @@
 
     /// <summary>The next (1) or previous (-1) change in the text; the page's script calls it for Alt+Down and Alt+Up.</summary>
     [JSInvokable]
-    public void Move(int step)
+    public Task Move(int step)
     {
         if (_order.IsEmpty || Session.TextView == TextView.Result)
         {
-            return;
+            return Task.CompletedTask;
         }
 
         var at = _current is null ? -1 : _order.IndexOf(_current);
@@ -168,6 +168,7 @@
         _focus = [_current];
         _reveal = ("piece-" + _current, true);
         StateHasChanged();
+        return Session.SeeAsync(_focus);
     }
 
     private void Order()
@@ -213,14 +214,15 @@
         }
     }
 
-    private void ShowCard(string id)
+    private Task ShowCard(string id)
     {
         _current = id;
         _focus = [id];
         _reveal = ("card-" + id, true);
+        return Session.SeeAsync(_focus);
     }
 
-    private void ShowInText(ImmutableHashSet<string> ids)
+    private Task ShowInText(ImmutableHashSet<string> ids)
     {
         if (Session.TextView == TextView.Result)
         {
@@ -234,6 +236,8 @@
             _current = first;
             _reveal = ("piece-" + first, true);
         }
+
+        return Session.SeeAsync(ids);
     }
 
     private static string Describe(ReviewView view, string id)

@@ -4,4 +4,5 @@ using Net.Code.DiffMatchPatch.Tool;
 
 CultureInfo.DefaultThreadCurrentCulture = CultureInfo.CurrentCulture = CultureInfo.InvariantCulture;
 Console.OutputEncoding = Encoding.UTF8;
-return await NetdiffCommand.RunAsync(args, Console.Out, Console.Error);
+Console.InputEncoding = Encoding.UTF8;
+return await NetdiffCommand.RunAsync(args, Console.Out, Console.Error, Console.In);

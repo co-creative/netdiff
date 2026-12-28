@@ -22,8 +22,11 @@ This page is for coding agents, and for people who review their code. The tests 
 | Store a diff compactly | `diffs.ToDelta()`, and `DiffList.FromDelta(text1, delta)`. See [Text formats](FORMATS.md). |
 | Propose edits for a person to review | `Proposal.FromEdits(baseText, intents, edits)` with `AgentEdit`s (find, replace, context), in `Net.Code.DiffMatchPatch.Review`. See [Agent edits](AGENT_EDITS.md). |
 | Read an agent's edits as JSON | `AgentEditJson.Parse(json)`; `AgentEditJson.Schema` is the JSON Schema for a tool definition. |
+| Answer a reviewer who asks for a better version | `proposal.GetRevisionFeedback()` says what was asked; `proposal.Revise(targetId, edits)` replaces those changes. See [Revisions](REVIEW.md#revisions). |
 | Store a proposal | `ProposalJson.Serialize(proposal)`, `ProposalJson.Deserialize(json)`. See [Reviewing proposed changes](REVIEW.md#storing-a-proposal). |
-| Let a person review a proposal for a file | Store it as `<document>.proposal.json` beside the document and ask the person to run `netdiff review <document>` (the tool `Net.Code.DiffMatchPatch.Tool`). Don't decide or apply for them. See [The netdiff command](CLI.md). |
+| Propose changes to a file without writing code | `netdiff propose <document>` with the intents and edits as JSON on standard input, or the tool `propose` of `netdiff mcp`. For the reasons behind the differences between two files: `explain`. See [The netdiff command](CLI.md#propose-revise-and-explain) and [the MCP server](MCP.md). |
+| Read and answer the review of a file | `netdiff show <document> --json` (the tool `status`) has the decisions, `revisionRequests` and `unanchoredEdits`; `netdiff revise <document>` (the tool `revise`) answers both. |
+| Let a person review a proposal for a file | Store it with `propose`, or as `<document>.proposal.json` beside the document, and ask the person to run `netdiff review <document>` (the tool `Net.Code.DiffMatchPatch.Tool`). Don't decide or apply for them. See [The netdiff command](CLI.md). |
 | Check or apply that review from a script | `netdiff show <document> --json`, exit code 1 while something is pending or requires attention; `netdiff apply <document>`. |
 
 Everything is in the namespace `Net.Code.DiffMatchPatch`, except the review API in `Net.Code.DiffMatchPatch.Review`. Every result is immutable: a method that changes something returns a new value.
@@ -113,5 +116,8 @@ At run time:
 | `ArgumentException` from `ChangeSet.Create` or `Apply` | Edits that overlap or fall outside the base, or a text whose length is not `BaseLength`. | Make the edits over the base, in base offsets. |
 | `ArgumentException` from `Proposal.FromChanges` | Two changes that overlap, outside a choice group. | Make them alternatives with a choice group, or one change. |
 | `InvalidOperationException` from a decision, such as `Accept` | The proposal's rules do not allow it, such as accepting one change of an atomic intent. | Ask first with `CanAccept(id, out var reason)`, and the other `Can...` methods. |
+| `InvalidOperationException` from `Revise` | Nobody asked for a revision of that change or intent. | Use a `TargetId` from `RevisionRequests`; correct an edit without a place with `Reanchor`. |
+| `netdiff propose` or `explain` says the document already has a proposal | A review is in progress. | Use `revise` to answer it. Don't use `--force` or delete the proposal: that is up to the person. |
+| `netdiff revise` says an edit answers nothing | Its `intentId` is not the `target` of an open request, and its `id` is not that of an edit without a place. | Take both from `netdiff show <document> --json`. |
 | `netdiff apply` ends with exit code 1 | Changes are still pending, or the document changed after the proposal was made. | Ask the person to decide or rebase in `netdiff review`; don't edit the proposal file. |
 | `InvalidDataException` from `ProposalJson.Deserialize` | The JSON does not match its base hash or a rule of proposals; the message has the JSON path. | Store what `ProposalJson.Serialize` wrote, unchanged. |

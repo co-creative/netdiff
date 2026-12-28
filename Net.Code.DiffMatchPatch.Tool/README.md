@@ -11,6 +11,13 @@ netdiff show contract.md --json             # the review report, for scripts and
 netdiff apply contract.md                   # write what was accepted
 ```
 
+An agent proposes with `netdiff propose`, or through the MCP server `netdiff mcp`, and answers when you ask for a better
+version in the review. It has no tool to accept or apply:
+
+```sh
+claude mcp add netdiff -- netdiff mcp --allow-write --as claude
+```
+
 The page is served on the loopback address only, decisions are saved in `contract.md.proposal.json`, and the document
 changes only when you apply the result. The [documentation](https://co-creative.github.io/netdiff/CLI.html) describes
 every option.

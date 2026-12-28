@@ -93,4 +93,24 @@ public sealed class ReviewViewFromProposalTests
         await Assert.That(view.Proposal!.Apply()).IsEqualTo("one 2");
         await Assert.That(view.Proposal.GetChange("c1").State).IsEqualTo(ChangeState.Pending);
     }
+
+    [Test]
+    public async Task A_request_waits_for_the_agent_until_it_is_withdrawn_or_decided()
+    {
+        var start = Proposal.FromEdits("one two", [new Intent("i1", "Count") { Producer = "drafter" }], [new AgentEdit("i1", "one", "1")]);
+        var ask = new ReviewAction(ReviewActionKind.RequestRevision, "i1", "In words");
+
+        var asked = ReviewView.From(start, [ask]);
+        await Assert.That(asked.Proposal!.RevisionRequests.Single().Comment).IsEqualTo("In words");
+        await Assert.That(asked.Refusal(new ReviewAction(ReviewActionKind.WithdrawRevision, "i1"))).IsNull();
+        await Assert.That(ReviewView.From(start, [ask, new ReviewAction(ReviewActionKind.WithdrawRevision, "i1")]).Proposal).IsEqualTo(start);
+        await Assert.That(ReviewView.From(start, [ask, new ReviewAction(ReviewActionKind.AcceptIntent, "i1")]).Proposal!.RevisionRequests).IsEmpty();
+
+        var view = ReviewView.From(start, []);
+        await Assert.That(view.Refusal(new ReviewAction(ReviewActionKind.WithdrawRevision, "i1"))).Contains("asked for");
+        await Assert.That(view.Refusal(new ReviewAction(ReviewActionKind.RequestRevision, "i1", " "))).IsNotNull();
+        await Assert.That(view.Refusal(new ReviewAction(ReviewActionKind.RequestRevision, "c9", "x"))).Contains("c9");
+        var accepted = ReviewView.From(start, [new ReviewAction(ReviewActionKind.Accept, "c1")]);
+        await Assert.That(accepted.Refusal(new ReviewAction(ReviewActionKind.RequestRevision, "c1", "x"))).Contains("reopen");
+    }
 }

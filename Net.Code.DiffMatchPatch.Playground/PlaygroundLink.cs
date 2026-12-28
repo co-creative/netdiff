@@ -66,7 +66,7 @@ internal static class PlaygroundLink
     private static readonly string[] Choices = ["o", "t", "ot", "to", "x"];
 
     // ReviewActionKind, in order.
-    private static readonly string[] Actions = ["a", "r", "m", "o", "c", "ai", "ri", "oi", "s", "f", "b", "g", "au", "ru", "ou"];
+    private static readonly string[] Actions = ["a", "r", "m", "o", "c", "ai", "ri", "oi", "s", "f", "b", "g", "au", "ru", "ou", "rr", "wr"];
 
     public static bool IsLong(string query) => query.Length > LongLink;
 

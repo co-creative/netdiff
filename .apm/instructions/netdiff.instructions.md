@@ -21,10 +21,13 @@ merge, a render model and an experimental API for reviewing the changes agents p
   and component tests out. `DifferentialTests` compare with the original C# implementation (`DiffMatchPatch.Original.cs`, kept as
   written). `DocumentationSnippetTests` compiles every ```` ```csharp ```` block in `docs/` and checks the `// ...`
   output comments; mark deliberate excerpts ```` ```csharp fragment ````.
-- Tool: `Net.Code.DiffMatchPatch.Tool` (the `netdiff` command: `review`, `show`, `apply`; `net10.0`, rolls forward), a
+- Tool: `Net.Code.DiffMatchPatch.Tool` (the `netdiff` command: `review`, `show`, `apply`, `propose`, `revise`,
+  `explain`, `mcp`; `net10.0`, rolls forward), a
   second package with the library's version. `review` serves a Blazor Server page on the loopback address. Tests:
   `Net.Code.DiffMatchPatch.Tool.Tests`; `tools/review-check` checks the page of an installed tool in a browser. The tool
-  never writes a document that differs from the proposal's base, and never writes one without being asked.
+  never writes a document that differs from the proposal's base, and never writes one without being asked. The MCP server
+  shares the operations of the commands (`AgentOperations`) and is for an agent that proposes: it gets no tool or option
+  that decides, applies or changes a brief.
 - Review components: `Net.Code.DiffMatchPatch.Components` (`net10.0`, not packable), used by the playground and the
   tool. The order of `ReviewActionKind` is part of the playground's share links: add at the end.
 - `tools/ci-extra.sh`, run by CI and the release: the tests against the `netstandard2.1` build, the native AOT smoke

@@ -76,6 +76,12 @@
     /// <summary>The changes to point out.</summary>
     [Parameter] public ImmutableHashSet<string> Focus { get; set; } = [];
 
+    /// <summary>The changes the reader has not seen yet; they get a mark.</summary>
+    [Parameter] public ImmutableHashSet<string> New { get; set; } = [];
+
+    /// <summary>Whether the reader can ask the agent for a revision: only where an agent can answer.</summary>
+    [Parameter] public bool CanAsk { get; set; }
+
     /// <summary>What comes between the items that need attention and the changes.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
 
@@ -95,6 +101,7 @@
     [Parameter] public EventCallback<ImmutableHashSet<string>> OnShowGroup { get; set; }
 
     private readonly Dictionary<string, string> _modifying = new(StringComparer.Ordinal);
+    private readonly Dictionary<string, string> _asking = new(StringComparer.Ordinal);
     private readonly HashSet<string> _expanded = new(StringComparer.Ordinal);
     private string? _base;
 
@@ -105,6 +112,7 @@
         {
             _base = View.Proposal.Base;
             _modifying.Clear();
+            _asking.Clear();
             _expanded.Clear();
         }
     }
@@ -118,11 +126,11 @@
         <article class="intent" aria-label="@intent.Description">
           <header>
             @Title(intent.Description, changes)
-            <span class="badge @proposal.GetIntentStatus(intent.Id).ToString().ToLowerInvariant()">@ReviewWords.Status(proposal, intent, changes)</span>
+            <span class="badge @proposal.GetIntentStatus(intent.Id).ToString().ToLowerInvariant() @(ReviewWords.Waits(proposal, intent, changes) ? "waiting" : "")">@ReviewWords.Status(proposal, intent, changes)</span>
           </header>
           @if (intent.Producer is not null || intent.Rationale is not null)
           {
-            <p class="hint">@(intent.Producer is null ? "" : intent.Producer + ". ")@intent.Rationale</p>
+            <p class="hint">@if (intent.Producer is not null) {<span class="producer">Proposed by @intent.Producer. </span>}@intent.Rationale</p>
           }
           @if (blocked is not null && ReviewWords.Requirement(proposal, intent) is { } requirement) { <p class="hint blocked">Decide on “@requirement” first: this depends on it.</p> }
           @Rows(intent.Id, changes, together)
@@ -141,6 +149,7 @@
               }
             </span>
           }
+          @Revision(intent.Id, pending)
           @if (together && pending) { <p class="hint">These belong together, so they are decided together.</p> }
         </article>
     };
@@ -187,19 +196,22 @@
     private RenderFragment Rows(string key, List<ProposedChange> changes, bool together) => __builder =>
     {
         var all = changes.Count <= ShownRows || _expanded.Contains(key) || changes.Skip(ShownRows).Any(change => Focus.Count == 1 && Focus.Contains(change.Id));
+        // An intent with one change, or decided as a whole, is asked about as a whole.
+        var ask = !together && (key.Length == 0 || changes.Count > 1);
         <ul class="changes">
-          @foreach (var change in all ? changes : changes.Take(ShownRows)) { @ChangeRow(change, together) }
+          @foreach (var change in all ? changes : changes.Take(ShownRows)) { @ChangeRow(change, together, ask) }
         </ul>
         @if (!all) { <button type="button" class="link" @onclick="() => _expanded.Add(key)">Show all @changes.Count changes</button> }
     };
 
-    private RenderFragment ChangeRow(ProposedChange change, bool together) => __builder =>
+    private RenderFragment ChangeRow(ProposedChange change, bool together, bool ask) => __builder =>
     {
         var editing = _modifying.TryGetValue(change.Id, out var text);
         var (old, proposed, before, after) = View.Shown[change.Id];
         <li id="card-@change.Id" tabindex="-1" class="change @change.State.ToString().ToLowerInvariant() @(Focus.Contains(change.Id) ? "focus" : "")">
           <button type="button" class="edit" title="Show it in the text" @onclick="() => OnShowInText.InvokeAsync(change.Id)">@if (old.Length > 0) {<del>@ReviewWords.Short(old)</del>}@if (old.Length > 0 && proposed.Length > 0) {<span> → </span>}@if (proposed.Length > 0) {<ins>@ReviewWords.Short(proposed)</ins>}</button>
           @if (ReviewWords.State(change) is { } state) { <span class="badge @change.State.ToString().ToLowerInvariant()">@state</span> }
+          @if (New.Contains(change.Id)) { <span class="badge new">New</span> }
           @if (change.Origin is { Method: not AnchorMethod.Exact } origin) { <span class="hint">@(origin.Method == AnchorMethod.Fuzzy ? "Placed by a close match (" + origin.Score.ToString("P0", CultureInfo.InvariantCulture) + " errors)" : "Placed ignoring white space")</span> }
           <span class="actions">
             @if (change.State == ChangeState.Pending && !together)
@@ -233,8 +245,43 @@
               @if (before.Length + after.Length > 0) { <span class="hint">The change is only the part in the box: the library keeps the text that stays the same out of it.</span> }
             </span>
           }
+          @Revision(change.Id, ask && change.State == ChangeState.Pending)
         </li>
     };
+
+    // The open request about a change or an intent, or the way to make one.
+    private RenderFragment Revision(string id, bool ask) => __builder =>
+    {
+        var request = View.Proposal!.RevisionRequests.FirstOrDefault(request => request.TargetId == id);
+        @if (request is not null)
+        {
+          <div class="request" data-request="@id">
+            <span class="badge waiting">@ReviewWords.Waiting</span>
+            <span class="comment">@request.Comment</span>
+            @if (request.Metadata?.Actor is { } actor) { <span class="hint">Asked by @actor</span> }
+            @Button(new ReviewAction(ReviewActionKind.WithdrawRevision, id), "Withdraw")
+          </div>
+        }
+        else if (CanAsk && ask)
+        {
+          @if (_asking.TryGetValue(id, out var comment))
+          {
+            <div class="request">
+              <label class="stacked">What should the agent do differently?<textarea rows="2" id="ask-@id" value="@comment" @onchange="e => _asking[id] = (string)e.Value!"></textarea></label>
+              <button type="button" class="primary" data-action="@ReviewActionKind.RequestRevision" @onclick="() => Ask(id)">Ask</button>
+              <button type="button" @onclick="() => _asking.Remove(id)">Cancel</button>
+            </div>
+          }
+          else
+          {
+            <button type="button" class="link ask" data-ask="@id" title="The agent gets your comment and sends a new version" @onclick="() => _asking[id] = string.Empty">Ask for a revision…</button>
+          }
+        }
+    };
+
+    // An empty comment says nothing to the agent: the form stays open.
+    private Task Ask(string id)
+        => string.IsNullOrWhiteSpace(_asking[id]) ? Task.CompletedTask : Decide(new ReviewAction(ReviewActionKind.RequestRevision, id, _asking[id].Trim()));
 
     // Enabled only when the library's check allows it; a refused action shows the library's reason.
     private RenderFragment Button(ReviewAction action, string title) => __builder =>
@@ -250,12 +297,14 @@
     private Task Decide(ReviewAction action)
     {
         _modifying.Clear();
+        _asking.Clear();
         return OnDecide.InvokeAsync(action);
     }
 
     private Task Leave(EventCallback callback)
     {
         _modifying.Clear();
+        _asking.Clear();
         return callback.InvokeAsync();
     }
 }

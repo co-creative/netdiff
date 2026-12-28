@@ -50,6 +50,9 @@ internal static class ReviewCode
                 case ReviewActionKind.Modify:
                     code.Append(CultureInfo.InvariantCulture, $"proposal = proposal.Modify({id}, {Literal(text)});\n");
                     break;
+                case ReviewActionKind.RequestRevision:
+                    code.Append(CultureInfo.InvariantCulture, $"proposal = proposal.RequestRevision({id}, {Literal(text)});\n");
+                    break;
                 case ReviewActionKind.Correct:
                     code.Append("\n// The agent's answer to proposal.AnchorReport.ToFeedback().\n");
                     code.Append(CultureInfo.InvariantCulture, $"proposal = proposal.Reanchor(AgentEditJson.Parse({Literal(text)}).Edits);\n");

@@ -30,6 +30,9 @@ internal sealed record ReviewState
 
     /// <summary>What the last action did.</summary>
     public string? Notice { get; init; }
+
+    /// <summary>The pending changes that arrived while the page was open and that the person has not looked at.</summary>
+    public ImmutableHashSet<string> New { get; init; } = [];
 }
 
 /// <summary>
@@ -47,6 +50,7 @@ internal sealed class ReviewSession : IDisposable
     private Proposal _start;
     private ImmutableArray<ReviewAction> _actions = [];
     private string _stored;
+    private ImmutableHashSet<string> _new = [];
     private string _text = string.Empty;
 
     public ReviewSession(ProposalStore store, string? encoding, string actor, TextView view, TimeProvider? time = null)
@@ -113,26 +117,44 @@ internal sealed class ReviewSession : IDisposable
         return (text ?? _text) == _text && problem == State.DocumentProblem ? State : Look(State.View, State);
     });
 
+    /// <summary>The person looked at these changes: they are no longer new.</summary>
+    public Task SeeAsync(ImmutableHashSet<string> ids) => !State.New.Overlaps(ids) ? Task.CompletedTask : TakeTurnAsync(() =>
+    {
+        _new = _new.Except(ids);
+        return State with { New = State.New.Except(ids) };
+    });
+
     public void Dispose() => _turn.Dispose();
 
     private Task StepAsync(Func<ImmutableArray<ReviewAction>> next, bool history = false) => TakeTurnAsync(() =>
     {
         ReviewState? state = null;
+        string? notice = null;
         _store.Update(json =>
         {
             // Another program stored decisions since: they stay, and this step is taken on them. There is nothing of this
             // session left to undo then.
-            if (Adopt(json) is { } adopted && history)
+            var seen = State.View.Proposal!;
+            var adopted = Adopt(json);
+            if (adopted is not null && history)
             {
                 state = adopted;
                 return null;
             }
 
             var actions = next();
+            if (adopted is not null && IsRevised(seen, _start, actions[^1]))
+            {
+                // Nobody accepts, rejects or comments on a text they have not read.
+                state = adopted with { Error = "This changed at the same moment, so nothing was decided: read the new version, then decide." };
+                return null;
+            }
+
+            notice = adopted?.Notice;
             var view = ReviewView.From(_start, actions, applied: true);
             if (actions.Length > _actions.Length && view.Steps[^1].Problem is { } problem)
             {
-                state = Look(ReviewView.From(_start, _actions, applied: true), null) with { Error = $"{view.Steps[^1].Title}: {problem}" };
+                state = Look(ReviewView.From(_start, _actions, applied: true), null) with { Error = $"{view.Steps[^1].Title}: {problem}", Notice = notice };
                 return null;
             }
 
@@ -146,7 +168,7 @@ internal sealed class ReviewSession : IDisposable
             _pending = null;
             _actions = taken;
             _stored = ProposalJson.Serialize(shown.Proposal!);
-            state = Look(shown, null);
+            state = Look(shown, null) with { Notice = notice };
         }
 
         return state!;
@@ -174,17 +196,56 @@ internal sealed class ReviewSession : IDisposable
             return null; // the same proposal, written with other white space
         }
 
+        var arrived = Unread(State.View.Proposal!, proposal);
+        _new = _new.Union(arrived);
         (_start, _actions, _stored) = (proposal, [], canonical);
-        return Look(ReviewView.From(_start, [], applied: true), null) with { Notice = "Another program changed the proposal; this is the newest version." };
+        return Look(ReviewView.From(_start, [], applied: true), null) with
+        {
+            Notice = "Another program changed the proposal; this is the newest version."
+                + (arrived.Count == 0 ? "" : $" {ReviewWords.Plural(arrived.Count, "change")} in it {(arrived.Count == 1 ? "is" : "are")} new, and marked."),
+        };
+    }
+
+    // The pending changes of the next version that say something the person has not read.
+    private static HashSet<string> Unread(Proposal seen, Proposal next)
+    {
+        var before = seen.Changes.ToDictionary(change => change.Id, StringComparer.Ordinal);
+        return [.. next.Changes
+            .Where(change => change.State == ChangeState.Pending
+                && !(before.TryGetValue(change.Id, out var old) && old.IntentId == change.IntentId && seen.Base[old.Start..old.End] == next.Base[change.Start..change.End] && old.NewText == change.NewText))
+            .Select(change => change.Id)];
+    }
+
+    // Whether the step is about something that is not what the person had in front of them.
+    private static bool IsRevised(Proposal seen, Proposal next, ReviewAction action)
+    {
+        if (action.Kind == ReviewActionKind.Rebase)
+        {
+            return false;
+        }
+
+        var unread = Unread(seen, next);
+        var (before, now) = (Targets(seen), Targets(next));
+        return now.Any(unread.Contains) || before.Except(now).Any();
+
+        List<string> Targets(Proposal proposal) => [.. proposal.Changes
+            .Where(change => action.Kind is ReviewActionKind.AcceptUnexplained or ReviewActionKind.RejectUnexplained or ReviewActionKind.ReopenUnexplained
+                ? change.IntentId is null
+                : proposal.Intents.Any(intent => intent.Id == action.Id) && IsAboutIntent(action.Kind) ? change.IntentId == action.Id : change.Id == action.Id)
+            .Select(change => change.Id)];
+
+        static bool IsAboutIntent(ReviewActionKind kind) => kind is ReviewActionKind.AcceptIntent or ReviewActionKind.RejectIntent or ReviewActionKind.ReopenIntent
+            or ReviewActionKind.Split or ReviewActionKind.RequestRevision or ReviewActionKind.WithdrawRevision;
     }
 
     // The state of a view and of the document as it is now.
     private ReviewState Look(ReviewView view, ReviewState? previous)
     {
         var (text, problem) = ReadDocument();
+        _new = _new.Intersect(view.Proposal!.Changes.Where(change => change.State == ChangeState.Pending).Select(change => change.Id));
         if (text is null)
         {
-            return new ReviewState { View = view, Status = DocumentStatus.Changed, DocumentProblem = problem, Error = previous?.Error, Notice = previous?.Notice };
+            return new ReviewState { View = view, New = _new, Status = DocumentStatus.Changed, DocumentProblem = problem, Error = previous?.Error, Notice = previous?.Notice };
         }
 
         _text = text;
@@ -192,6 +253,7 @@ internal sealed class ReviewSession : IDisposable
         return new ReviewState
         {
             View = view,
+            New = _new,
             Status = status,
             Rebase = status == DocumentStatus.Matches ? null : view.Proposal!.Rebase(text),
             Error = previous?.Error,

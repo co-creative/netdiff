@@ -245,4 +245,93 @@ public sealed class ReviewSessionTests
         await Assert.That(session.State.DocumentProblem).IsNull();
         await Assert.That(session.State.Status).IsEqualTo(DocumentStatus.Matches);
     }
+
+    private static ReviewAction Ask(string id, string comment = "Softer wording") => new(ReviewActionKind.RequestRevision, id, comment);
+
+    private static void Revise(Workspace workspace, string target, params AgentEdit[] edits)
+    {
+        var store = new ProposalStore(workspace.PathOf("a.md"));
+        store.Update(json => ProposalJson.Serialize(store.Parse(json!).Revise(target, edits)));
+    }
+
+    [Test]
+    public async Task A_request_is_saved_with_the_name_and_can_be_withdrawn()
+    {
+        using var workspace = new Workspace();
+        using var session = OpenExample(workspace);
+
+        await session.DecideAsync(Ask("i1"));
+        var request = Stored(workspace).RevisionRequests.Single();
+        await Assert.That((request.TargetId, request.Comment, request.Metadata)).IsEqualTo(("i1", "Softer wording", new DecisionMetadata("ann", Now)));
+        await Assert.That(session.State.View.Steps.Single().Title).Contains("Asked for a revision");
+
+        await session.DecideAsync(new ReviewAction(ReviewActionKind.WithdrawRevision, "i1"));
+        await Assert.That(Stored(workspace).RevisionRequests).IsEmpty();
+
+        await session.DecideAsync(Ask("c1", " "));
+        await Assert.That(session.State.Error).Contains("Say what");
+    }
+
+    [Test]
+    public async Task A_revision_arrives_marked_as_new_and_the_decisions_stay()
+    {
+        using var workspace = new Workspace();
+        using var session = OpenExample(workspace);
+        await session.DecideAsync(new ReviewAction(ReviewActionKind.Accept, "c3"));
+        await session.DecideAsync(Ask("i1"));
+        Revise(workspace, "i1", new AgentEdit("i1", "one", "uno"), new AgentEdit("i1", "three", "tre"));
+
+        await session.RefreshAsync();
+
+        var proposal = session.State.View.Proposal!;
+        await Assert.That(proposal.GetChange("c3").Decision).IsEqualTo(new DecisionMetadata("ann", Now));
+        await Assert.That(proposal.RevisionRequests).IsEmpty();
+        var fresh = proposal.Changes.Where(change => change.IntentId == "i1").Select(change => change.Id).ToList();
+        await Assert.That(session.State.New).IsEquivalentTo(fresh);
+        await Assert.That(session.State.Notice).Contains("2 changes in it are new");
+
+        // Marked until the person looks at a change or decides on it.
+        await session.SeeAsync([fresh[0]]);
+        await Assert.That(session.State.New).IsEquivalentTo([fresh[1]]);
+        await session.DecideAsync(new ReviewAction(ReviewActionKind.Accept, fresh[1]));
+        await Assert.That(session.State.New).IsEmpty();
+    }
+
+    [Test]
+    [Arguments(ReviewActionKind.AcceptIntent, "i1")]
+    [Arguments(ReviewActionKind.RejectIntent, "i1")]
+    [Arguments(ReviewActionKind.Accept, "c1")]
+    [Arguments(ReviewActionKind.WithdrawRevision, "i1")]
+    public async Task A_decision_on_what_was_revised_at_the_same_moment_is_refused_with_the_reason(ReviewActionKind kind, string id)
+    {
+        using var workspace = new Workspace();
+        using var session = OpenExample(workspace);
+        await session.DecideAsync(Ask("i1"));
+        Revise(workspace, "i1", new AgentEdit("i1", "one", "uno"));
+        var revised = workspace.Read("a.md.proposal.json");
+
+        await session.DecideAsync(new ReviewAction(kind, id));
+
+        await Assert.That(session.State.Error).Contains("same moment");
+        await Assert.That(session.State.New).HasSingleItem();
+        await Assert.That(workspace.Read("a.md.proposal.json")).IsEqualTo(revised);
+        await Assert.That(session.State.View.Proposal).IsEqualTo(Stored(workspace));
+    }
+
+    [Test]
+    public async Task A_decision_on_something_else_at_the_same_moment_is_taken_on_the_new_version()
+    {
+        using var workspace = new Workspace();
+        using var session = OpenExample(workspace);
+        await session.DecideAsync(Ask("i1"));
+        Revise(workspace, "i1", new AgentEdit("i1", "one", "uno"));
+
+        await session.DecideAsync(new ReviewAction(ReviewActionKind.Accept, "c3"));
+
+        await Assert.That(session.State.Error).IsNull();
+        await Assert.That(session.State.Notice).Contains("is new");
+        await Assert.That(session.State.New).HasSingleItem();
+        await Assert.That(Stored(workspace).GetChange("c3").State).IsEqualTo(ChangeState.Accepted);
+        await Assert.That(Stored(workspace).Preview()).Contains("uno");
+    }
 }

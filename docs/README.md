@@ -30,6 +30,7 @@ The Net.Code.DiffMatchPatch documentation, published at [co-creative.github.io/n
 ## Tools
 
 - [The netdiff command](CLI.md): review the changes to a file in a local page, report the review in a script, and write what was accepted.
+- [The netdiff MCP server](MCP.md): let an agent propose changes to your files, and answer what you ask in the review.
 - [The agent skill](AGENT_SKILL.md): how to install the skill that teaches a coding agent this library.
 - [The playground](PLAYGROUND.md): diff, patch, merge and review your own texts in the browser, and run the examples of these pages.
 

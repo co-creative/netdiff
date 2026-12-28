@@ -9,6 +9,8 @@ netdiff show contract.md --json             # the review report, for scripts and
 netdiff apply contract.md                   # write what was accepted
 ```
 
+An agent makes and revises the proposal with [`propose`, `revise` and `explain`](#propose-revise-and-explain), or with the same operations of [the MCP server](MCP.md).
+
 ## Install
 
 The command is a .NET tool. It needs the .NET SDK, version 10 or later:
@@ -21,7 +23,7 @@ dotnet tool install --global Net.Code.DiffMatchPatch.Tool
 
 ## The files
 
-The proposal for `contract.md` is `contract.md.proposal.json`, in the same folder. It is what [`ProposalJson.Serialize`](REVIEW.md#storing-a-proposal) writes, so a program can make one from [an agent's edits](AGENT_EDITS.md) and leave the review to `netdiff`:
+The proposal for `contract.md` is `contract.md.proposal.json`, in the same folder. It is what [`ProposalJson.Serialize`](REVIEW.md#storing-a-proposal) writes, so a program can make one from [an agent's edits](AGENT_EDITS.md) and leave the review to `netdiff`. [`netdiff propose`](#propose-revise-and-explain) does the same without a program:
 
 ```csharp
 using Net.Code.DiffMatchPatch.Review;
@@ -59,6 +61,8 @@ With two files, the first is the document and the second the version to compare 
 ### The page
 
 - **Reasons first.** The right side lists what needs attention, and then the changes by reason, with the changes nobody gave a reason for in a group of their own. Choose a reason to see its changes in the text. Accept, reject or rewrite a change, or decide a whole reason or the whole group at once. A button you cannot use says why when you point at it.
+- **Ask for a revision** when a change is almost right. Your comment is saved for the agent, and the reason says it is waiting; you can withdraw the request, or decide after all. When the agent answers, the new version appears without a reload, and its changes are marked as new until you look at them. If you decide on a change at the moment its new version arrives, nothing is decided and the page says so.
+- **Who proposed it** is shown with each reason, when the agent was given a name.
 - **Three views of the text.** *In place* shows deleted and inserted words where they are. *Side by side* shows the document on the left and the text with the changes on the right, with the long parts that stay the same folded; it opens first for two files. *Result* shows the text with what you accepted.
 - **Keyboard.** Alt+Down and Alt+Up go to the next and the previous change, and Enter goes from a change to its card.
 - **Undo** takes back the decisions since the command started, one by one.
@@ -91,9 +95,40 @@ A difference that nobody gave a reason for no longer requires attention once you
 | `requiresAttention` | Whether an item needs more than a decision. |
 | `items` | The report: `kind`, `message`, `changeIds`, `intentId`, `editId`. |
 | `intents` | The reasons: `id`, `description`, `rationale`, `producer`, `requires`, `status`, `changes` (how many). |
-| `changes` | `id`, `intentId`, `state`, `line`, `old`, `new`, and `by` and `at` of the decision. |
+| `changes` | `id`, `intentId`, `state`, `line`, `old`, `new`, and `by`, `at` and `comment` of the decision. |
+| `revisionRequests` | What the reviewer asked of the agent: `target`, `comment`, `by`, and the `changes` with their `line`, `column`, `old` and `new`. |
+| `unanchoredEdits` | The edits without a place: `id`, `intentId`, `reason`, `candidates` and `fix`. |
+| `unrealisedClaims` | After `explain`, the reasons that match no difference: `id`, `intentId`, `find`, `replace` and `reason`. |
+| `stored` | Only for `propose`, `revise` and `explain`: whether the proposal was stored. |
 
 Properties without a value are left out. The JSON follows the experimental review API, so it can change in a minor version.
+
+## propose, revise and explain
+
+The commands for an agent, or for a script that runs one. Each reads [intents and edits as JSON](AGENT_EDITS.md#reading-agent-output) from standard input or from `--edits <file>`, stores the proposal, and never changes the document.
+
+```bash
+my-agent "shorten the payment term" | netdiff propose contract.md --as drafter
+netdiff show contract.md --json             # what the reviewer decided and asked
+my-agent "answer the reviewer" | netdiff revise contract.md --as drafter
+netdiff explain contract.md returned.md --edits reasons.json
+```
+
+- **`propose`** makes the proposal. It refuses to replace a stored one.
+- **`revise`** answers everything that is open, in one step. An edit with the `id` of an edit without a place corrects it; an edit whose `intentId` is the `target` of a request answers that request. The edits for a request replace all its changes, so send all of them. When an edit answers nothing, nothing is changed.
+- **`explain`** compares two files. The edits say which difference each intent covers; it reports the differences without a reason, and the reasons that match no difference.
+
+| Option | Meaning |
+|---|---|
+| `--edits <file>` | The JSON with the intents and edits. By default standard input. |
+| `--as <name>` | The name of the agent, shown to the reviewer. A `producer` in the JSON is ignored. |
+| `--json` | Print the JSON of [`show`](#show). |
+| `--force` | For `propose` and `explain`, replace the stored proposal and its decisions. |
+| `--encoding <name>` | The encoding of the document, when it is not UTF-8. |
+
+The exit code is 1 when an edit has no place or a reason matches no difference; the rest is stored, and the output says how to correct it.
+
+When every line ending of the document is CRLF, a line feed in an edit is read as CRLF, because agents write `\n`.
 
 ## apply
 
@@ -126,8 +161,8 @@ Applying keeps the encoding, the byte order mark and the line endings: only the 
 
 | Code | Meaning |
 |---|---|
-| 0 | Done; for `show`, the review is finished. |
-| 1 | The review is not finished, or the document changed after the proposal was made. Nothing was written. |
+| 0 | Done; for `show`, the review is finished; for `propose`, `revise` and `explain`, every edit has its place. |
+| 1 | The review is not finished, or the document changed after the proposal was made: nothing was written. For `propose`, `revise` and `explain`: stored, but an edit was not placed. |
 | 2 | A wrong argument, a missing or unreadable file, or an invalid proposal. |
 
 Results go to standard output, and the message of a failure to standard error.

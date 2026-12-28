@@ -64,6 +64,8 @@ dotnet tool install --global Net.Code.DiffMatchPatch.Tool
 netdiff review contract.md returned.md
 ```
 
+An agent can propose those changes through `netdiff mcp`, an [MCP server](https://co-creative.github.io/netdiff/MCP.html) that has no tool to accept them.
+
 ## Documentation
 
 The documentation is at **[co-creative.github.io/netdiff](https://co-creative.github.io/netdiff/)**, with a [playground](https://co-creative.github.io/netdiff/playground/) that runs in the browser.

@@ -1,7 +1,8 @@
 # Review page browser check
 
 Checks the page of `netdiff review` in headless Chrome or Edge (task 4.6 of `openspec/changes/archive/2026-12-28-add-review-app`): both
-views, decisions, the keyboard, light and dark, a document with markup in it, a document that changes, and applying.
+views, decisions, the keyboard, light and dark, a document with markup in it, a document that changes, applying,
+and the loop with an agent: a request for a revision, and its answer in the open page.
 Needs Node 22 or later and no packages; the browser client is the one of `tools/playground-check`.
 
 ```bash
