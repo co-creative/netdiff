@@ -2,7 +2,7 @@ name: netdiff
 version: 1.0.0
 description: Agent context for netdiff (Net.Code.DiffMatchPatch, the diff, match and patch library)
 # Owned by this repository: the library rules, skills and tools come from the harness package co-creative-library;
-# the rules of this repository are in .apm/instructions/diff-match-patch.instructions.md.
+# the rules of this repository are in .apm/instructions/netdiff.instructions.md.
 targets:
   - claude
   - codex
@@ -10,7 +10,7 @@ targets:
   - opencode
 dependencies:
   apm:
-    - co-creative/agent-harness/packages/co-creative-library#v0.7.2
+    - co-creative/agent-harness/packages/co-creative-library#v0.7.4
   mcp:
     - name: roslynk
       registry: false

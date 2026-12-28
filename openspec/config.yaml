@@ -22,7 +22,7 @@ context: |
   are the docs examples DocumentationSnippetTests runs, and its editor bundle is rebuilt with
   tools/playground-editor/build.sh, never edited by hand. Site: https://co-creative.github.io/netdiff/.
   Rules, delivery (push to master) and release (`kit release <version>`, only when asked): see AGENTS.md, compiled by
-  APM from the harness and .apm/instructions/diff-match-patch.instructions.md. Changes users notice go under
+  APM from the harness and .apm/instructions/netdiff.instructions.md. Changes users notice go under
   '## Unreleased' in docs/RELEASE_NOTES.md; docs write {{version}} instead of a version number.
 
 rules:
