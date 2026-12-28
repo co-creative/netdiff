@@ -1,4 +1,4 @@
-# Playground
+# The playground
 
 The [playground](playground/) runs Net.Code.DiffMatchPatch in your browser. It has two modes, switched in its header:
 

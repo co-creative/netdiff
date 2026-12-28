@@ -50,6 +50,14 @@ Or suppress it for one file, or part of a file, in the source:
 
 The diff, match and patch types in `Net.Code.DiffMatchPatch` are not experimental.
 
+## Versions
+
+This site describes version {{version}}. The package follows semantic versioning, except for the experimental review API. The [release notes](RELEASE_NOTES.md) say what changed in each version.
+
 ## Licence
 
 Net.Code.DiffMatchPatch is licensed under the Apache License 2.0, like the diff-match-patch library it derives from.
+
+## Where to go next
+
+The [quickstart](QUICKSTART.md) compares two texts, makes a patch and applies it, in one small program.

@@ -8,7 +8,6 @@ The Net.Code.DiffMatchPatch documentation, published at [co-creative.github.io/n
 - [Install](INSTALL.md): the package and the platforms it runs on.
 - [Quickstart](QUICKSTART.md): compare two texts, make a patch and apply it, in one small program.
 - [For agents](FOR_AGENTS.md): the call for each task, the rules and the fix for each error, for coding agents and their reviewers.
-- [Playground](PLAYGROUND.md): diff, patch, merge and review your own texts in the browser, and run the examples of these pages.
 
 ## Guide
 
@@ -27,6 +26,10 @@ The Net.Code.DiffMatchPatch documentation, published at [co-creative.github.io/n
 - [Agent edits](AGENT_EDITS.md): the edit language for agents, how edits are placed, the feedback loop, agents that return the whole text, parsing agent output and the JSON Schema for tools.
 - [Briefs and the review report](REVIEW_BRIEF.md): scope, protected ranges, preserved patterns and invariants, and the report that puts what needs attention first.
 - [Rebasing and merging proposals](REVIEW_REBASE.md): keep a proposal when its base changes, and combine the proposals of two agents.
+
+## Tools
+
+- [The playground](PLAYGROUND.md): diff, patch, merge and review your own texts in the browser, and run the examples of these pages.
 
 ## Reference
 

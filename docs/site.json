@@ -17,6 +17,7 @@
     { "title": "Get started", "section": "start" },
     { "title": "Guide", "section": "guide" },
     { "title": "Review", "section": "review" },
+    { "title": "Tools", "section": "tools" },
     { "title": "Reference", "section": "reference" },
     { "title": "Playground", "url": "playground/" }
   ],
@@ -28,8 +29,7 @@
         { "path": "index.md", "title": "Overview" },
         "INSTALL.md",
         "QUICKSTART.md",
-        { "path": "FOR_AGENTS.md", "title": "For agents" },
-        "PLAYGROUND.md"
+        { "path": "FOR_AGENTS.md", "title": "For agents" }
       ]
     },
     {
@@ -56,6 +56,13 @@
         { "path": "AGENT_EDITS.md", "title": "Agent edits" },
         { "path": "REVIEW_BRIEF.md", "title": "Briefs and the review report" },
         { "path": "REVIEW_REBASE.md", "title": "Rebasing and merging proposals" }
+      ]
+    },
+    {
+      "id": "tools",
+      "title": "Tools",
+      "pages": [
+        { "path": "PLAYGROUND.md", "title": "The playground" }
       ]
     },
     {
