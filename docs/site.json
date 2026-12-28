@@ -22,8 +22,8 @@
   },
   "tabs": [
     { "title": "Get started", "section": "start" },
-    { "title": "Guide", "section": "guide" },
     { "title": "Review", "section": "review" },
+    { "title": "Guide", "section": "guide" },
     { "title": "Tools", "section": "tools" },
     { "title": "Reference", "section": "reference" },
     { "title": "Playground", "url": "playground/" }
@@ -40,6 +40,17 @@
       ]
     },
     {
+      "id": "review",
+      "searchWeight": 1.2,
+      "title": "Review",
+      "pages": [
+        { "path": "REVIEW.md", "title": "Reviewing proposed changes" },
+        { "path": "AGENT_EDITS.md", "title": "Agent edits" },
+        { "path": "REVIEW_BRIEF.md", "title": "Briefs and the review report" },
+        { "path": "REVIEW_REBASE.md", "title": "Rebasing and merging proposals" }
+      ]
+    },
+    {
       "id": "guide",
       "searchWeight": 1.3,
       "title": "Guide",
@@ -52,17 +63,6 @@
         { "path": "MERGE.md", "title": "Merging texts" },
         { "path": "RENDERING.md", "title": "Rendering diffs" },
         { "path": "FORMATS.md", "title": "Text formats and HTML" }
-      ]
-    },
-    {
-      "id": "review",
-      "searchWeight": 1.2,
-      "title": "Review",
-      "pages": [
-        { "path": "REVIEW.md", "title": "Reviewing proposed changes" },
-        { "path": "AGENT_EDITS.md", "title": "Agent edits" },
-        { "path": "REVIEW_BRIEF.md", "title": "Briefs and the review report" },
-        { "path": "REVIEW_REBASE.md", "title": "Rebasing and merging proposals" }
       ]
     },
     {

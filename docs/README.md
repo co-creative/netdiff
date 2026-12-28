@@ -9,6 +9,13 @@ The Net.Code.DiffMatchPatch documentation, published at [co-creative.github.io/n
 - [Quickstart](QUICKSTART.md): compare two texts, make a patch and apply it, in one small program.
 - [For agents](FOR_AGENTS.md): the call for each task, the rules and the fix for each error, for coding agents and their reviewers.
 
+## Review
+
+- [Reviewing proposed changes](REVIEW.md): proposals, changes and their states, intents, choice groups, decisions, rendering with provenance, storing proposals as JSON.
+- [Agent edits](AGENT_EDITS.md): the edit language for agents, how edits are placed, the feedback loop, agents that return the whole text, parsing agent output and the JSON Schema for tools.
+- [Briefs and the review report](REVIEW_BRIEF.md): scope, protected ranges, preserved patterns and invariants, and the report that puts what needs attention first.
+- [Rebasing and merging proposals](REVIEW_REBASE.md): keep a proposal when its base changes, and combine the proposals of two agents.
+
 ## Guide
 
 - [Computing diffs](DIFFS.md): the `Diff` type, options, character, word and line granularity, timeouts and cancellation.
@@ -19,13 +26,6 @@ The Net.Code.DiffMatchPatch documentation, published at [co-creative.github.io/n
 - [Merging texts](MERGE.md): three-way merge, regions, conflict rules and `Resolve`.
 - [Rendering diffs](RENDERING.md): `UnifiedDiff` with hunks, line numbers and inline changes, and the unified diff text.
 - [Text formats and HTML](FORMATS.md): the delta format, the patch format, the unified diff text and `PrettyHtml`.
-
-## Review
-
-- [Reviewing proposed changes](REVIEW.md): proposals, changes and their states, intents, choice groups, decisions, rendering with provenance, storing proposals as JSON.
-- [Agent edits](AGENT_EDITS.md): the edit language for agents, how edits are placed, the feedback loop, agents that return the whole text, parsing agent output and the JSON Schema for tools.
-- [Briefs and the review report](REVIEW_BRIEF.md): scope, protected ranges, preserved patterns and invariants, and the report that puts what needs attention first.
-- [Rebasing and merging proposals](REVIEW_REBASE.md): keep a proposal when its base changes, and combine the proposals of two agents.
 
 ## Tools
 
