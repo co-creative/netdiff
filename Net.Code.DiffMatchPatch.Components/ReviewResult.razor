@@ -1,0 +1,7 @@
+@* The rendered text; a marked part says which change wrote it. *@
+
+<pre class="marked provenance">@foreach (var span in View.Rendered!.Spans){@if (span.Origin is ChangeOrigin origin){<mark class="@origin.State.ToString().ToLowerInvariant()" title="@ReviewWords.OriginOf(View.Proposal!, origin)">@View.Rendered.Text.Substring(span.Start, span.Length)</mark>}else{@View.Rendered.Text.Substring(span.Start, span.Length)}}</pre>
+
+@code {
+    [Parameter, EditorRequired] public ReviewView View { get; set; } = null!;
+}

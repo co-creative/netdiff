@@ -25,6 +25,7 @@
 
   <ItemGroup>
     <ProjectReference Include="..\Net.Code.DiffMatchPatch\Net.Code.DiffMatchPatch.csproj" />
+    <ProjectReference Include="..\Net.Code.DiffMatchPatch.Components\Net.Code.DiffMatchPatch.Components.csproj" />
     <ProjectReference Include="..\Net.Code.DiffMatchPatch.Playground.Compiler\Net.Code.DiffMatchPatch.Playground.Compiler.csproj" />
   </ItemGroup>
 

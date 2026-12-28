@@ -2,6 +2,7 @@
 
 using System.Linq;
 using System.Threading.Tasks;
+using Net.Code.DiffMatchPatch.Components;
 using Net.Code.DiffMatchPatch.Playground;
 using Net.Code.DiffMatchPatch.Review;
 

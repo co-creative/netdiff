@@ -6,6 +6,10 @@
 
 - **An agent skill.** `netdiff` teaches a coding agent to use the library. See [The agent skill](AGENT_SKILL.md).
 
+### Fixed
+
+- The playground's Review tab dropped the line breaks of a change of several lines when you rewrote it, and did not scroll to a change that only deletes text.
+
 ## 2.1.0
 
 Released 2026-12-27.

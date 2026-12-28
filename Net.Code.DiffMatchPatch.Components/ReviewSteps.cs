@@ -1,18 +1,21 @@
 using System.Globalization;
 using System.Text;
+using System.Text.Encodings.Web;
 using System.Text.Json;
 using Net.Code.DiffMatchPatch.Review;
 
-namespace Net.Code.DiffMatchPatch.Playground;
+namespace Net.Code.DiffMatchPatch.Components;
 
 /// <summary>Replays the steps of a review on its proposal and says what each did (review-tab-walkthrough, design D1).</summary>
-internal static class ReviewSteps
+public static class ReviewSteps
 {
+    private static readonly JsonWriterOptions Indented = new() { Indented = true, Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping };
+
     /// <summary>The proposal after a step, or the same proposal with the reason when the step does nothing.</summary>
     public static (Proposal Proposal, ReviewStep Step) Take(Proposal proposal, ReviewAction action)
     {
         var title = Title(proposal, action);
-        if (action.Kind < ReviewActionKind.Correct)
+        if (action.Kind is not (ReviewActionKind.Correct or ReviewActionKind.Rebase or ReviewActionKind.SecondAgent))
         {
             return Check(proposal, action) is { } refusal
                 ? (proposal, new ReviewStep(action, title, Problem: refusal))
@@ -66,7 +69,7 @@ internal static class ReviewSteps
     public static string CorrectionDraft(Proposal proposal)
     {
         using var buffer = new MemoryStream();
-        using (var json = new Utf8JsonWriter(buffer, Samples.Indented))
+        using (var json = new Utf8JsonWriter(buffer, Indented))
         {
             json.WriteStartObject();
             json.WriteStartArray("edits");
@@ -176,7 +179,10 @@ internal static class ReviewSteps
             ReviewActionKind.Split => $"Split {Intent()}",
             ReviewActionKind.Correct => "The agent corrected its edits",
             ReviewActionKind.Rebase => "The text changed",
-            _ => "Another agent answered",
+            ReviewActionKind.SecondAgent => "Another agent answered",
+            ReviewActionKind.AcceptUnexplained => "Accepted the changes without a reason",
+            ReviewActionKind.RejectUnexplained => "Rejected the changes without a reason",
+            _ => "Reopened the changes without a reason",
         };
 
         string Intent() => proposal.Intents.FirstOrDefault(intent => intent.Id == action.Id) is { } intent ? $"“{intent.Description}”" : action.Id;
@@ -195,11 +201,17 @@ internal static class ReviewSteps
         _ => proposal.Changes.Any(change => change.Id == action.Id),
     };
 
+    /// <summary>Null when the action is allowed on the proposal, else the reason.</summary>
     public static string? Check(Proposal proposal, ReviewAction action)
     {
+        if (action.Kind >= ReviewActionKind.AcceptUnexplained)
+        {
+            return Unexplained(proposal, action.Kind).Count > 0 ? null : "There is no such change without a reason.";
+        }
+
         if (!Exists(proposal, action))
         {
-            return $"There is no {(action.Kind >= ReviewActionKind.AcceptIntent ? "intent" : "change")} '{action.Id}'.";
+            return $"There is no {(action.Kind is ReviewActionKind.AcceptIntent or ReviewActionKind.RejectIntent or ReviewActionKind.ReopenIntent or ReviewActionKind.Split ? "intent" : "change")} '{action.Id}'.";
         }
 
         string? reason;
@@ -218,16 +230,33 @@ internal static class ReviewSteps
         return allowed ? null : reason;
     }
 
-    private static Proposal Apply(Proposal proposal, ReviewAction action) => action.Kind switch
+    // The changes without an intent the step decides: those the library lets a person decide one by one.
+    private static List<string> Unexplained(Proposal proposal, ReviewActionKind kind) => [.. proposal.Changes
+        .Where(change => change.IntentId is null && kind switch
+        {
+            ReviewActionKind.AcceptUnexplained => change.State == ChangeState.Pending && change.ChoiceKey is null,
+            ReviewActionKind.RejectUnexplained => change.State == ChangeState.Pending,
+            _ => change.State is ChangeState.Accepted or ChangeState.Modified or ChangeState.Rejected && change.StaleRange is null,
+        })
+        .Select(change => change.Id)];
+
+    private static Proposal Apply(Proposal proposal, ReviewAction action)
     {
-        ReviewActionKind.Accept => proposal.Accept(action.Id),
-        ReviewActionKind.Reject => proposal.Reject(action.Id),
-        ReviewActionKind.Modify => proposal.Modify(action.Id, action.Text),
-        ReviewActionKind.Reopen => proposal.Reopen(action.Id),
-        ReviewActionKind.Choose => proposal.Choose(action.Id),
-        ReviewActionKind.AcceptIntent => proposal.AcceptIntent(action.Id),
-        ReviewActionKind.RejectIntent => proposal.RejectIntent(action.Id),
-        ReviewActionKind.ReopenIntent => proposal.ReopenIntent(action.Id),
-        _ => proposal.Split(action.Id),
-    };
+        var by = action.Decision;
+        return action.Kind switch
+        {
+            ReviewActionKind.Accept => proposal.Accept(action.Id, by),
+            ReviewActionKind.Reject => proposal.Reject(action.Id, by),
+            ReviewActionKind.Modify => proposal.Modify(action.Id, action.Text, by),
+            ReviewActionKind.Reopen => proposal.Reopen(action.Id, by),
+            ReviewActionKind.Choose => proposal.Choose(action.Id, by),
+            ReviewActionKind.AcceptIntent => proposal.AcceptIntent(action.Id, by),
+            ReviewActionKind.RejectIntent => proposal.RejectIntent(action.Id, by),
+            ReviewActionKind.ReopenIntent => proposal.ReopenIntent(action.Id, by),
+            ReviewActionKind.Split => proposal.Split(action.Id, by),
+            ReviewActionKind.AcceptUnexplained => Unexplained(proposal, action.Kind).Aggregate(proposal, (next, id) => next.Accept(id, by)),
+            ReviewActionKind.RejectUnexplained => Unexplained(proposal, action.Kind).Aggregate(proposal, (next, id) => next.Reject(id, by)),
+            _ => Unexplained(proposal, action.Kind).Aggregate(proposal, (next, id) => next.Reopen(id, by)),
+        };
+    }
 }

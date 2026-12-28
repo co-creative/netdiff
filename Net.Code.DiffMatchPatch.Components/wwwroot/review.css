@@ -1,0 +1,46 @@
+/* The review components (Net.Code.DiffMatchPatch.Components): the text with its changes in place, and the review next to
+   it, inside an element with the class "review". The page sets the variables for the rest: --panel, --line, --line-strong,
+   --text, --heading, --muted, --accent, --mono; the documentation site does, and the netdiff tool. */
+:root { --del-bg: #fbe1e4; --del-ink: #9b1c2c; --ins-bg: #dcf3e2; --ins-ink: #17663a; --mark-bg: #fff1b8; }
+:root[data-theme=dark] { --del-bg: #4a1f2a; --del-ink: #ffb3bd; --ins-bg: #1c3f2a; --ins-ink: #a6e9bf; --mark-bg: #4b4216; }
+.marked {
+  margin: 0; padding: .7rem .9rem; border-radius: 8px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere;
+  font: .84rem/1.6 var(--mono); color: var(--text); background: var(--panel); border: 1px solid var(--line); min-height: 4rem;
+}
+.edit del { background: var(--del-bg); color: var(--del-ink); text-decoration: line-through; }
+.edit ins { background: var(--ins-bg); color: var(--ins-ink); text-decoration: underline; }
+.marked mark { background: var(--mark-bg); color: inherit; border-radius: 3px; }
+.review h3 { margin: .7rem 0 0; font-size: .95rem; color: var(--heading); }
+.in-place [role=button] { cursor: pointer; border-radius: 3px; padding: .08rem .15rem; }
+.in-place .deleted { background: var(--del-bg); color: var(--del-ink); text-decoration: line-through; }
+.in-place .inserted { background: var(--ins-bg); color: var(--ins-ink); text-decoration: underline; }
+.in-place .accepted, .in-place .modified { font-weight: 650; }
+.in-place .deleted.accepted, .in-place .deleted.modified { font-weight: 400; opacity: .55; }
+.in-place .kept { border-bottom: 1px dotted var(--muted); }
+.in-place .alternative { border: 1px dashed var(--ins-ink); margin-left: .25rem; text-decoration: none; }
+.in-place .focus, .change.focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.progress { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
+.progress progress { flex: 1 1 6rem; min-width: 4rem; height: .5rem; accent-color: var(--accent); }
+.outcome { margin: 0; padding: .55rem .8rem; border-radius: 8px; font-size: .9rem; border: 1px solid color-mix(in srgb, var(--ins-ink) 45%, var(--line)); background: color-mix(in srgb, var(--ins-bg) 55%, var(--panel)); }
+.report, .changes { margin: 0; padding: 0; list-style: none; display: grid; gap: .4rem; }
+.report .item, .change { border: 1px solid var(--line); border-radius: 8px; padding: .4rem .6rem; background: var(--panel); font-size: .88rem; }
+.report .attention, .intent.unexplained { border-left: 4px solid var(--del-ink); }
+.review .item { display: flex; flex-wrap: wrap; gap: .1rem .5rem; }
+.review .item strong { flex: 1 0 100%; color: var(--heading); }
+.intent { border: 1px solid var(--line); border-radius: 10px; padding: .7rem .8rem; display: grid; gap: .45rem; }
+.intent header { display: flex; gap: .7rem; align-items: baseline; justify-content: space-between; }
+.intent .title { text-align: left; }
+.intent .actions { flex-wrap: wrap; }
+.badge { flex: none; font-size: .75rem; font-weight: 650; padding: .1rem .5rem; border-radius: 999px; color: var(--muted); border: 1px solid var(--line-strong); }
+.badge.accepted, .badge.partial, .badge.modified { color: var(--ins-ink); background: var(--ins-bg); border-color: transparent; }
+.badge.rejected, .badge.stale { color: var(--del-ink); background: var(--del-bg); border-color: transparent; }
+.change { display: flex; flex-wrap: wrap; gap: .4rem .7rem; align-items: center; }
+.review .change button.edit { flex: 1 1 9rem; text-align: left; font-weight: 400; border: 0; background: none; padding: .1rem 0; white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.5; }
+.change .edit del, .change .edit ins { padding: 0 .15rem; border-radius: 3px; }
+.change .actions button, .intent .actions button { font-size: .8rem; padding: .2rem .6rem; }
+.change .modify { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
+.change .modify label { display: inline-flex; align-items: center; gap: .15rem; }
+.history { margin: 0; padding-left: 1.4rem; font-size: .88rem; line-height: 1.6; }
+.history .refused { color: var(--muted); text-decoration: line-through; }
+.history .hint { display: block; text-decoration: none; }
+.provenance mark { background: var(--ins-bg); color: inherit; border-bottom: 2px solid var(--ins-ink); }

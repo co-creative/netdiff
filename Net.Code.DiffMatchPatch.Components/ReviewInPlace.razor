@@ -1,0 +1,27 @@
+@* The base with every change in place. The text of the document is always text, never markup. *@
+
+<pre class="marked in-place">@foreach (var piece in View.Pieces){@if (piece.ChangeId is null){@piece.Text}else{@Piece(piece)}}</pre>
+
+@code {
+    [Parameter, EditorRequired] public ReviewView View { get; set; } = null!;
+
+    /// <summary>The changes to point out.</summary>
+    [Parameter] public ImmutableHashSet<string> Focus { get; set; } = [];
+
+    /// <summary>The reader chose a change in the text.</summary>
+    [Parameter] public EventCallback<string> OnSelect { get; set; }
+
+    private HashSet<string> _inserted = [];
+
+    protected override void OnParametersSet()
+        => _inserted = [.. View.Pieces.Where(piece => piece.Kind == PieceKind.Inserted).Select(piece => piece.ChangeId!)];
+
+    private RenderFragment Piece(ReviewPiece piece) => __builder =>
+    {
+        var id = piece.ChangeId!;
+        // One element a change has the id to scroll to: the inserted text, or the deleted text when there is none.
+        <span id="@(piece.Kind == PieceKind.Deleted && _inserted.Contains(id) ? null : "piece-" + id)" class="@ReviewWords.PieceClass(piece, Focus.Contains(id))" role="button" tabindex="0" title="@ReviewWords.PieceTitle(piece)" @onclick="() => OnSelect.InvokeAsync(id)" @onkeydown="e => Key(e, id)">@piece.Text</span>
+    };
+
+    private Task Key(KeyboardEventArgs e, string changeId) => e.Key is "Enter" ? OnSelect.InvokeAsync(changeId) : Task.CompletedTask;
+}

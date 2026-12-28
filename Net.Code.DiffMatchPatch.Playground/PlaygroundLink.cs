@@ -2,6 +2,7 @@ using System.Collections.Immutable;
 using System.Globalization;
 using System.IO.Compression;
 using System.Text;
+using Net.Code.DiffMatchPatch.Components;
 using Net.Code.DiffMatchPatch.Review;
 
 namespace Net.Code.DiffMatchPatch.Playground;
@@ -65,7 +66,7 @@ internal static class PlaygroundLink
     private static readonly string[] Choices = ["o", "t", "ot", "to", "x"];
 
     // ReviewActionKind, in order.
-    private static readonly string[] Actions = ["a", "r", "m", "o", "c", "ai", "ri", "oi", "s", "f", "b", "g"];
+    private static readonly string[] Actions = ["a", "r", "m", "o", "c", "ai", "ri", "oi", "s", "f", "b", "g", "au", "ru", "ou"];
 
     public static bool IsLong(string query) => query.Length > LongLink;
 

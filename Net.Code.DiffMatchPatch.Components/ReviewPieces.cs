@@ -1,7 +1,7 @@
 using System.Collections.Immutable;
 using Net.Code.DiffMatchPatch.Review;
 
-namespace Net.Code.DiffMatchPatch.Playground;
+namespace Net.Code.DiffMatchPatch.Components;
 
 /// <summary>
 /// The base of a proposal with its changes in place, each widened to whole words (review-tab-walkthrough, design D2): the
