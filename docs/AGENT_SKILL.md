@@ -4,14 +4,26 @@ The `netdiff` skill teaches a coding agent to use Net.Code.DiffMatchPatch: the c
 
 ## Claude Code
 
-Add the repository as a plugin marketplace and install the plugin:
+Add the [co-creative plugin marketplace](https://github.com/co-creative/plugins), which has the skills of all co-creative libraries, and install the plugin:
 
 ```text
-/plugin marketplace add co-creative/netdiff
-/plugin install netdiff@netdiff
+/plugin marketplace add co-creative/plugins
+/plugin install netdiff@co-creative
 ```
 
-## Other agents
+This installs the skill for you, in every project.
+
+## In a project, for any agent
+
+[APM](https://microsoft.github.io/apm/) installs the skill in a repository, for everyone who works there and for Claude Code, Codex, GitHub Copilot and OpenCode. Run it at the root of the repository and name the agents you use:
+
+```bash
+apm install co-creative/netdiff/plugins/netdiff/skills/netdiff --target claude,codex,copilot,opencode
+```
+
+Commit the files it writes. `apm.lock.yaml` records the version; `apm update` gets a newer one.
+
+## By hand
 
 Download [SKILL.md](https://raw.githubusercontent.com/co-creative/netdiff/master/plugins/netdiff/skills/netdiff/SKILL.md) and save it in the repository where the agent works, for example with GitHub Copilot as `.github/skills/netdiff/SKILL.md`:
 

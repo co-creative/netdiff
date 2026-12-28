@@ -72,8 +72,8 @@ The [agent guide](https://co-creative.github.io/netdiff/FOR_AGENTS.html) gives t
 For Claude Code, install the guide as a skill ([other agents](https://co-creative.github.io/netdiff/AGENT_SKILL.html)):
 
 ```
-/plugin marketplace add co-creative/netdiff
-/plugin install netdiff@netdiff
+/plugin marketplace add co-creative/plugins
+/plugin install netdiff@co-creative
 ```
 
 ## Build
