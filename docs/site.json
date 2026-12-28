@@ -13,6 +13,13 @@
   "search": { "examples": ["patch", "delta"] },
   // "Try it" on the C# examples; TryItExtension keeps it only on those the playground runs.
   "tryIt": {},
+  // The agent skill, made from FOR_AGENTS.md (checked by AgentSkillTests).
+  "agentGuide": {
+    "page": "FOR_AGENTS.md",
+    "skillName": "netdiff",
+    "skillDescription": "Use when writing, reviewing or fixing C# code that compares, patches or merges text, or reviews proposed edits, with Net.Code.DiffMatchPatch: Diff.Compute, Patch.Compute, PatchList, Merge.Compute, ChangeSet, UnifiedDiff, Proposal or AgentEdit, or a build with the DMP0001 diagnostic. Gives the call for each task, the rules to follow, and the fix for each error.",
+    "command": "dotnet run --project Net.Code.DiffMatchPatch.Site -- docs --skill plugins/netdiff/skills/netdiff/SKILL.md"
+  },
   "tabs": [
     { "title": "Get started", "section": "start" },
     { "title": "Guide", "section": "guide" },
@@ -62,6 +69,7 @@
       "id": "tools",
       "title": "Tools",
       "pages": [
+        { "path": "AGENT_SKILL.md", "title": "The agent skill" },
         { "path": "PLAYGROUND.md", "title": "The playground" }
       ]
     },

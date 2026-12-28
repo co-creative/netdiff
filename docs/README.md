@@ -29,6 +29,7 @@ The Net.Code.DiffMatchPatch documentation, published at [co-creative.github.io/n
 
 ## Tools
 
+- [The agent skill](AGENT_SKILL.md): how to install the skill that teaches a coding agent this library.
 - [The playground](PLAYGROUND.md): diff, patch, merge and review your own texts in the browser, and run the examples of these pages.
 
 ## Reference

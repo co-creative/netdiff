@@ -1,5 +1,11 @@
 # Release notes
 
+## Unreleased
+
+### New
+
+- **An agent skill.** `netdiff` teaches a coding agent to use the library. See [The agent skill](AGENT_SKILL.md).
+
 ## 2.1.0
 
 Released 2026-12-27.

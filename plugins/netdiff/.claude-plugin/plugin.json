@@ -1,0 +1,18 @@
+{
+  "name": "netdiff",
+  "description": "Skill for comparing, patching, merging and reviewing text with Net.Code.DiffMatchPatch: the call for each task, the rules, and the fix for each error.",
+  "author": {
+    "name": "Jeroen Haegebaert",
+    "url": "https://github.com/jhgbrt"
+  },
+  "homepage": "https://co-creative.github.io/netdiff/AGENT_SKILL.html",
+  "repository": "https://github.com/co-creative/netdiff",
+  "license": "Apache-2.0",
+  "keywords": [
+    "diff",
+    "patch",
+    "merge",
+    "dotnet",
+    "csharp"
+  ]
+}

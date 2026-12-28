@@ -33,6 +33,7 @@
     <Compile Include="..\Net.Code.DiffMatchPatch.Playground\DocumentationExample.cs" Link="Documentation\DocumentationExample.cs" />
   </ItemGroup>
   <ItemGroup>
+    <PackageReference Include="CoCreative.DocSite" />
     <PackageReference Include="Markdig" />
     <PackageReference Include="Microsoft.CodeAnalysis.CSharp" />
     <ProjectReference Include="..\Net.Code.DiffMatchPatch\Net.Code.DiffMatchPatch.csproj">

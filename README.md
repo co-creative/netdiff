@@ -69,6 +69,13 @@ The documentation is at **[co-creative.github.io/netdiff](https://co-creative.gi
 
 The [agent guide](https://co-creative.github.io/netdiff/FOR_AGENTS.html) gives the call for each task and the rules to follow. [llms.txt](https://co-creative.github.io/netdiff/llms.txt) lists every page of the documentation as Markdown.
 
+For Claude Code, install the guide as a skill ([other agents](https://co-creative.github.io/netdiff/AGENT_SKILL.html)):
+
+```
+/plugin marketplace add co-creative/netdiff
+/plugin install netdiff@netdiff
+```
+
 ## Build
 
 You need the .NET SDK that `global.json` names, and the co-creative package feed in `nuget.config` (see `RELEASING.md`, "Setup"). The shared build, site builder, workflows and release come from the co-creative library kit (`kit.json`).
