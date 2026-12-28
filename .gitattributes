@@ -23,15 +23,10 @@
 # BEGIN apm generated files: /
 /.agents/skills/assertion-quality/LICENSE linguist-generated
 /.agents/skills/assertion-quality/SKILL.md linguist-generated
-/.agents/skills/co-creative-coding/LICENSE linguist-generated
-/.agents/skills/co-creative-coding/SKILL.md linguist-generated
-/.agents/skills/co-creative-coding/references/architecture.md linguist-generated
-/.agents/skills/co-creative-coding/references/csharp.md linguist-generated
-/.agents/skills/co-creative-coding/references/frontend.md linguist-generated
-/.agents/skills/co-creative-coding/references/sources.md linguist-generated
-/.agents/skills/co-creative-coding/references/testing.md linguist-generated
-/.agents/skills/co-creative-specs/LICENSE linguist-generated
-/.agents/skills/co-creative-specs/SKILL.md linguist-generated
+/.agents/skills/co-creative-library-coding/LICENSE linguist-generated
+/.agents/skills/co-creative-library-coding/SKILL.md linguist-generated
+/.agents/skills/co-creative-library-specs/LICENSE linguist-generated
+/.agents/skills/co-creative-library-specs/SKILL.md linguist-generated
 /.agents/skills/code-testing-agent/LICENSE linguist-generated
 /.agents/skills/code-testing-agent/SKILL.md linguist-generated
 /.agents/skills/code-testing-extensions/LICENSE linguist-generated
@@ -133,15 +128,10 @@
 /.agents/skills/writing-mstest-tests/LICENSE linguist-generated
 /.agents/skills/writing-mstest-tests/SKILL.md linguist-generated
 /.agents/skills/writing-mstest-tests/references/advanced-mstest-patterns.md linguist-generated
-/.claude/skills/co-creative-coding/LICENSE linguist-generated
-/.claude/skills/co-creative-coding/SKILL.md linguist-generated
-/.claude/skills/co-creative-coding/references/architecture.md linguist-generated
-/.claude/skills/co-creative-coding/references/csharp.md linguist-generated
-/.claude/skills/co-creative-coding/references/frontend.md linguist-generated
-/.claude/skills/co-creative-coding/references/sources.md linguist-generated
-/.claude/skills/co-creative-coding/references/testing.md linguist-generated
-/.claude/skills/co-creative-specs/LICENSE linguist-generated
-/.claude/skills/co-creative-specs/SKILL.md linguist-generated
+/.claude/skills/co-creative-library-coding/LICENSE linguist-generated
+/.claude/skills/co-creative-library-coding/SKILL.md linguist-generated
+/.claude/skills/co-creative-library-specs/LICENSE linguist-generated
+/.claude/skills/co-creative-library-specs/SKILL.md linguist-generated
 /.claude/skills/csharp-expert/LICENSE linguist-generated
 /.claude/skills/csharp-expert/SKILL.md linguist-generated
 /.claude/skills/csharp-expert/references/dotnet-skills-marketplace.md linguist-generated
@@ -161,7 +151,6 @@
 /.codex/agents/test-quality-auditor.toml linguist-generated
 /.codex/agents/testability-migration.toml linguist-generated
 /.github/instructions/co-creative-context.instructions.md linguist-generated
-/.github/instructions/co-creative-delivery.instructions.md linguist-generated
 /.github/instructions/co-creative-library.instructions.md linguist-generated
 /.github/instructions/netdiff.instructions.md linguist-generated
 /.opencode/agents/code-testing-builder.md linguist-generated
