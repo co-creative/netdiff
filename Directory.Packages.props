@@ -11,9 +11,9 @@
     <PackageVersion Include="Microsoft.AspNetCore.Components.WebAssembly" Version="11.0.1" />
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="5.13.0" />
     <PackageVersion Include="Markdig" Version="1.8.0" />
-    <PackageVersion Include="TUnit" Version="1.95.9" />
+    <PackageVersion Include="TUnit" Version="1.95.10" />
     <!-- The documentation site (the co-creative feed, nuget.config). -->
-    <PackageVersion Include="CoCreative.DocSite" Version="1.0.14" />
+    <PackageVersion Include="CoCreative.DocSite" Version="1.0.17" />
     <!-- Benchmarks. -->
     <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
   </ItemGroup>
