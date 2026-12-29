@@ -264,8 +264,13 @@ async function markdown() {
   await page.shot("rendered-in-place");
   await page.evaluate("document.querySelector('#source').click()");
   await page.waitFor("document.querySelector('pre.in-place') !== null", 5000);
+  // It scrolls there, which can start late (see above); then it has to stay there.
+  const inView = "(() => { const b = document.querySelector('.in-place .focus').getBoundingClientRect(); return b.top > 0 && b.bottom < innerHeight })()";
+  const asked = Date.now();
+  await page.waitFor(inView, 5000).catch(() => null);
+  if (process.env.TRACE) console.log("in view after", Date.now() - asked, "ms");
   await page.settle();
-  const visible = await page.evaluate(`(() => { const b = document.querySelector('.in-place .focus').getBoundingClientRect(); return b.top > 0 && b.bottom < innerHeight })()`);
+  const visible = await page.evaluate(inView);
   report(visible, "the change stays in view in the source");
   await page.evaluate("document.querySelector('#rendered').click()");
   await page.waitFor("document.querySelector('.rendered.in-place') !== null", 5000);
