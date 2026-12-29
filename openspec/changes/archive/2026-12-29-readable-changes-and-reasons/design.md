@@ -67,6 +67,15 @@ A prototype of D1 and D2 on made-up texts (2026-12-29). In each case, accepting 
 - **A line in which every word changes is one change.** A test that relied on 40 changed words in a row now has them on lines
   of their own.
 - The returned agreement of the trial gives the 11 changes of the prototype, with the installed tool.
+- **The trial in Claude Desktop** (task 3.2, 2026-12-29, read back from the stored proposals; made-up documents):
+  - *An agent's edits, then a request:* 8 reasons with 14 changes. The reviewer accepted 11 and asked for 45 days instead of
+    60. The answer replaced both places of the term, and its reason says 45 days; the one with 60 days is kept as the earlier
+    reason. The 11 decisions stayed.
+  - *A returned version with a cover letter:* 11 changes. The rewritten sentence about where data is stored is one change. 6
+    changes have the reason the letter gives; the 5 it does not mention, such as "or wilful misconduct" left out of a limit,
+    are marked as unexplained.
+  - Nothing in this change was altered after it. What the reviewer found difficult was the page itself: finding the place of a
+    change, and reading Markdown as source. Those are changes of their own.
 
 ## Risks / Trade-offs
 

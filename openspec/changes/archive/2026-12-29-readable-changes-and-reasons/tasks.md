@@ -20,5 +20,5 @@ Starts after `add-agent-review-loop` is archived. Test first for every task with
 
 - [x] 3.1 `AGENT_EDITS.md`, `REVIEW.md`, `CLI.md`, `MCP.md`, `FOR_AGENTS.md` and the skill, `docs/RELEASE_NOTES.md` (with how
       to get the old result of `FromText`)
-- [ ] 3.2 Try both scenarios of the trial again with an agent in Claude Desktop; record what was changed after it
+- [x] 3.2 Try both scenarios of the trial again with an agent in Claude Desktop; record what was changed after it
 - [x] 3.3 `dotnet test --solution Net.Code.DiffMatchPatch.slnx -c Release` and `bash tools/ci-extra.sh`
