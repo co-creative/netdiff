@@ -31,7 +31,7 @@ Or, for everyone who works in a repository, in `.mcp.json` at its root:
 
 ### Claude Desktop
 
-In `claude_desktop_config.json` (Settings, Developer, Edit Config). Claude Desktop does not start the server in your folder, so name it, and `--open` shows you the review without a terminal:
+In `claude_desktop_config.json`, which some versions open from Settings, Developer, Edit Config. If the file already has settings, add `mcpServers` beside them. Claude Desktop does not start the server in your folder, so name it, and `--open` shows you the review without a terminal:
 
 ```json
 {
@@ -43,6 +43,8 @@ In `claude_desktop_config.json` (Settings, Developer, Edit Config). Claude Deskt
   }
 }
 ```
+
+Then quit Claude Desktop (File, Exit; closing the window may leave it running) and start it again. Depending on the version, the server is listed under Plugins or under Settings, Developer.
 
 ### VS Code
 

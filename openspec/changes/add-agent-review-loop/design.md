@@ -67,12 +67,17 @@ below stop mistakes and shortcuts, and the documentation says so.
 - **Real agents (task 3.5).** Tried on 2026-12-28 in Claude Code with Haiku and Sonnet: propose, a comment in the page,
   status, revise; and explain with a change nobody mentioned. Claude Code gives the agent only the structured content,
   so the agent did not see the server's summary and did not say how to review. The summary is now also `message` in the
-  JSON. With that, both named `netdiff review`, and both answered the comment. Claude Desktop is still to be tried.
+  JSON. With that, both named `netdiff review`, and both answered the comment.
+  Tried on 2026-12-29 in Claude Desktop (Windows, 20.3155.2.0) by a person: two changes proposed, one accepted, a
+  revision asked for the other ("21 days" instead of 30), the answer accepted and both applied. The first decision
+  stayed. Nothing changed in the tool after it; `docs/MCP.md` did, since this version has no Developer page in its
+  settings and lists the server under Plugins.
 
 ## Open
 
 - An answer cannot change the description of its intent: after a revision from 14 to 21 days, the reason still says "to 14
-  days", and one of the agents had to warn about it in the chat. Not in the specs of this change.
+  days", and one of the agents had to warn about it in the chat. In Claude Desktop the rationale went stale as well: the
+  accepted change says 21 days, its stored reason argues for 30. Not in the specs of this change.
 
 ## Risks / Trade-offs
 

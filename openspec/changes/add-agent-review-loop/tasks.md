@@ -23,8 +23,8 @@ Starts after `add-review-app` is archived. Test first for every task with behavi
       and one that the list of tools holds no decision
 - [x] 3.3 `--as` (D13), for the server and the commands. Tests: a claimed producer is ignored, none without `--as`
 - [x] 3.4 `--open` (D7). Test: the address is in no result
-- [ ] 3.5 Try the whole loop with a real agent in Claude Code and in Claude Desktop; record what was changed after it
-      (Claude Code: done, see "Found while building" in the design. Claude Desktop: to do)
+- [x] 3.5 Try the whole loop with a real agent in Claude Code and in Claude Desktop; record what was changed after it
+      (both done, see "Found while building" in the design)
 
 ## 4. The page
 
