@@ -4,5 +4,5 @@ export function reveal(id, focus) {
   if (!element) return;
   const reduced = matchMedia("(prefers-reduced-motion: reduce)").matches;
   if (focus) element.focus({ preventScroll: true });
-  element.scrollIntoView({ block: "nearest", behavior: reduced ? "auto" : "smooth" });
+  element.scrollIntoView({ block: "center", behavior: reduced ? "auto" : "smooth" });
 }
