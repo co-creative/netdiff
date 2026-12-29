@@ -61,13 +61,15 @@ With two files, the first is the document and the second the version to compare 
 
 ### The page
 
-- **Reasons first.** The right side lists what needs attention, and then the changes by reason, with the changes nobody gave a reason for in a group of their own. Choose a reason to see its changes in the text. Accept, reject or rewrite a change, or decide a whole reason or the whole group at once. A button you cannot use says why when you point at it.
+- **Each change has its card beside it.** Choose a change in the text, or its card, and the card unfolds next to it, with the reason and the buttons to accept, reject or rewrite it. The other cards stay small and make room. A button you cannot use says why when you point at it.
+- **Go through the reasons.** The left side lists what needs attention, with the changes nobody gave a reason for, and then the reasons. Each click on a reason goes to its next change, "2 of 3", and after the last to the first; the other changes with that reason get a dashed outline. The open reason has the buttons to decide all its changes at once. A mark shows the state of each change: to decide, accepted, rejected or waiting for the agent.
 - **Ask for a revision** when a change is almost right. Your comment is saved for the agent, and the reason says it is waiting; you can withdraw the request, or decide after all. When the agent answers, the new version appears without a reload, and its changes are marked as new until you look at them. A reason that changed with it is marked too, and you can still read the earlier one. If you decide on a change at the moment its new version arrives, nothing is decided and the page says so.
 - **Who proposed it** is shown with each reason, when the agent was given a name.
-- **Three views of the text.** *In place* shows deleted and inserted words where they are. *Side by side* shows the document on the left and the text with the changes on the right, with the long parts that stay the same folded; it opens first for two files. *Result* shows the text with what you accepted.
+- **Three views of the text,** at the top of the page. *In place* shows deleted and inserted words where they are. *Side by side* shows the document on the left and the text with the changes on the right, with the long parts that stay the same folded; it opens first for two files. *Result* shows the text with what you accepted, without cards.
 - **Markdown is rendered**, with headings, lists and tables, and with the changes in it: a changed number is marked in its cell, and a new row or paragraph is shown as one. A change of the formatting itself, such as a phrase that becomes bold or a link with another address, shows the source of the paragraph around it, so that you see what you decide on. *Source* shows the whole text as it is written.
-- **Keyboard.** Alt+Down and Alt+Up go to the next and the previous change, and Enter goes from a change to its card.
-- **Undo** takes back the decisions since the command started, one by one.
+- **Keyboard.** Alt+Down and Alt+Up go to the next and the previous change, Enter goes from a change to its card, and Escape goes back. In a card, Tab goes through the buttons. A decision does not move you: the change stays chosen, so that you see what it did.
+- **Undo** takes back the decisions since the command started, one by one. The list of them is below the reasons, with a button to start over.
+- **Narrow windows.** Side by side, and in a narrow window, the reasons are above the text. On a phone, the chosen card is at the bottom of the screen.
 - **Apply** writes the accepted changes to the document, after you confirm.
 
 When the document changes while you review, the page says so, and nothing can be applied until you rebase the proposal: it shows which changes stay in place, which moved, which the new text already has, and which are out of date. Your other decisions stay. After you apply a part of the changes, rebase to go on with the rest.

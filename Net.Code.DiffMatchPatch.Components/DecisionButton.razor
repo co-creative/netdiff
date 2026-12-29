@@ -1,0 +1,18 @@
+@* A decision: enabled only when the library's check allows it; one it refuses shows the library's reason. *@
+
+@{ var refusal = View.Refusal(Action); }
+<button type="button" class="@(Prominent ? "primary" : null)" data-action="@Action.Kind" disabled="@(refusal is not null)" title="@refusal" @onclick="() => OnDecide.InvokeAsync(Action)">@if (Icon is { } icon) {<ReviewIcon Name="icon" />}<span>@Title</span></button>
+
+@code {
+    [Parameter, EditorRequired] public ReviewView View { get; set; } = null!;
+
+    [Parameter, EditorRequired] public ReviewAction Action { get; set; } = null!;
+
+    [Parameter, EditorRequired] public string Title { get; set; } = null!;
+
+    [Parameter] public IconName? Icon { get; set; }
+
+    [Parameter] public bool Prominent { get; set; }
+
+    [Parameter] public EventCallback<ReviewAction> OnDecide { get; set; }
+}

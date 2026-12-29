@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Globalization;
 using Net.Code.DiffMatchPatch.Review;
 
@@ -15,6 +16,14 @@ public static class ReviewWords
     /// <summary>A count with its noun: "1 change", "2 changes".</summary>
     public static string Plural(int n, string noun) => string.Create(CultureInfo.InvariantCulture, $"{n} {noun}{(n == 1 ? "" : "s")}");
 
+    /// <summary>How the edit of a change was placed, when its text was not there literally.</summary>
+    public static string? Placed(ProposedChange change) => change.Origin switch
+    {
+        { Method: AnchorMethod.Fuzzy } origin => $"Placed by a close match ({origin.Score.ToString("P0", CultureInfo.InvariantCulture)} errors)",
+        { Method: not AnchorMethod.Exact } => "Placed ignoring white space",
+        _ => null,
+    };
+
     /// <summary>What a marked piece of the text is.</summary>
     public static string PieceTitle(ReviewPiece piece) => piece.Kind switch
     {
@@ -25,10 +34,15 @@ public static class ReviewWords
     };
 
     /// <summary>The CSS classes of a marked piece of the text.</summary>
-    public static string PieceClass(ReviewPiece piece, bool focus, bool isNew = false)
-        => $"{piece.Kind.ToString().ToLowerInvariant()} {piece.State.ToString().ToLowerInvariant()}{(piece.Alternative ? " alternative" : "")}{(focus ? " focus" : "")}{(isNew ? " new" : "")}";
+    public static string PieceClass(ReviewPiece piece, bool focus, bool isNew = false, bool related = false)
+        => $"{piece.Kind.ToString().ToLowerInvariant()} {piece.State.ToString().ToLowerInvariant()}{(piece.Alternative ? " alternative" : "")}{(focus ? " focus" : related ? " related" : "")}{(isNew ? " new" : "")}";
 
-    internal static string Status(Proposal proposal, Intent intent, List<ProposedChange> changes) => proposal.GetIntentStatus(intent.Id) switch
+    /// <summary>How far the decisions about a reason are.</summary>
+    public static string Status(Proposal proposal, ReviewGroup group) => group.Intent is { } intent
+        ? Status(proposal, intent, group.Changes)
+        : group.Pending > 0 ? "To decide" : "Decided";
+
+    private static string Status(Proposal proposal, Intent intent, ImmutableArray<ProposedChange> changes) => proposal.GetIntentStatus(intent.Id) switch
     {
         _ when changes.Any(change => change.State == ChangeState.Stale) => "Out of date",
         _ when changes.All(change => change.State == ChangeState.AlreadyApplied) => "Already in the text",
@@ -42,15 +56,20 @@ public static class ReviewWords
     };
 
     /// <summary>What a change or an intent with an open request says.</summary>
-    internal const string Waiting = "Waiting for the agent";
+    public const string Waiting = "Waiting for the agent";
 
     /// <summary>Whether the agent has to answer before there is something to decide in an intent.</summary>
-    internal static bool Waits(Proposal proposal, Intent intent, List<ProposedChange> changes)
+    private static bool Waits(Proposal proposal, Intent intent, ImmutableArray<ProposedChange> changes)
         => proposal.RevisionRequests.Any(request => request.IntentId == intent.Id)
             || (changes.Where(change => change.State == ChangeState.Pending).ToList() is { Count: > 0 } pending
                 && pending.All(change => proposal.RevisionRequests.Any(request => request.ChangeId == change.Id)));
 
-    internal static string? State(ProposedChange change) => change.State switch
+    /// <summary>Whether the agent has to answer before a person decides on a change.</summary>
+    public static bool Waits(Proposal proposal, ProposedChange change)
+        => change.State == ChangeState.Pending && proposal.RevisionRequests.Any(request => request.ChangeId == change.Id || (request.IntentId is { } intent && request.ChangeId is null && intent == change.IntentId));
+
+    /// <summary>What a decided change says; null while it is pending.</summary>
+    public static string? State(ProposedChange change) => change.State switch
     {
         ChangeState.Pending => null,
         ChangeState.Modified => "Your wording",
@@ -60,11 +79,22 @@ public static class ReviewWords
         _ => change.State.ToString(),
     };
 
-    internal static string? Requirement(Proposal proposal, Intent intent) => intent.Requires
+    /// <summary>The reason to decide on before this one, when this one cannot be accepted yet.</summary>
+    public static string? Blocked(ReviewView view, ReviewGroup group)
+        => group is { Intent: { } intent, Pending: > 0, IsChoice: false } && view.Refusal(new ReviewAction(ReviewActionKind.AcceptIntent, intent.Id)) is not null
+            ? Requirement(view.Proposal!, intent)
+            : null;
+
+    private static string? Requirement(Proposal proposal, Intent intent) => intent.Requires
         .Where(id => proposal.GetIntentStatus(id) is not (IntentStatus.Accepted or IntentStatus.Partial))
         .Select(id => proposal.GetIntent(id).Description).FirstOrDefault();
 
-    internal static string Heading(ReviewItem item) => item.Kind switch
+    /// <summary>The items of the report that need a look, without the changes that are only pending or have no reason.</summary>
+    public static List<ReviewItem> Attention(ReviewView view)
+        => [.. view.Report!.Items.Where(item => item.Kind is not (ReviewItemKind.Pending or ReviewItemKind.Unclaimed))];
+
+    /// <summary>What an item of the report is about.</summary>
+    public static string Heading(ReviewItem item) => item.Kind switch
     {
         ReviewItemKind.Protected => "Touches protected text",
         ReviewItemKind.OutOfScope => "Outside what may change",
@@ -80,7 +110,8 @@ public static class ReviewWords
 
     // An item on a change: quote the change, and name the rule of the brief. An edit without a place is nowhere in the
     // text or the changes: say what it wanted.
-    internal static string Explain(ReviewView view, ReviewItem item)
+    /// <summary>An item of the report in words.</summary>
+    public static string Explain(ReviewView view, ReviewItem item)
     {
         if (item.ChangeIds.Length > 0 && item.Kind is ReviewItemKind.Protected or ReviewItemKind.OutOfScope or ReviewItemKind.PatternChanged
             or ReviewItemKind.Stale or ReviewItemKind.Fuzzy or ReviewItemKind.WhitespaceNormalized or ReviewItemKind.OutsideIntentRegion)

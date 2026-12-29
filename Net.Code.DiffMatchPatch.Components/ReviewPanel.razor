@@ -1,17 +1,18 @@
-@* The review next to the text: progress, what needs attention, the changes by reason with the decisions, the history. *@
+@* The review next to the text, as the playground shows it: progress, what needs attention, the changes by reason with the decisions, the history. *@
 
 @{
     var proposal = View.Proposal!;
     var decided = proposal.Changes.Count(change => change.State is not (ChangeState.Pending or ChangeState.Stale));
-    var attention = View.Report!.Items.Where(item => item.Kind is not (ReviewItemKind.Pending or ReviewItemKind.Unclaimed)).ToList();
-    var unexplained = proposal.Changes.Where(change => change.IntentId is null).ToList();
+    var attention = ReviewWords.Attention(View);
+    var groups = ReviewGroup.Of(proposal);
+    var unexplained = groups.FirstOrDefault(group => group.Intent is null);
 }
 
 <div class="progress">
   <progress aria-label="Changes decided" max="@Math.Max(1, proposal.Changes.Length)" value="@decided"></progress>
   <span class="status" role="status">@decided of @ReviewWords.Plural(proposal.Changes.Length, "change") decided</span>
-  <button type="button" disabled="@View.Steps.IsEmpty" @onclick="() => Leave(OnUndo)">Undo</button>
-  <button type="button" disabled="@View.Steps.IsEmpty" @onclick="() => Leave(OnStartOver)">Start over</button>
+  <button type="button" disabled="@View.Steps.IsEmpty" @onclick="() => Leave(OnUndo)"><ReviewIcon Name="IconName.Undo" /><span>Undo</span></button>
+  <button type="button" disabled="@View.Steps.IsEmpty" @onclick="() => Leave(OnStartOver)"><ReviewIcon Name="IconName.StartOver" /><span>Start over</span></button>
 </div>
 
 @if (!View.Steps.IsEmpty && View.Steps[^1] is { } last && (last.Note ?? last.Problem) is { } outcome)
@@ -19,16 +20,16 @@
   <p class="@(last.Problem is null ? "outcome" : "error")" role="status"><strong>@last.Title.</strong> @outcome</p>
 }
 
-@if (attention.Count > 0 || unexplained.Count > 0)
+@if (attention.Count > 0 || unexplained is not null)
 {
   <h3>Needs attention</h3>
   <ul class="report">
-    @if (unexplained.Count > 0)
+    @if (unexplained is not null)
     {
       <li class="item attention">
         <strong>No reason given</strong>
-        <span>@ReviewWords.Plural(unexplained.Count, "change") without a reason: read @(unexplained.Count == 1 ? "it" : "them") in the text.</span>
-        <button type="button" class="link" @onclick="() => OnShowCard.InvokeAsync(unexplained[0].Id)">Show</button>
+        <span>@ReviewWords.Plural(unexplained.Changes.Length, "change") without a reason: read @(unexplained.Changes.Length == 1 ? "it" : "them") in the text.</span>
+        <button type="button" class="link" @onclick="() => OnShowCard.InvokeAsync(unexplained.Changes[0].Id)">Show</button>
       </li>
     }
     @foreach (var item in attention)
@@ -45,26 +46,16 @@
 @ChildContent
 
 <h3>Changes by reason</h3>
-@if (proposal.Changes.IsEmpty)
+@if (groups.IsEmpty)
 {
   <p class="hint">There are no changes to decide.</p>
 }
-@foreach (var intent in proposal.Intents)
-{
-  var changes = proposal.Changes.Where(c => c.IntentId == intent.Id).ToList();
-  @if (changes.Count > 0) { @IntentCard(proposal, intent, changes) }
-}
-@if (unexplained.Count > 0) { @UnexplainedCard(unexplained) }
+@foreach (var group in groups) { @Card(proposal, group) }
 
 @if (!View.Steps.IsEmpty)
 {
   <h3>History</h3>
-  <ol class="history">
-    @foreach (var step in View.Steps)
-    {
-      <li class="@(step.Problem is null ? "" : "refused")">@step.Title @if ((step.Note ?? step.Problem) is { } note) { <span class="hint">@note</span> }</li>
-    }
-  </ol>
+  <ReviewHistory Steps="View.Steps" />
 }
 
 @code {
@@ -73,17 +64,8 @@
 
     [Parameter, EditorRequired] public ReviewView View { get; set; } = null!;
 
-    /// <summary>The changes to point out.</summary>
-    [Parameter] public ImmutableHashSet<string> Focus { get; set; } = [];
-
-    /// <summary>The changes the reader has not seen yet; they get a mark.</summary>
-    [Parameter] public ImmutableHashSet<string> New { get; set; } = [];
-
-    /// <summary>The intents with a reason the reader has not seen yet; it gets a mark.</summary>
-    [Parameter] public ImmutableHashSet<string> NewReasons { get; set; } = [];
-
-    /// <summary>Whether the reader can ask the agent for a revision: only where an agent can answer.</summary>
-    [Parameter] public bool CanAsk { get; set; }
+    /// <summary>The change to point out.</summary>
+    [Parameter] public string? Current { get; set; }
 
     /// <summary>What comes between the items that need attention and the changes.</summary>
     [Parameter] public RenderFragment? ChildContent { get; set; }
@@ -100,222 +82,70 @@
     /// <summary>Show the card of a change.</summary>
     [Parameter] public EventCallback<string> OnShowCard { get; set; }
 
-    /// <summary>Show all the changes of a reason in the text; without it, a reason is not a button.</summary>
-    [Parameter] public EventCallback<ImmutableHashSet<string>> OnShowGroup { get; set; }
-
-    private readonly Dictionary<string, string> _modifying = new(StringComparer.Ordinal);
-    private readonly Dictionary<string, string> _asking = new(StringComparer.Ordinal);
+    private readonly ReviewDrafts _drafts = new();
     private readonly HashSet<string> _expanded = new(StringComparer.Ordinal);
-    private string? _base;
 
     protected override void OnParametersSet()
     {
-        // Another text: its changes can have the same ids.
-        if (!ReferenceEquals(_base, View.Proposal!.Base) && _base != View.Proposal.Base)
+        if (_drafts.Follow(View.Proposal!.Base))
         {
-            _base = View.Proposal.Base;
-            _modifying.Clear();
-            _asking.Clear();
             _expanded.Clear();
         }
     }
 
-    private RenderFragment IntentCard(Proposal proposal, Intent intent, List<ProposedChange> changes) => __builder =>
+    private RenderFragment Card(Proposal proposal, ReviewGroup group) => __builder =>
     {
-        var together = intent.Cohesion == Cohesion.Atomic && changes.Count > 1;
-        var choice = changes.All(change => change.ChoiceKey is not null);
-        var pending = changes.Any(change => change.State == ChangeState.Pending);
-        var blocked = pending && !choice ? View.Refusal(new ReviewAction(ReviewActionKind.AcceptIntent, intent.Id)) : null;
-        <article class="intent" aria-label="@intent.Description">
+        <article class="intent @(group.Intent is null ? "unexplained" : "")" aria-label="@group.Title">
           <header>
-            @Title(intent.Description, changes)
-            @if (NewReasons.Contains(intent.Id)) { <span class="badge new">New reason</span> }
-            <span class="badge @proposal.GetIntentStatus(intent.Id).ToString().ToLowerInvariant() @(ReviewWords.Waits(proposal, intent, changes) ? "waiting" : "")">@ReviewWords.Status(proposal, intent, changes)</span>
-          </header>
-          @if (intent.Producer is not null || intent.Rationale is not null)
-          {
-            <p class="hint">@if (intent.Producer is not null) {<span class="producer">Proposed by @intent.Producer. </span>}@intent.Rationale</p>
-          }
-          @if (!intent.EarlierReasons.IsEmpty)
-          {
-            <details class="earlier">
-              <summary>Earlier @(intent.EarlierReasons.Length == 1 ? "reason" : "reasons")</summary>
-              <ul>@foreach (var reason in intent.EarlierReasons) { <li>@reason.Description @if (reason.Rationale is not null) { <span class="hint">@reason.Rationale</span> }</li> }</ul>
-            </details>
-          }
-          @if (blocked is not null && ReviewWords.Requirement(proposal, intent) is { } requirement) { <p class="hint blocked">Decide on “@requirement” first: this depends on it.</p> }
-          @Rows(intent.Id, changes, together)
-          @if (changes.Count > 1)
-          {
-            <span class="actions">
-              @if (pending)
-              {
-                @if (!choice) { @Button(new ReviewAction(ReviewActionKind.AcceptIntent, intent.Id), $"Accept all {changes.Count}") }
-                @Button(new ReviewAction(ReviewActionKind.RejectIntent, intent.Id), choice ? "Reject both" : $"Reject all {changes.Count}")
-                @if (together) { @Button(new ReviewAction(ReviewActionKind.Split, intent.Id), "Decide one by one") }
-              }
-              else if (together)
-              {
-                @Button(new ReviewAction(ReviewActionKind.ReopenIntent, intent.Id), "Reopen")
-              }
-            </span>
-          }
-          @Revision(intent.Id, pending)
-          @if (together && pending) { <p class="hint">These belong together, so they are decided together.</p> }
-        </article>
-    };
-
-    private RenderFragment UnexplainedCard(List<ProposedChange> changes) => __builder =>
-    {
-        var pending = changes.Count(change => change.State == ChangeState.Pending);
-        <article class="intent unexplained" aria-label="No reason given">
-          <header>
-            @Title("No reason given", changes)
-            <span class="badge">@(pending > 0 ? "To decide" : "Decided")</span>
-          </header>
-          <p class="hint">Nobody said why @(changes.Count == 1 ? "this part differs" : "these parts differ").</p>
-          @Rows("", changes, together: false)
-          @if (changes.Count > 1)
-          {
-            <span class="actions">
-              @if (pending > 0)
-              {
-                @Button(ReviewAction.Unexplained(ReviewActionKind.AcceptUnexplained), $"Accept all {pending}")
-                @Button(ReviewAction.Unexplained(ReviewActionKind.RejectUnexplained), $"Reject all {pending}")
-              }
-              else
-              {
-                @Button(ReviewAction.Unexplained(ReviewActionKind.ReopenUnexplained), "Reopen all")
-              }
-            </span>
-          }
-        </article>
-    };
-
-    private RenderFragment Title(string text, List<ProposedChange> changes) => __builder =>
-    {
-        @if (OnShowGroup.HasDelegate)
-        {
-          <button type="button" class="link title" title="Show its changes in the text" @onclick="() => OnShowGroup.InvokeAsync([.. changes.Select(change => change.Id)])"><strong>@text</strong> <span class="hint">@ReviewWords.Plural(changes.Count, "change")</span></button>
-        }
-        else
-        {
-          <strong>@text</strong>
-        }
-    };
-
-    private RenderFragment Rows(string key, List<ProposedChange> changes, bool together) => __builder =>
-    {
-        var all = changes.Count <= ShownRows || _expanded.Contains(key) || changes.Skip(ShownRows).Any(change => Focus.Count == 1 && Focus.Contains(change.Id));
-        // An intent with one change, or decided as a whole, is asked about as a whole.
-        var ask = !together && (key.Length == 0 || changes.Count > 1);
-        <ul class="changes">
-          @foreach (var change in all ? changes : changes.Take(ShownRows)) { @ChangeRow(change, together, ask) }
-        </ul>
-        @if (!all) { <button type="button" class="link" @onclick="() => _expanded.Add(key)">Show all @changes.Count changes</button> }
-    };
-
-    private RenderFragment ChangeRow(ProposedChange change, bool together, bool ask) => __builder =>
-    {
-        var editing = _modifying.TryGetValue(change.Id, out var text);
-        var (old, proposed, before, after) = View.Shown[change.Id];
-        <li id="card-@change.Id" tabindex="-1" class="change @change.State.ToString().ToLowerInvariant() @(Focus.Contains(change.Id) ? "focus" : "")">
-          <button type="button" class="edit" title="Show it in the text" @onclick="() => OnShowInText.InvokeAsync(change.Id)">@if (old.Length > 0) {<del>@ReviewWords.Short(old)</del>}@if (old.Length > 0 && proposed.Length > 0) {<span> → </span>}@if (proposed.Length > 0) {<ins>@ReviewWords.Short(proposed)</ins>}</button>
-          @if (ReviewWords.State(change) is { } state) { <span class="badge @change.State.ToString().ToLowerInvariant()">@state</span> }
-          @if (New.Contains(change.Id)) { <span class="badge new">New</span> }
-          @if (change.Origin is { Method: not AnchorMethod.Exact } origin) { <span class="hint">@(origin.Method == AnchorMethod.Fuzzy ? "Placed by a close match (" + origin.Score.ToString("P0", CultureInfo.InvariantCulture) + " errors)" : "Placed ignoring white space")</span> }
-          <span class="actions">
-            @if (change.State == ChangeState.Pending && !together)
+            @if (group.After(Current, View.Order) is { } next)
             {
-              @if (change.ChoiceKey is null) { @Button(new ReviewAction(ReviewActionKind.Accept, change.Id), "Accept") }
-              else { @Button(new ReviewAction(ReviewActionKind.Choose, change.Id), "Choose this") }
-              @Button(new ReviewAction(ReviewActionKind.Reject, change.Id), "Reject")
+              <button type="button" class="link title" title="Go to its next change in the text" @onclick="() => OnShowInText.InvokeAsync(next)"><strong>@group.Title</strong> <span class="hint">@group.Where(Current, View.Order)</span></button>
             }
-            else if (change.State == ChangeState.Stale) { @Button(new ReviewAction(ReviewActionKind.Reject, change.Id), "Dismiss") }
-            else if (change.State is ChangeState.Accepted or ChangeState.Modified or ChangeState.Rejected && !together) { @Button(new ReviewAction(ReviewActionKind.Reopen, change.Id), "Reopen") }
-            @if (change.State is ChangeState.Accepted or ChangeState.Modified || (change.State == ChangeState.Pending && !together))
+            else
             {
-              var refusal = View.Refusal(new ReviewAction(ReviewActionKind.Modify, change.Id));
-              <button type="button" disabled="@(refusal is not null)" title="@(refusal ?? "Accept it with your own wording")" @onclick="() => _modifying[change.Id] = change.NewText">Rewrite</button>
+              <strong>@group.Title</strong>
             }
-          </span>
-          @if (editing)
+            <span class="badge @(group.Intent is null ? "" : proposal.GetIntentStatus(group.Key).ToString().ToLowerInvariant())">@ReviewWords.Status(proposal, group)</span>
+          </header>
+          @if (group.Intent is { } intent)
           {
-            <span class="modify">
-              @if (change.NewText.Contains('\n'))
-              {
-                @* An input would drop the line breaks. *@
-                <label class="stacked">@before<textarea rows="4" aria-label="Your wording" value="@text" @onchange="e => _modifying[change.Id] = LineEndings((string)e.Value!, change.NewText)"></textarea>@after</label>
-              }
-              else
-              {
-                <label>@before<input type="text" aria-label="Your wording" value="@text" @onchange="e => _modifying[change.Id] = (string)e.Value!" />@after</label>
-              }
-              <button type="button" class="primary" @onclick="() => Decide(new ReviewAction(ReviewActionKind.Modify, change.Id, _modifying[change.Id]))">Use my wording</button>
-              <button type="button" @onclick="() => _modifying.Remove(change.Id)">Cancel</button>
-              @if (before.Length + after.Length > 0) { <span class="hint">The change is only the part in the box: the library keeps the text that stays the same out of it.</span> }
-            </span>
-          }
-          @Revision(change.Id, ask && change.State == ChangeState.Pending)
-        </li>
-    };
-
-    // The open request about a change or an intent, or the way to make one.
-    private RenderFragment Revision(string id, bool ask) => __builder =>
-    {
-        var request = View.Proposal!.RevisionRequests.FirstOrDefault(request => request.TargetId == id);
-        @if (request is not null)
-        {
-          <div class="request" data-request="@id">
-            <span class="badge waiting">@ReviewWords.Waiting</span>
-            <span class="comment">@request.Comment</span>
-            @if (request.Metadata?.Actor is { } actor) { <span class="hint">Asked by @actor</span> }
-            @Button(new ReviewAction(ReviewActionKind.WithdrawRevision, id), "Withdraw")
-          </div>
-        }
-        else if (CanAsk && ask)
-        {
-          @if (_asking.TryGetValue(id, out var comment))
-          {
-            <div class="request">
-              <label class="stacked">What should the agent do differently?<textarea rows="2" id="ask-@id" value="@comment" @onchange="e => _asking[id] = (string)e.Value!"></textarea></label>
-              <button type="button" class="primary" data-action="@ReviewActionKind.RequestRevision" @onclick="() => Ask(id)">Ask</button>
-              <button type="button" @onclick="() => _asking.Remove(id)">Cancel</button>
-            </div>
+            @if (intent.Producer is not null || intent.Rationale is not null)
+            {
+              <p class="hint">@if (intent.Producer is not null) {<span class="producer">Proposed by @intent.Producer. </span>}@intent.Rationale</p>
+            }
           }
           else
           {
-            <button type="button" class="link ask" data-ask="@id" title="The agent gets your comment and sends a new version" @onclick="() => _asking[id] = string.Empty">Ask for a revision…</button>
+            <p class="hint">Nobody said why @(group.Changes.Length == 1 ? "this part differs" : "these parts differ").</p>
           }
-        }
+          @{ var all = group.Changes.Length <= ShownRows || _expanded.Contains(group.Key) || group.Changes.Skip(ShownRows).Any(change => change.Id == Current); }
+          <ul class="changes">
+            @foreach (var change in all ? group.Changes : group.Changes[..ShownRows]) { @Row(change, group.Together) }
+          </ul>
+          @if (!all) { <button type="button" class="link" @onclick="() => _expanded.Add(group.Key)">Show all @group.Changes.Length changes</button> }
+          <ReasonDecisions View="View" Group="group" OnDecide="Decide" />
+        </article>
     };
 
-    // An empty comment says nothing to the agent: the form stays open.
-    private Task Ask(string id)
-        => string.IsNullOrWhiteSpace(_asking[id]) ? Task.CompletedTask : Decide(new ReviewAction(ReviewActionKind.RequestRevision, id, _asking[id].Trim()));
-
-    // Enabled only when the library's check allows it; a refused action shows the library's reason.
-    private RenderFragment Button(ReviewAction action, string title) => __builder =>
+    private RenderFragment Row(ProposedChange change, bool together) => __builder =>
     {
-        var refusal = View.Refusal(action);
-        <button type="button" data-action="@action.Kind" disabled="@(refusal is not null)" title="@refusal" @onclick="() => Decide(action)">@title</button>
+        <li id="card-@change.Id" tabindex="-1" class="change @change.State.ToString().ToLowerInvariant() @(change.Id == Current ? "focus" : "")">
+          <button type="button" class="edit" title="Show it in the text" @onclick="() => OnShowInText.InvokeAsync(change.Id)"><ReviewEdit Shown="View.Shown[change.Id]" /></button>
+          @if (ReviewWords.State(change) is { } state) { <span class="badge @change.State.ToString().ToLowerInvariant()">@state</span> }
+          @if (ReviewWords.Placed(change) is { } placed) { <span class="hint">@placed</span> }
+          <ChangeDecisions View="View" Change="change" Together="together" Drafts="_drafts" OnDecide="Decide" />
+        </li>
     };
-
-    // A browser's text area has line feeds only; the change keeps the line endings it came with.
-    private static string LineEndings(string typed, string proposed)
-        => proposed.Contains("\r\n", StringComparison.Ordinal) ? typed.ReplaceLineEndings("\r\n") : typed;
 
     private Task Decide(ReviewAction action)
     {
-        _modifying.Clear();
-        _asking.Clear();
+        _drafts.Clear();
         return OnDecide.InvokeAsync(action);
     }
 
     private Task Leave(EventCallback callback)
     {
-        _modifying.Clear();
-        _asking.Clear();
+        _drafts.Clear();
         return callback.InvokeAsync();
     }
 }

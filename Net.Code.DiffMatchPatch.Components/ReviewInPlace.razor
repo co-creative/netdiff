@@ -5,8 +5,11 @@
 @code {
     [Parameter, EditorRequired] public ReviewView View { get; set; } = null!;
 
-    /// <summary>The changes to point out.</summary>
-    [Parameter] public ImmutableHashSet<string> Focus { get; set; } = [];
+    /// <summary>The change to point out.</summary>
+    [Parameter] public string? Focus { get; set; }
+
+    /// <summary>The changes with the same reason, pointed out less.</summary>
+    [Parameter] public ImmutableHashSet<string> Related { get; set; } = [];
 
     /// <summary>The changes the reader has not seen yet.</summary>
     [Parameter] public ImmutableHashSet<string> New { get; set; } = [];
@@ -23,7 +26,7 @@
     {
         var id = piece.ChangeId!;
         // One element a change has the id to scroll to: the inserted text, or the deleted text when there is none.
-        <span id="@(piece.Kind == PieceKind.Deleted && _inserted.Contains(id) ? null : "piece-" + id)" class="@ReviewWords.PieceClass(piece, Focus.Contains(id), New.Contains(id))" role="button" tabindex="0" title="@ReviewWords.PieceTitle(piece)" @onclick="() => OnSelect.InvokeAsync(id)" @onkeydown="e => Key(e, id)">@piece.Text</span>
+        <span id="@(piece.Kind == PieceKind.Deleted && _inserted.Contains(id) ? null : "piece-" + id)" class="@ReviewWords.PieceClass(piece, Focus == id, New.Contains(id), Related.Contains(id))" role="button" tabindex="0" title="@ReviewWords.PieceTitle(piece)" @onclick="() => OnSelect.InvokeAsync(id)" @onkeydown="e => Key(e, id)">@piece.Text</span>
     };
 
     private Task Key(KeyboardEventArgs e, string changeId) => e.Key is "Enter" ? OnSelect.InvokeAsync(changeId) : Task.CompletedTask;

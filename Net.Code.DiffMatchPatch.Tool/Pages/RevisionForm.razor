@@ -1,0 +1,44 @@
+@* The open request about a change or an intent, or the way to make one. *@
+
+@if (View.Proposal!.RevisionRequests.FirstOrDefault(request => request.TargetId == Target) is { } request)
+{
+  <div class="request" data-request="@Target">
+    <span class="badge waiting"><ReviewIcon Name="IconName.Waiting" /> @ReviewWords.Waiting</span>
+    <span class="comment">@request.Comment</span>
+    @if (request.Metadata?.Actor is { } actor) { <span class="hint">Asked by @actor</span> }
+    <DecisionButton View="View" Action="new ReviewAction(ReviewActionKind.WithdrawRevision, Target)" Title="Withdraw" OnDecide="OnDecide" />
+  </div>
+}
+else if (!CanAsk)
+{
+}
+else if (Drafts.Comments.TryGetValue(Target, out var comment))
+{
+  <div class="request">
+    <label class="stacked">What should the agent do differently?<textarea rows="2" id="ask-@Target" value="@comment" @onchange="e => Drafts.Comments[Target] = (string)e.Value!"></textarea></label>
+    <button type="button" class="primary" data-action="@ReviewActionKind.RequestRevision" @onclick="Send"><ReviewIcon Name="IconName.Ask" /><span>Ask</span></button>
+    <button type="button" @onclick="() => Drafts.Comments.Remove(Target)">Cancel</button>
+  </div>
+}
+else
+{
+  <button type="button" class="ask" data-ask="@Target" title="The agent gets your comment and sends a new version" @onclick="() => Drafts.Comments[Target] = string.Empty"><ReviewIcon Name="IconName.Ask" /><span>Ask for a revision…</span></button>
+}
+
+@code {
+    [Parameter, EditorRequired] public ReviewView View { get; set; } = null!;
+
+    /// <summary>The id of the change or the intent.</summary>
+    [Parameter, EditorRequired] public string Target { get; set; } = null!;
+
+    [Parameter, EditorRequired] public ReviewDrafts Drafts { get; set; } = null!;
+
+    /// <summary>Whether there is something left to decide, so that a revision makes sense.</summary>
+    [Parameter] public bool CanAsk { get; set; }
+
+    [Parameter] public EventCallback<ReviewAction> OnDecide { get; set; }
+
+    // An empty comment says nothing to the agent: the form stays open.
+    private Task Send()
+        => string.IsNullOrWhiteSpace(Drafts.Comments[Target]) ? Task.CompletedTask : OnDecide.InvokeAsync(new ReviewAction(ReviewActionKind.RequestRevision, Target, Drafts.Comments[Target].Trim()));
+}

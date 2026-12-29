@@ -19,6 +19,19 @@
 .in-place .kept { border-bottom: 1px dotted var(--muted); }
 .in-place .alternative { border: 1px dashed var(--ins-ink); margin-left: .25rem; text-decoration: none; }
 .in-place .focus, .change.focus { outline: 2px solid var(--accent); outline-offset: 1px; }
+.related { outline: 1px dashed var(--accent); outline-offset: 1px; }
+.icon, .mark:is(svg) { flex: none; width: 1.15rem; height: 1.15rem; vertical-align: -.2rem; }
+.icon path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.icon .accent { stroke: var(--accent); }
+.icon .surface { fill: color-mix(in srgb, var(--accent) 16%, transparent); stroke: none; }
+.primary .icon .accent, [aria-pressed=true] .icon .accent { stroke: currentColor; }
+.primary .icon .surface { fill: none; }
+.mark rect { fill: none; stroke: var(--control, var(--muted)); stroke-width: 2; }
+.mark path { fill: none; stroke: var(--panel); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.mark.accepted rect { fill: var(--ins-ink); stroke: var(--ins-ink); }
+.mark.rejected rect { fill: var(--del-ink); stroke: var(--del-ink); }
+.mark:is(.waiting, .stale) :is(rect, path) { stroke: var(--waiting, var(--muted)); }
+.mark.elsewhere path { stroke: var(--control, var(--muted)); }
 .progress { display: flex; flex-wrap: wrap; align-items: center; gap: .6rem; }
 .progress progress { flex: 1 1 6rem; min-width: 4rem; height: .5rem; accent-color: var(--accent); }
 .outcome { margin: 0; padding: .55rem .8rem; border-radius: 8px; font-size: .9rem; border: 1px solid color-mix(in srgb, var(--ins-ink) 45%, var(--line)); background: color-mix(in srgb, var(--ins-bg) 55%, var(--panel)); }
@@ -36,7 +49,6 @@
 .badge.rejected, .badge.stale { color: var(--del-ink); background: var(--del-bg); border-color: transparent; }
 .badge.waiting { color: var(--heading); background: var(--mark-bg); border-color: transparent; }
 .badge.new { color: var(--heading); border-color: var(--accent); }
-.intent header .badge.new { margin-left: auto; }
 .review .request { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; font-size: .85rem; }
 .review .request .comment { flex: 1 1 9rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .review .request button { font-size: .8rem; padding: .2rem .6rem; }

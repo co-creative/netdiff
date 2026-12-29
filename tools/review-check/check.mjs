@@ -53,6 +53,17 @@ async function open(address) {
   await page.open(address);
   await page.waitFor("document.querySelector('.progress') !== null", 20000);
   page.press = text => page.evaluate(`(() => { const b = [...document.querySelectorAll('button')].find(b => b.textContent.trim() === ${JSON.stringify(text)} && !b.disabled); b?.click(); return b !== undefined })()`);
+  // Waits until nothing has moved for a moment, instead of for the longest time it can take.
+  page.settle = () => page.evaluate(`new Promise(resolve => {
+    let last = "", same = 0;
+    const look = () => {
+      const now = scrollY + "|" + [...document.querySelectorAll(".card.on, .focus")].map(e => e.getBoundingClientRect().top).join();
+      same = now === last && document.getAnimations().length === 0 ? same + 1 : 0;
+      last = now;
+      if (same === 4) resolve(true); else setTimeout(look, 60);
+    };
+    look();
+  })`);
   page.shot = async name => {
     if (!screenshots) return;
     mkdirSync(screenshots, { recursive: true });
@@ -93,6 +104,13 @@ async function twoFiles() {
   report(one === "piece-c1" && two === "piece-c2" && back, "Alt+Down and Alt+Up go through the changes", `${one}, ${two}, ${back}`);
   await page.key("Enter", "Enter", 0, 13);
   report(await page.waitFor(`${focused} === 'card-c1'`, 5000).catch(() => false), "Enter goes from a change to its card");
+  await page.key("Escape", "Escape", 0, 27);
+  report(await page.evaluate(`${focused} === 'piece-c1'`), "Escape goes back to the change");
+  await page.key("Enter", "Enter", 0, 13);
+  await page.waitFor(`${focused} === 'card-c1'`, 5000).catch(() => null);
+  await page.key("Tab", "Tab", 0, 9);
+  await page.key("Tab", "Tab", 0, 9);
+  report(await page.evaluate("document.activeElement.dataset.action") === "Accept", "Tab goes from the card to its buttons");
 
   // Reject side by side: the right side shows the base, and the view in place agrees.
   await page.evaluate("document.querySelector('#card-c1 [data-action=Reject]').click()");
@@ -116,6 +134,8 @@ async function twoFiles() {
 
   // Accept everything and apply: the document is the second file, byte for byte.
   report(await page.evaluate("document.querySelector('#apply').disabled"), "nothing accepted: apply is disabled");
+  await page.evaluate("document.querySelector('.reason.unexplained .reason-head').click()");
+  await page.waitFor("document.querySelector('[data-action=AcceptUnexplained]') !== null", 5000);
   await page.evaluate("document.querySelector('[data-action=AcceptUnexplained]').click()");
   await page.waitFor("!document.querySelector('#apply').disabled", 5000);
   report(read("two.md") === first.join("\r\n"), "deciding does not change the document");
@@ -137,14 +157,22 @@ async function reasons() {
   const page = await open(await review("reasons.md"));
 
   report(await page.evaluate("document.querySelector('.in-place') !== null"), "a stored proposal opens in place");
-  const cards = await page.evaluate("[...document.querySelectorAll('article.intent')].map(a => a.querySelector('.title').textContent.trim()).join('|')");
-  report(cards === "Rename the Buyer 2 changes|No reason given 1 change", "reasons come with their number of changes", cards);
-  report(await page.evaluate("document.querySelector('.report .attention').textContent.includes('No reason given')"), "an unexplained change needs attention");
-  report(await page.evaluate("document.querySelector('#card-c1 [data-action=Accept]') === null && [...document.querySelectorAll('article.intent')][0].textContent.includes('decided together')"), "part of an atomic reason cannot be decided, and the page says why");
-  await page.evaluate("document.querySelector('article.intent .title').click()");
-  report(await page.waitFor("document.querySelectorAll('.in-place .inserted.focus').length === 2", 5000).catch(() => false), "a reason shows its changes in the text");
+  const listed = await page.evaluate("[...document.querySelectorAll('.reason')].map(a => a.querySelector('strong').textContent + ' ' + a.querySelector('.where').textContent).join('|')");
+  report(listed === "No reason given 1 change|Rename the Buyer 2 changes", "reasons come with their number of changes, what has none first", listed);
+  report(await page.evaluate("document.querySelector('[aria-label=\"Needs attention\"] .reason').textContent.includes('No reason given')"), "an unexplained change needs attention");
+  // Go through a reason: first, second, and the first again; the others of the reason are pointed out.
+  const went = [];
+  for (let i = 0; i < 3; i++) {
+    const before = await page.evaluate("document.querySelector('.card.on')?.id ?? ''");
+    await page.evaluate("document.querySelector('[data-reason=i1] .reason-head').click()");
+    await page.waitFor(`(document.querySelector('.card.on')?.id ?? '') !== ${JSON.stringify(before)}`, 5000);
+    went.push(await page.evaluate("document.querySelector('.card.on').id + ' ' + document.querySelector('[data-reason=i1] .where').textContent"));
+  }
+  report(went.join("|") === "card-c1 1 of 2|card-c2 2 of 2|card-c1 1 of 2", "each click on a reason goes to its next change", went.join("|"));
+  report(await page.evaluate("document.querySelectorAll('.in-place .inserted.focus').length === 1 && document.querySelectorAll('.in-place .inserted.related').length === 1"), "the other changes of the reason are pointed out");
+  report(await page.evaluate("document.querySelector('#card-c1 [data-action=Accept]') === null && document.querySelector('#card-c1').textContent.includes('decided together')"), "part of an atomic reason cannot be decided, and the page says why");
   await page.evaluate("document.querySelector('[data-action=AcceptIntent]').click()");
-  await page.waitFor("document.querySelector('.badge.accepted') !== null", 5000);
+  await page.waitFor("document.querySelectorAll('[data-reason=i1] .mark.accepted').length === 2", 5000);
   await page.shot("reasons");
 
   write("reasons.md", "Preamble.\nThe Buyer pays the Seller.\nThe Buyer signs.\nPay when you can.\n");
@@ -173,24 +201,30 @@ async function loop() {
   });
   const page = await open(await review("loop.md", "--as", "ann"));
   report(await page.evaluate("[...document.querySelectorAll('.producer')].filter(p => p.textContent.includes('drafter')).length === 2"), "the page shows who proposed");
+  const reason = id => page.evaluate(`document.querySelector('[data-reason=${id}] .reason-head').click()`);
+  await reason("i1");
+  await page.waitFor("document.querySelector('[data-action=AcceptIntent]') !== null", 5000);
   await page.evaluate("document.querySelector('[data-action=AcceptIntent]').click()");
-  await page.waitFor("document.querySelector('.badge.accepted') !== null", 5000);
+  await page.waitFor("document.querySelector('[data-reason=i1] .mark.accepted') !== null", 5000);
 
+  await reason("i2");
+  await page.waitFor("document.querySelector('[data-ask=i2]') !== null", 5000);
   await page.evaluate("document.querySelector('[data-ask=i2]').click()");
   await page.waitFor("document.querySelector('#ask-i2') !== null", 5000);
   await page.evaluate("(() => { const t = document.querySelector('#ask-i2'); t.value = 'Softer wording'; t.dispatchEvent(new Event('change', { bubbles: true })); })()");
   await page.evaluate("document.querySelector('[data-action=RequestRevision]').click()");
-  report(await page.waitFor("document.querySelector('[data-request=i2]')?.textContent.includes('Softer wording') && document.querySelector('.intent .badge.pending.waiting') !== null", 5000).catch(() => false), "a request shows the reason as waiting for the agent");
+  report(await page.waitFor("document.querySelector('[data-request=i2]')?.textContent.includes('Softer wording') && document.querySelector('[data-reason=i2] .mark.waiting') !== null", 5000).catch(() => false), "a request shows the reason as waiting for the agent");
   report(JSON.parse(read("loop.md.proposal.json")).revisionRequests?.[0]?.comment === "Softer wording", "the request is saved");
   await page.shot("request");
 
   const revised = agent("revise", { intents: [{ id: "i2", description: "Reasonable term", rationale: "As asked." }], edits: [{ intentId: "i2", find: "30 days", replace: "a reasonable period" }] });
   report(revised.status === 0, "the agent answers", String(revised.stderr));
-  report(await page.waitFor("document.querySelectorAll('.change .badge.new').length === 1 && document.querySelector('.in-place .inserted.new')?.textContent.includes('reasonable')", 8000).catch(() => false), "the answer arrives without a reload, marked as new");
-  report(await page.evaluate("[...document.querySelectorAll('.intent header .badge.new')].length === 1 && document.querySelector('.earlier')?.textContent.includes('Shorter term') && document.querySelector('[aria-label=\"Reasonable term\"]') !== null"), "the new reason is marked, with the earlier one");
-  report(await page.evaluate("document.querySelector('.badge.accepted') !== null && document.querySelector('[data-request]') === null"), "the other decision stays and the request is gone");
+  report(await page.waitFor("document.querySelectorAll('.card .badge.new').length === 1 && document.querySelector('.in-place .inserted.new')?.textContent.includes('reasonable')", 8000).catch(() => false), "the answer arrives without a reload, marked as new");
+  report(await page.evaluate("document.querySelector('[data-reason=i2] .badge.new')?.textContent === 'New reason' && document.querySelector('.reason[aria-label=\"Reasonable term\"]') !== null"), "the new reason is marked");
+  report(await page.evaluate("document.querySelector('[data-reason=i1] .mark.accepted') !== null && document.querySelector('[data-request]') === null"), "the other decision stays and the request is gone");
   await page.shot("revision");
-  await page.evaluate("document.querySelector('.change:has(.badge.new) button.edit').click()");
+  await reason("i2");
+  report(await page.waitFor("document.querySelector('.earlier')?.textContent.includes('Shorter term')", 5000).catch(() => false), "the reason has the earlier one");
   report(await page.waitFor("document.querySelector('.badge.new') === null && document.querySelector('.in-place .new') === null", 5000).catch(() => false), "a change that was looked at is no longer new");
   report(read("loop.md") === "The Buyer pays within 30 days.\nThe Buyer signs.\n", "the document did not change");
 }
@@ -215,25 +249,28 @@ async function markdown() {
   report(await page.evaluate("window.hacked === undefined && document.querySelector('.document script, .document img, .document a') === null && document.querySelector('.rendered').textContent.includes('<script>window.hacked = 1</script>')"), "a hostile document runs nothing");
 
   // Every change comes well into view, also after switching between rendered and source.
-  const place = "(() => { const e = document.activeElement, b = e.getBoundingClientRect(), s = document.querySelector('.document').getBoundingClientRect(); return e.id.startsWith('piece-') ? [e.id, (b.top - s.top) / s.height] : null })()";
+  const place = "(() => { const e = document.activeElement, b = e.getBoundingClientRect(), s = document.querySelector('.top').getBoundingClientRect(); return e.id.startsWith('piece-') ? [e.id, (b.top - s.bottom) / (innerHeight - s.bottom)] : null })()";
   const places = [];
   for (let i = 0; i < 4; i++) {
     const before = places.at(-1)?.[0] ?? "";
     await page.key("ArrowDown", "ArrowDown", 1, 40);
     await page.waitFor(`document.activeElement?.id.startsWith('piece-') && document.activeElement.id !== ${JSON.stringify(before)}`, 5000);
-    await new Promise(resolve => setTimeout(resolve, 900));
+    // With several pages open, the browser starts to scroll late in those that are not in front.
+    if (i > 0) await page.waitFor(`(p => p[1] > 0.2 && p[1] < 0.5)(${place})`, 5000).catch(() => null);
+    await page.settle();
     places.push(await page.evaluate(place));
   }
-  report(new Set(places.map(p => p[0])).size === 4 && places.slice(1).every(p => p[1] > 0.2 && p[1] < 0.8), "the next change is in the middle of the view", JSON.stringify(places));
+  report(new Set(places.map(p => p[0])).size === 4 && places.slice(1).every(p => p[1] > 0.2 && p[1] < 0.5), "the next change is about a third from the top", JSON.stringify(places));
   await page.shot("rendered-in-place");
   await page.evaluate("document.querySelector('#source').click()");
   await page.waitFor("document.querySelector('pre.in-place') !== null", 5000);
-  await new Promise(resolve => setTimeout(resolve, 900));
+  await page.settle();
   const visible = await page.evaluate(`(() => { const b = document.querySelector('.in-place .focus').getBoundingClientRect(); return b.top > 0 && b.bottom < innerHeight })()`);
   report(visible, "the change stays in view in the source");
-  await page.press("Rendered");
+  await page.evaluate("document.querySelector('#rendered').click()");
   await page.waitFor("document.querySelector('.rendered.in-place') !== null", 5000);
 
+  await page.waitFor("document.querySelector('[data-action=AcceptUnexplained]') !== null", 5000);
   await page.evaluate("document.querySelector('[data-action=AcceptUnexplained]').click()");
   await page.waitFor("!document.querySelector('#apply').disabled", 5000);
   await page.press("Result");
@@ -245,9 +282,111 @@ async function markdown() {
   report(foreign.length === 0 && page.problems.length === 0, "nothing is loaded and the browser reports no problem", [...foreign.map(t => t.url), ...page.problems].join(" | "));
 }
 
+// Cards beside their changes: many in one paragraph near the start of the text, others far apart.
+async function beside() {
+  const words = ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot"];
+  const filler = Array.from({ length: 60 }, (_, i) => `${i + 1}.1 This clause stays as it is, and it is long enough to break over two lines when the window is not very wide, so that places change.\n`);
+  const first = [`A sentence with ${words.join(" and then ")} in it.\n`, ...filler.slice(0, 30), "The middle has zulu.\n", ...filler.slice(30), "The end has yankee.\n"].join("\n");
+  const upper = [...words, "zulu", "yankee"].reduce((text, word) => text.replace(word, word.toUpperCase() + "X"), first);
+  write("beside.md", first);
+  write("beside-back.md", upper);
+  const page = await open(await review("beside.md", "beside-back.md"));
+  const settle = page.settle;
+  // Places are measured without animations: a page that is not in front starts them late. The other scenarios have them.
+  await page.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-color-scheme", value: "light" }, { name: "prefers-reduced-motion", value: "reduce" }] });
+  // The distance of the chosen card to its change, the smallest space between two cards, and whether they are in order.
+  const measure = () => page.evaluate(`(() => {
+    const cards = [...document.querySelectorAll('.margin .card')], box = e => e.getBoundingClientRect(), on = document.querySelector('.card.on'), list = document.querySelector('.reasons');
+    const piece = document.getElementById('piece-' + on.dataset.change);
+    return { id: on.id, off: Math.abs((piece.getClientRects()[0].top - 9) - box(on).top), space: Math.min(...cards.slice(1).map((c, i) => box(c).top - box(cards[i]).bottom)), top: box(piece).top, covers: cards.some(c => box(c).left < box(list).right && box(c).top < box(list).bottom && getComputedStyle(list).position === 'static'), scroll: scrollY, first: box(cards[0]).top + scrollY };
+  })()`);
+  const good = m => m.off < 2 && m.space >= 0 && !m.covers;
+  await page.press("In place");
+  await page.waitFor("document.querySelector('.rendered.in-place') !== null", 5000);
+  const choose = async id => { await page.evaluate(`document.getElementById('piece-${id}').click()`); await page.waitFor(`document.querySelector('.card.on')?.id === 'card-${id}'`, 5000); await settle(); };
+
+  const before = await page.evaluate("document.getElementById('piece-c5').getBoundingClientRect().top");
+  await choose("c5");
+  const crowded = await measure();
+  report(good(crowded) && Math.abs(crowded.top - before) < 2, "in a crowded paragraph the chosen card is beside its change, and the text stays", JSON.stringify([before, crowded]));
+  report(crowded.first > 60, "the cards above it can be reached", JSON.stringify(crowded));
+  await page.shot("beside-crowded");
+  const views = [];
+  for (const [view, source] of [["In place", false], ["In place", true], ["Side by side", true], ["Side by side", false]]) {
+    await page.press(view);
+    await page.evaluate(`document.querySelector('${source ? "#source" : "#rendered"}').click()`);
+    // An element of the view before would take the click and be gone.
+    await page.waitFor(`document.querySelector('.document .rendered') ${source ? "===" : "!=="} null && document.querySelector('.pairs, .side-by-side') ${view === "In place" ? "===" : "!=="} null`, 5000);
+    for (const id of ["c1", "c6", "c7", "c8"]) {
+      await choose(id);
+      const m = await measure();
+      if (!good(m)) views.push([view, source, m]);
+    }
+  }
+  report(views.length === 0, "every chosen card is beside its change in every view, and no cards overlap", JSON.stringify(views));
+
+  await page.press("In place");
+  await choose("c7");
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 1000, height: 850, deviceScaleFactor: 1, mobile: false });
+  await settle();
+  report(good(await measure()), "the card follows its change to another width", JSON.stringify(await measure()));
+  report(await page.evaluate("document.documentElement.scrollWidth") <= 1000, "a window of 1000 pixels fits");
+  await page.shot("beside-1000");
+  await choose("c7");
+  const undecided = await measure();
+  await page.evaluate("document.querySelector('.card.on [data-action=Accept]').click()");
+  await page.waitFor("document.querySelector('.card.on.accepted') !== null", 5000);
+  await settle();
+  const decided = await measure();
+  report(decided.id === undecided.id && decided.scroll === undecided.scroll && Math.abs(decided.top - undecided.top) < 2, "a decision does not scroll or change the choice", JSON.stringify([undecided, decided]));
+
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  await settle();
+  await page.evaluate("document.querySelector('#next').click()");
+  await page.waitFor("document.querySelector('.card.on')?.id === 'card-c8'", 5000);
+  await settle();
+  const phone = await page.evaluate("(() => { const p = document.querySelector('#piece-c8').getBoundingClientRect(), a = document.querySelector('.card.on [data-action=Accept]').getBoundingClientRect(), c = document.querySelector('.card.on').getBoundingClientRect(); return { piece: [p.top, p.bottom], accept: [a.top, a.bottom], card: [c.top, c.bottom], bar: document.querySelector('.top').getBoundingClientRect().bottom, width: document.documentElement.scrollWidth } })()");
+  report(phone.piece[0] >= phone.bar && phone.piece[1] <= phone.card[0] && phone.accept[1] <= 844 && phone.card[1] <= 845 && phone.width <= 390, "on a phone the change and its buttons are both in view", JSON.stringify(phone));
+  await page.shot("beside-phone");
+}
+
+// A whole review without a mouse.
+async function keyboard() {
+  write("keys.txt", "One apple.\nTwo pears.\n");
+  write("keys-back.txt", "One plum.\nTwo figs.\n");
+  const page = await open(await review("keys.txt", "keys-back.txt"));
+  const enter = async () => {
+    const key = { key: "Enter", code: "Enter", windowsVirtualKeyCode: 13 };
+    await page.send("Input.dispatchKeyEvent", { type: "keyDown", text: "\r", ...key });
+    await page.send("Input.dispatchKeyEvent", { type: "keyUp", ...key });
+  };
+  const tabTo = async selector => {
+    for (let i = 0; i < 40 && !await page.evaluate(`document.activeElement.matches(${JSON.stringify(selector)})`); i++) await page.key("Tab", "Tab", 0, 9);
+  };
+  const stayed = [];
+  for (const id of ["c1", "c2"]) {
+    await page.key("ArrowDown", "ArrowDown", 1, 40);
+    await page.waitFor(`document.activeElement.id === 'piece-${id}'`, 5000);
+    await page.key("Enter", "Enter", 0, 13);
+    await page.waitFor(`document.activeElement.id === 'card-${id}'`, 5000);
+    await tabTo("[data-action=Accept]");
+    await enter();
+    await page.waitFor(`document.querySelector('#card-${id}.accepted') !== null`, 5000);
+    stayed.push(await page.waitFor(`document.activeElement.closest('.card')?.id === 'card-${id}'`, 5000).catch(() => false));
+  }
+  report(stayed.every(Boolean), "after a decision the keyboard is still in the card");
+  await tabTo("#apply");
+  await enter();
+  await page.waitFor("document.querySelector('#apply-now') !== null", 5000);
+  await tabTo("#apply-now");
+  await enter();
+  await page.waitFor("document.querySelector('.messages .outcome') !== null", 5000).catch(() => null);
+  report(read("keys.txt") === read("keys-back.txt"), "a whole review works without a mouse", read("keys.txt"));
+}
+
 const proposal = JSON.parse(readFileSync(new URL("proposal.json", import.meta.url), "utf8"));
 try {
-  for (const result of await Promise.allSettled([twoFiles(), reasons(), loop(), markdown()])) {
+  for (const result of await Promise.allSettled([twoFiles(), reasons(), loop(), markdown(), beside(), keyboard()])) {
     if (result.status === "rejected") report(false, "the check ran to its end", result.reason.stack);
   }
 } finally {

@@ -1,92 +1,69 @@
 @page "/"
 @inject ReviewSession Session
 @inject IJSRuntime JS
-@implements IAsyncDisposable
+@implements IDisposable
 
-@* The review of a document: the text on the left, the review by reason on the right. *@
+@* The review of a document (changes-beside-the-text): the reasons, the text, and beside each change its card. *@
 
 @{
     var state = Session.State;
     var view = state.View;
     var proposal = view.Proposal!;
     var pending = proposal.Changes.Count(change => change.State == ChangeState.Pending);
+    var decided = proposal.Changes.Count(change => change.State is not (ChangeState.Pending or ChangeState.Stale));
     var accepted = proposal.Changes.Count(change => change.State is ChangeState.Accepted or ChangeState.Modified);
 }
 
-<main class="app">
-  <header class="top">
+<header class="top">
+  <svg class="brand" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="8"></rect><path d="M16 7v10M11 12h10M11 23h10"></path></svg>
+  <div class="name">
     <h1 title="@Path.GetFullPath(Session.Document)">@Path.GetFileName(Session.Document)</h1>
-    <span class="saved hint">Decisions are saved in @Path.GetFileName(Session.ProposalPath); the document changes only when you apply.</span>
+    <p class="progress hint" role="status">@decided of @ReviewWords.Plural(proposal.Changes.Length, "change") decided@(view.Steps is [.., { Problem: null } last] ? $" · {last.Title}" : "")</p>
+  </div>
+  <div class="view-switch" role="group" aria-label="View">
+    @foreach (var (key, icon, title, hint) in Views)
+    {
+      <button type="button" title="@hint" aria-pressed="@(Session.TextView == key ? "true" : "false")" @onclick="() => ShowView(key)"><ReviewIcon Name="icon" /><span>@title</span></button>
+    }
+  </div>
+  @if (Session.IsMarkdown)
+  {
+    <div class="view-switch" role="group" aria-label="Markdown">
+      <button type="button" id="rendered" aria-label="Rendered" title="Rendered: the document as a reader sees it" aria-pressed="@(Session.Rendered ? "true" : "false")" @onclick="() => ShowRendered(true)"><ReviewIcon Name="IconName.Rendered" /></button>
+      <button type="button" id="source" aria-label="Source" title="Source: the document with the marks of Markdown" aria-pressed="@(Session.Rendered ? "false" : "true")" @onclick="() => ShowRendered(false)"><ReviewIcon Name="IconName.Source" /></button>
+    </div>
+  }
+  <div class="do">
+    <button type="button" id="undo" disabled="@(view.Steps.IsEmpty || _busy)" @onclick="() => Leave(Session.UndoAsync)"><ReviewIcon Name="IconName.Undo" /><span>Undo</span></button>
+    <div class="view-switch" role="group" aria-label="Changes">
+      <button type="button" id="previous" aria-label="Previous change" title="Previous change (Alt+Up)" disabled="@(!CanMove)" @onclick="() => Go(-1, FocusOn.Nothing)"><ReviewIcon Name="IconName.Previous" /></button>
+      <button type="button" id="next" aria-label="Next change" title="Next change (Alt+Down)" disabled="@(!CanMove)" @onclick="() => Go(1, FocusOn.Nothing)"><ReviewIcon Name="IconName.Next" /></button>
+    </div>
     @if (state.Status == DocumentStatus.Matches)
     {
+      <button type="button" class="primary" id="apply" disabled="@(accepted == 0)" title="@(accepted == 0 ? "Nothing is accepted yet" : null)" aria-expanded="@(_confirm ? "true" : "false")" @onclick="() => _confirm = !_confirm"><ReviewIcon Name="IconName.Apply" /><span>Apply…</span></button>
       @if (_confirm)
       {
-        <span class="confirm" role="group" aria-label="Apply">
+        <div class="confirm" role="group" aria-label="Apply">
           <span>@(pending > 0 ? $"Write {ReviewWords.Plural(accepted, "accepted change")} and leave out the {pending} still to decide?" : $"Write {ReviewWords.Plural(accepted, "accepted change")} to the document?")</span>
           <button type="button" class="primary" id="apply-now" disabled="@_busy" @onclick="Apply">Write</button>
           <button type="button" @onclick="() => _confirm = false">Cancel</button>
-        </span>
-      }
-      else
-      {
-        <button type="button" class="primary" id="apply" disabled="@(accepted == 0)" title="@(accepted == 0 ? "Nothing is accepted yet" : null)" @onclick="() => _confirm = true">Apply…</button>
+        </div>
       }
     }
-  </header>
-
-  <section class="document" aria-label="Text">
-    <div class="toolbar">
-      <div class="view-switch" role="group" aria-label="View">
-        @foreach (var (key, title, hint) in Views)
-        {
-          <button type="button" title="@hint" aria-pressed="@(Session.TextView == key ? "true" : "false")" @onclick="() => Session.TextView = key">@title</button>
-        }
-      </div>
-      @if (Session.IsMarkdown)
-      {
-        <div class="view-switch" role="group" aria-label="Markdown">
-          <button type="button" id="rendered" title="The document as a reader sees it" aria-pressed="@(Session.Rendered ? "true" : "false")" @onclick="() => ShowRendered(true)">Rendered</button>
-          <button type="button" id="source" title="The document with the marks of Markdown" aria-pressed="@(Session.Rendered ? "false" : "true")" @onclick="() => ShowRendered(false)">Source</button>
-        </div>
-      }
-      @if (Session.TextView != TextView.Result)
-      {
-        <div class="steps" role="group" aria-label="Changes">
-          <button type="button" id="previous" title="Previous change (Alt+Up)" disabled="@(_order.IsEmpty)" @onclick="() => Move(-1)">↑ Previous</button>
-          <button type="button" id="next" title="Next change (Alt+Down)" disabled="@(_order.IsEmpty)" @onclick="() => Move(1)">↓ Next</button>
-        </div>
-      }
+  </div>
+  @if ((state.Error ?? state.Notice) is { } message && !ReferenceEquals(message, _closed))
+  {
+    <div class="messages">
+      @if (state.Error is { } error) { <p class="error" role="alert">@error</p> }
+      @if (state.Notice is { } notice) { <p class="outcome" role="status">@notice</p> }
+      <button type="button" aria-label="Close" title="Close" @onclick="() => _closed = message"><ReviewIcon Name="IconName.Reject" /></button>
     </div>
-    @if (Session is { IsMarkdown: true, Rendered: true } && Rendered(view) is null)
-    {
-      <p class="hint" role="status" id="not-rendered">This document cannot be shown rendered, so you see its source.</p>
-    }
-    @if (Session is { IsMarkdown: true, Rendered: true } && Rendered(view) is { } rendered)
-    {
-      @if (Session.TextView == TextView.Result)
-      {
-        <p class="hint">The text with what you accepted; the rest is unchanged. Point at a marked part to see which change wrote it.</p>
-      }
-      <RenderedView Review="rendered" SideBySide="Session.TextView == TextView.SideBySide" Origin="Session.TextView == TextView.Result ? OriginOf(view) : null" Focus="_focus" New="state.New" OnSelect="ShowCard" />
-    }
-    else if (Session.TextView == TextView.SideBySide)
-    {
-      <SideBySideView View="view" Focus="_focus" New="state.New" OnSelect="ShowCard" />
-    }
-    else if (Session.TextView == TextView.Result)
-    {
-      <p class="hint">The text with what you accepted; the rest is unchanged. Point at a marked part to see which change wrote it.</p>
-      <ReviewResult View="view" />
-    }
-    else
-    {
-      <ReviewInPlace View="view" Focus="_focus" New="state.New" OnSelect="ShowCard" />
-    }
-  </section>
+  }
+</header>
 
-  <section class="review" aria-label="Review">
-    @if (state.Error is { } error) { <p class="error" role="alert">@error</p> }
-    @if (state.Notice is { } notice) { <p class="outcome" role="status">@notice</p> }
+<main class="work @(Session.TextView == TextView.SideBySide ? "sides" : "")">
+  <nav class="reasons review" aria-label="Review">
     @if (state.DocumentProblem is { } problem)
     {
       <p class="error" role="alert" id="document-changed">@problem You can go on deciding, but not apply.</p>
@@ -119,18 +96,61 @@
         }
       </div>
     }
+    <ReasonList View="view" Groups="_groups" Drafts="_drafts" Open="@_open" Current="@_current" HasCards="Session.TextView != TextView.Result" New="state.New" NewReasons="state.NewReasons" OnDecide="action => Decide(action, inCard: false)"
+                OnStartOver="() => Leave(Session.StartOverAsync)" OnNext="GoToReason" OnGoTo="id => Choose(id, scroll: true, FocusOn.Change)" />
+    <p class="hint saved">Decisions are saved in @Path.GetFileName(Session.ProposalPath); the document changes only when you apply.</p>
+  </nav>
 
-    <ReviewPanel View="view" Focus="_focus" New="state.New" NewReasons="state.NewReasons" CanAsk="true" OnDecide="Decide" OnUndo="() => Act(Session.UndoAsync)" OnStartOver="() => Act(Session.StartOverAsync)"
-                 OnShowInText="id => ShowInText([id])" OnShowCard="ShowCard" OnShowGroup="ShowInText" />
+  <section class="document" aria-label="Text">
+    @if (Session is { IsMarkdown: true, Rendered: true } && Rendered(view) is null)
+    {
+      <p class="hint" role="status" id="not-rendered">This document cannot be shown rendered, so you see its source.</p>
+    }
+    @if (Session is { IsMarkdown: true, Rendered: true } && Rendered(view) is { } rendered)
+    {
+      @if (Session.TextView == TextView.Result)
+      {
+        <p class="hint">The text with what you accepted; the rest is unchanged. Point at a marked part to see which change wrote it.</p>
+      }
+      <RenderedView Review="rendered" SideBySide="Session.TextView == TextView.SideBySide" Origin="Session.TextView == TextView.Result ? OriginOf(view) : null" Focus="@_current" Related="_related" New="state.New" OnSelect="id => Choose(id, scroll: false, FocusOn.Card)" />
+    }
+    else if (Session.TextView == TextView.SideBySide)
+    {
+      <SideBySideView View="view" Focus="@_current" Related="_related" New="state.New" OnSelect="id => Choose(id, scroll: false, FocusOn.Card)" />
+    }
+    else if (Session.TextView == TextView.Result)
+    {
+      <p class="hint">The text with what you accepted; the rest is unchanged. Point at a marked part to see which change wrote it.</p>
+      <ReviewResult View="view" />
+    }
+    else
+    {
+      <ReviewInPlace View="view" Focus="@_current" Related="_related" New="state.New" OnSelect="id => Choose(id, scroll: false, FocusOn.Card)" />
+    }
   </section>
+
+  @if (Session.TextView != TextView.Result)
+  {
+    <aside class="margin review" aria-label="Changes">
+      @foreach (var (change, group) in _cards)
+      {
+        var chosen = change.Id == _current;
+        <ChangeCard @key="change.Id" View="view" Group="group" Change="change" Drafts="_drafts" Chosen="chosen" New="state.New.Contains(change.Id)" Position="@(chosen && group.In(view.Order).Length > 1 ? group.Where(change.Id, view.Order) : null)"
+                    OnDecide="action => Decide(action, inCard: true)" OnSelect="id => Choose(id, scroll: false, FocusOn.Card)" OnNext="GoToReason" />
+      }
+    </aside>
+  }
 </main>
 
 @code {
-    private static readonly (TextView Key, string Title, string Hint)[] Views =
+    // Where the keyboard goes when a change is chosen: nowhere for a button that is used again and again.
+    private enum FocusOn { Nothing, Change, Card }
+
+    private static readonly (TextView Key, IconName Icon, string Title, string Hint)[] Views =
     [
-        (TextView.InPlace, "In place", "The text with every change in place"),
-        (TextView.SideBySide, "Side by side", "The document next to the text with the changes"),
-        (TextView.Result, "Result", "The text with what you accepted"),
+        (TextView.InPlace, IconName.InPlace, "In place", "The text with every change in place"),
+        (TextView.SideBySide, IconName.SideBySide, "Side by side", "The document next to the text with the changes"),
+        (TextView.Result, IconName.Result, "Result", "The text with what you accepted"),
     ];
 
     private static readonly (ChangeRebaseOutcome Outcome, string Title)[] Outcomes =
@@ -141,12 +161,17 @@
         (ChangeRebaseOutcome.Mapped, "kept in place"),
     ];
 
-    private ImmutableHashSet<string> _focus = [];
-    private ImmutableArray<string> _order = [];
-    private ReviewView? _ordered;
+    private readonly ReviewDrafts _drafts = new();
+    private ImmutableArray<ReviewGroup> _groups = [];
+    private ImmutableArray<(ProposedChange Change, ReviewGroup Group)> _cards = [];
+    private ImmutableHashSet<string> _related = [];
+    private ReviewView? _arranged;
+    private TextView _changesView;
     private string? _current;
-    private (string Element, bool Focus)? _reveal;
-    private ReviewScript? _script;
+    private string? _open;
+    private (string Change, bool Scroll, FocusOn Focus)? _show;
+    private string? _keep;
+    private string? _closed;
     private DotNetObjectReference<ReviewPage>? _self;
     private bool _busy;
     private bool _confirm;
@@ -154,24 +179,39 @@
     private ReviewView? _renderedOf;
     private bool _renderedResult;
 
+    private bool CanMove => Session.TextView != TextView.Result && !Session.State.View.Order.IsEmpty;
+
     protected override void OnInitialized()
     {
         Session.Changed += Refresh;
-        Order();
+        Arrange();
     }
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (firstRender)
+        try
         {
-            _self = DotNetObjectReference.Create(this);
-            await JS.InvokeVoidAsync("netdiff.keys", _self);
-        }
+            if (firstRender)
+            {
+                _self = DotNetObjectReference.Create(this);
+                await JS.InvokeVoidAsync("netdiff.start", _self);
+            }
 
-        if (_reveal is var (element, focus))
+            if (_show is var (change, scroll, focus))
+            {
+                _show = null;
+                await JS.InvokeVoidAsync("netdiff.show", change, scroll, focus.ToString().ToLowerInvariant());
+            }
+
+            if (_keep is { } card)
+            {
+                _keep = null;
+                await JS.InvokeVoidAsync("netdiff.keep", card);
+            }
+        }
+        catch (Exception e) when (e is JSException or JSDisconnectedException or OperationCanceledException)
         {
-            _reveal = null;
-            await (_script ??= new ReviewScript(JS)).RevealAsync(element, focus);
+            // Scrolling is a help, not a need: the page went away or refused it.
         }
     }
 
@@ -179,32 +219,88 @@
     [JSInvokable]
     public Task Move(int step)
     {
-        if (_order.IsEmpty || Session.TextView == TextView.Result)
+        var task = Go(step, FocusOn.Change);
+        StateHasChanged();
+        return task;
+    }
+
+    private Task Go(int step, FocusOn focus)
+    {
+        if (!CanMove)
         {
             return Task.CompletedTask;
         }
 
-        var at = _current is null ? -1 : _order.IndexOf(_current);
-        var next = at < 0 ? (step > 0 ? 0 : _order.Length - 1) : (at + step + _order.Length) % _order.Length;
-        _current = _order[next];
-        _focus = [_current];
-        _reveal = ("piece-" + _current, true);
-        StateHasChanged();
-        return Session.SeeAsync(_focus);
+        var order = Session.State.View.Order;
+        var at = _current is null ? -1 : order.IndexOf(_current);
+        return Choose(order[at < 0 ? (step > 0 ? 0 : order.Length - 1) : (at + step + order.Length) % order.Length], scroll: true, focus);
     }
 
-    private void Order()
+    // The next change of a reason. The result shows no changes: go back to the view that did.
+    private Task GoToReason(string key)
     {
-        if (!ReferenceEquals(_ordered, Session.State.View))
+        if (Session.TextView == TextView.Result)
         {
-            _ordered = Session.State.View;
-            _order = [.. _ordered.Pieces.Select(piece => piece.ChangeId).OfType<string>().Distinct()];
+            Session.TextView = _changesView;
         }
+
+        if (_groups.FirstOrDefault(group => group.Key == key)?.After(_current, Session.State.View.Order) is { } next)
+        {
+            return Choose(next, scroll: true, FocusOn.Nothing);
+        }
+
+        // None of its changes is in the text: only open it.
+        (_current, _open) = (null, key);
+        Arrange();
+        return Task.CompletedTask;
+    }
+
+    private Task Choose(string? id, bool scroll, FocusOn focus)
+    {
+        _current = id;
+        _open = null;
+        Arrange();
+        if (id is null)
+        {
+            return Task.CompletedTask;
+        }
+
+        _show = (id, scroll, focus);
+        return Session.SeeAsync([id]);
+    }
+
+    // The groups and cards of the version that is shown, and what belongs to the choice.
+    private void Arrange()
+    {
+        var view = Session.State.View;
+        if (!ReferenceEquals(_arranged, view))
+        {
+            _arranged = view;
+            _drafts.Follow(view.Proposal!.Base);
+            _groups = ReviewGroup.Of(view.Proposal);
+            var cards = _groups.SelectMany(group => group.Changes.Select(change => (Change: change, Group: group))).ToDictionary(card => card.Change.Id, StringComparer.Ordinal);
+            _cards = [.. view.Order.Select(id => cards[id])];
+        }
+
+        if (Session.TextView != TextView.Result)
+        {
+            _changesView = Session.TextView;
+        }
+
+        // The change can be gone: revised, or no longer in the text.
+        if (_current is not null && !view.Order.Contains(_current))
+        {
+            _current = null;
+        }
+
+        var chosen = _current is null ? null : _groups.First(group => group.Changes.Any(change => change.Id == _current));
+        _open = chosen?.Key ?? _open;
+        _related = chosen is null ? [] : [.. chosen.Changes.Select(change => change.Id)];
     }
 
     private void Refresh() => _ = InvokeAsync(() =>
     {
-        Order();
+        Arrange();
         StateHasChanged();
     });
 
@@ -228,17 +324,49 @@
     private void ShowRendered(bool rendered)
     {
         Session.Rendered = rendered;
+        KeepInView();
+    }
+
+    private void ShowView(TextView view)
+    {
+        Session.TextView = view;
+        Arrange();
+        KeepInView();
+    }
+
+    private void KeepInView()
+    {
         if (_current is not null && Session.TextView != TextView.Result)
         {
-            _reveal = ("piece-" + _current, false);
+            _show = (_current, true, FocusOn.Nothing);
         }
     }
 
-    private Task Decide(ReviewAction action) => Act(() => Session.DecideAsync(action));
+    private async Task Decide(ReviewAction action, bool inCard)
+    {
+        await Act(() => Session.DecideAsync(action));
+        // What was refused can be sent again.
+        if (Session.State.Error is null)
+        {
+            _drafts.Forget(action.Id);
+            foreach (var change in _groups.Where(group => group.Key == action.Id || (group.Intent is null && action.Id == ReviewAction.UnexplainedId)).SelectMany(group => group.Changes))
+            {
+                _drafts.Forget(change.Id);
+            }
+        }
+
+        // The button that was used is gone: the keyboard stays in the card.
+        _keep = inCard ? _current : null;
+    }
+
+    private Task Leave(Func<Task> action)
+    {
+        _drafts.Clear();
+        return Act(action);
+    }
 
     private Task Apply()
     {
-        _confirm = false;
         var partial = Session.State.View.Proposal!.Changes.Any(change => change.State == ChangeState.Pending);
         return Act(() => Session.ApplyAsync(partial));
     }
@@ -251,41 +379,17 @@
         }
 
         _busy = true;
+        _confirm = false;
+        _closed = null;
         try
         {
             await action();
-            Order();
+            Arrange();
         }
         finally
         {
             _busy = false;
         }
-    }
-
-    private Task ShowCard(string id)
-    {
-        _current = id;
-        _focus = [id];
-        _reveal = ("card-" + id, true);
-        return Session.SeeAsync(_focus);
-    }
-
-    private Task ShowInText(ImmutableHashSet<string> ids)
-    {
-        if (Session.TextView == TextView.Result)
-        {
-            Session.TextView = TextView.InPlace;
-        }
-
-        _focus = ids;
-        // A change that is out of date is not in the text.
-        if (_order.FirstOrDefault(ids.Contains) is { } first)
-        {
-            _current = first;
-            _reveal = ("piece-" + first, true);
-        }
-
-        return Session.SeeAsync(ids);
     }
 
     private static string Describe(ReviewView view, string id)
@@ -294,13 +398,9 @@
         return $"“{ReviewWords.Short(shown.Old)}” → “{ReviewWords.Short(shown.New)}”";
     }
 
-    public async ValueTask DisposeAsync()
+    public void Dispose()
     {
         Session.Changed -= Refresh;
         _self?.Dispose();
-        if (_script is not null)
-        {
-            await _script.DisposeAsync();
-        }
     }
 }

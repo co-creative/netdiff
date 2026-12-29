@@ -1,0 +1,47 @@
+@* The decisions about all the changes of a reason, and why some are not possible. *@
+
+@if (ReviewWords.Blocked(View, Group) is { } requirement) { <p class="hint blocked"><ReviewIcon Name="IconName.Blocked" /> Decide on “@requirement” first: this depends on it.</p> }
+@if (Group.Changes.Length > 1)
+{
+  <span class="actions">
+    @if (Group.Intent is null)
+    {
+      @if (Pending > 0)
+      {
+        @Button(ReviewAction.Unexplained(ReviewActionKind.AcceptUnexplained), $"Accept all {Pending}", IconName.AcceptAll)
+        @Button(ReviewAction.Unexplained(ReviewActionKind.RejectUnexplained), $"Reject all {Pending}", IconName.RejectAll)
+      }
+      else
+      {
+        @Button(ReviewAction.Unexplained(ReviewActionKind.ReopenUnexplained), "Reopen all", IconName.Reopen)
+      }
+    }
+    else if (Pending > 0)
+    {
+      @if (!Group.IsChoice) { @Button(new ReviewAction(ReviewActionKind.AcceptIntent, Group.Key), $"Accept all {Group.Changes.Length}", IconName.AcceptAll, Prominent) }
+      @Button(new ReviewAction(ReviewActionKind.RejectIntent, Group.Key), Group.IsChoice ? "Reject both" : $"Reject all {Group.Changes.Length}", IconName.RejectAll)
+      @if (Group.Together) { @Button(new ReviewAction(ReviewActionKind.Split, Group.Key), "Decide one by one", IconName.Split) }
+    }
+    else if (Group.Together)
+    {
+      @Button(new ReviewAction(ReviewActionKind.ReopenIntent, Group.Key), "Reopen", IconName.Reopen)
+    }
+  </span>
+}
+@if (Group.Together && Pending > 0) { <p class="hint">These belong together, so they are decided together.</p> }
+
+@code {
+    [Parameter, EditorRequired] public ReviewView View { get; set; } = null!;
+
+    [Parameter, EditorRequired] public ReviewGroup Group { get; set; } = null!;
+
+    /// <summary>Whether accepting is the main thing to do here.</summary>
+    [Parameter] public bool Prominent { get; set; }
+
+    [Parameter] public EventCallback<ReviewAction> OnDecide { get; set; }
+
+    private int Pending => Group.Pending;
+
+    private RenderFragment Button(ReviewAction action, string title, IconName icon, bool prominent = false)
+        => @<DecisionButton View="View" Action="action" Title="@title" Icon="icon" Prominent="prominent" OnDecide="OnDecide" />;
+}

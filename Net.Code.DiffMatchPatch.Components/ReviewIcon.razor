@@ -1,0 +1,8 @@
+@* An icon beside words that say the same: hidden from screen readers. *@
+
+@{ var (line, accent, surface) = ReviewIcons.Shape(Name); }
+<svg class="icon" viewBox="0 0 24 24" aria-hidden="true">@if (surface is not null) {<path class="surface" d="@surface"></path>}<path d="@line"></path>@if (accent is not null) {<path class="accent" d="@accent"></path>}</svg>
+
+@code {
+    [Parameter, EditorRequired] public IconName Name { get; set; }
+}

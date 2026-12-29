@@ -1,0 +1,83 @@
+@* The card of a change, beside it in the margin: small, and with the reason and the decisions when it is chosen
+   (changes-beside-the-text, design D3, D14). The page's script gives it its place. *@
+
+@{
+    var proposal = View.Proposal!;
+    var waits = ReviewWords.Waits(proposal, Change);
+}
+<article id="card-@Change.Id" class="card @Change.State.ToString().ToLowerInvariant() @(Chosen ? "on" : "")" tabindex="-1" aria-label="@Group.Title" data-change="@Change.Id">
+  <button type="button" class="card-head" tabindex="@(Chosen ? 0 : -1)" aria-expanded="@(Chosen ? "true" : "false")" @onclick="() => OnSelect.InvokeAsync(Change.Id)">
+    <ReviewMark Change="Change" Waits="waits" />
+    <span class="what"><strong>@Group.Title</strong><span class="edit"><ReviewEdit Shown="View.Shown[Change.Id]" /></span></span>
+    @if (New) { <span class="badge new">New</span> }
+    @if (Group.Together) { <span class="sign" title="Decided together with the other changes of this reason"><ReviewIcon Name="IconName.Together" /></span> }
+    @if (waits) { <span class="sign waiting" title="@ReviewWords.Waiting"><ReviewIcon Name="IconName.Waiting" /></span> }
+  </button>
+  @if (Chosen)
+  {
+    <div class="card-body">
+      @if (Group.Intent?.Rationale is { } rationale) { <p class="hint">@rationale</p> }
+      @if (Group.Intent is null) { <p class="hint">Nobody said why this part differs.</p> }
+      @if (ReviewWords.State(Change) is { } state) { <p class="hint state">@state</p> }
+      @if (ReviewWords.Placed(Change) is { } placed) { <p class="hint">@placed</p> }
+      @if (Group.Together)
+      {
+        <ReasonDecisions View="View" Group="Group" Prominent="true" OnDecide="OnDecide" />
+      }
+      else if (ReviewWords.Blocked(View, Group) is { } requirement)
+      {
+        <p class="hint blocked"><ReviewIcon Name="IconName.Blocked" /> Decide on “@requirement” first: this depends on it.</p>
+      }
+      <ChangeDecisions View="View" Change="Change" Together="Group.Together" Drafts="Drafts" Prominent="true" OnDecide="OnDecide" />
+      <RevisionForm View="View" Target="@(OneQuestion ? Group.Key : Change.Id)" Drafts="Drafts" CanAsk="Change.State == ChangeState.Pending" OnDecide="OnDecide" />
+      @if (Position is not null)
+      {
+        <button type="button" class="link cycle" title="Go to the next change with this reason" @onclick="() => OnNext.InvokeAsync(Group.Key)"><ReviewIcon Name="IconName.Cycle" /><span>@Position with this reason</span></button>
+      }
+      <button type="button" class="close" @onclick="() => OnSelect.InvokeAsync(null)"><ReviewIcon Name="IconName.Reject" /><span>Close</span></button>
+    </div>
+  }
+</article>
+
+@code {
+    [Parameter, EditorRequired] public ReviewView View { get; set; } = null!;
+
+    [Parameter, EditorRequired] public ReviewGroup Group { get; set; } = null!;
+
+    [Parameter, EditorRequired] public ProposedChange Change { get; set; } = null!;
+
+    [Parameter, EditorRequired] public ReviewDrafts Drafts { get; set; } = null!;
+
+    [Parameter] public bool Chosen { get; set; }
+
+    [Parameter] public bool New { get; set; }
+
+    /// <summary>For the chosen card, which of the changes of its reason it is; null when it is the only one.</summary>
+    [Parameter] public string? Position { get; set; }
+
+    [Parameter] public EventCallback<ReviewAction> OnDecide { get; set; }
+
+    /// <summary>The person chose this change, or none.</summary>
+    [Parameter] public EventCallback<string?> OnSelect { get; set; }
+
+    /// <summary>The person asks for the next change of the reason.</summary>
+    [Parameter] public EventCallback<string> OnNext { get; set; }
+
+    private (ReviewView View, bool Chosen, bool New)? _drawn;
+
+    // The agent is asked about the reason when its changes are not decided one by one.
+    private bool OneQuestion => Group.Intent is not null && (Group.Together || Group.Changes.Length == 1);
+
+    // A choice redraws two cards, not all of them.
+    protected override bool ShouldRender()
+    {
+        var now = (View, Chosen, New);
+        if (!Chosen && _drawn is var (view, chosen, isNew) && ReferenceEquals(view, View) && !chosen && isNew == New)
+        {
+            return false;
+        }
+
+        _drawn = now;
+        return true;
+    }
+}

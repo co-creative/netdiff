@@ -50,8 +50,11 @@ public sealed record ReviewAction(ReviewActionKind Kind, string Id, string Text 
     /// <summary>Who took the decision and when; null in the playground.</summary>
     public DecisionMetadata? Decision { get; init; }
 
+    /// <summary>The id of a step on all the changes without an intent.</summary>
+    public const string UnexplainedId = "unexplained";
+
     /// <summary>A step on all the changes without an intent.</summary>
-    public static ReviewAction Unexplained(ReviewActionKind kind) => new(kind, "unexplained");
+    public static ReviewAction Unexplained(ReviewActionKind kind) => new(kind, UnexplainedId);
 
     /// <summary>Whether the step has a text of its own.</summary>
     public static bool HasText(ReviewActionKind kind)
@@ -123,6 +126,9 @@ public sealed record ReviewView
     /// <summary>The base with every change in place.</summary>
     public ImmutableArray<ReviewPiece> Pieces { get; private init; } = [];
 
+    /// <summary>The ids of the changes that have a place in the text, in its order.</summary>
+    public ImmutableArray<string> Order { get; private init; } = [];
+
     /// <summary>Per change id, the text it replaces and its replacement, widened to whole words (design D2).</summary>
     public ImmutableDictionary<string, ShownChange> Shown { get; private init; } = ImmutableDictionary<string, ShownChange>.Empty;
 
@@ -154,6 +160,7 @@ public sealed record ReviewView
             Rendered = proposal.Render(applied ? PendingPolicy.AsBase : PendingPolicy.AsProposed),
             Steps = steps.ToImmutable(),
             Pieces = pieces,
+            Order = [.. pieces.Select(piece => piece.ChangeId).OfType<string>().Distinct()],
             Shown = shown,
         };
     }

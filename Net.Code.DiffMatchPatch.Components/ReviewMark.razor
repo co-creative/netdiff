@@ -1,0 +1,25 @@
+@* The state of a change as a mark, each with a shape of its own: never by colour alone. *@
+
+@{ var (name, title, shape) = Look(); }
+<svg class="mark @name" viewBox="0 0 24 24" role="img" aria-label="@title"><rect x="3.5" y="3.5" width="17" height="17" rx="5"></rect>@if (shape is not null) {<path d="@shape"></path>}</svg>
+
+@code {
+    [Parameter, EditorRequired] public ProposedChange Change { get; set; } = null!;
+
+    /// <summary>Whether the agent has to answer first.</summary>
+    [Parameter] public bool Waits { get; set; }
+
+    private const string Dash = "M8.5 12h7";
+
+    private (string Name, string Title, string? Shape) Look() => Change.State switch
+    {
+        ChangeState.Pending when Waits => ("waiting", ReviewWords.Waiting, "M8 12h.01M12 12h.01M16 12h.01"),
+        ChangeState.Pending => ("pending", "To decide", null),
+        ChangeState.Accepted => ("accepted", "Accepted", "M7.5 12.5l3 3 6-6.5"),
+        ChangeState.Modified => ("accepted", "Accepted with your wording", "M7.5 16.5l.8-3.2 5.6-5.6 2.4 2.4-5.6 5.6z"),
+        ChangeState.Rejected => ("rejected", "Rejected", "M8.5 8.5l7 7M15.5 8.5l-7 7"),
+        ChangeState.Stale => ("stale", "Out of date", "M12 8v4.5M12 16v.01"),
+        ChangeState.AlreadyApplied => ("elsewhere", "Already in the text", "M7.5 12.5l3 3 6-6.5"),
+        _ => ("elsewhere", "Not chosen", Dash),
+    };
+}

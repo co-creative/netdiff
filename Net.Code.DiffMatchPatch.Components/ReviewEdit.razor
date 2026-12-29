@@ -1,0 +1,8 @@
+@* What a change replaces and by what, in short. *@
+
+@{ var (old, proposed) = (ReviewWords.Short(Shown.Old), ReviewWords.Short(Shown.New)); }
+@if (old.Length > 0) {<del>@old</del>}@if (old.Length > 0 && proposed.Length > 0) {<span> → </span>}@if (proposed.Length > 0) {<ins>@proposed</ins>}
+
+@code {
+    [Parameter, EditorRequired] public ShownChange Shown { get; set; } = null!;
+}

@@ -1,0 +1,12 @@
+@* The steps of the review, with those the library refused. *@
+
+<ol class="history">
+  @foreach (var step in Steps)
+  {
+    <li class="@(step.Problem is null ? "" : "refused")">@step.Title @if ((step.Note ?? step.Problem) is { } note) { <span class="hint">@note</span> }</li>
+  }
+</ol>
+
+@code {
+    [Parameter, EditorRequired] public ImmutableArray<ReviewStep> Steps { get; set; }
+}

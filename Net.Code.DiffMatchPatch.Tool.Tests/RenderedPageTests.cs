@@ -1,35 +1,20 @@
 using System.Net;
 using System.Text.RegularExpressions;
-using Microsoft.AspNetCore.Components.Web;
-using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
-using Microsoft.JSInterop;
 using Net.Code.DiffMatchPatch.Components;
-using Net.Code.DiffMatchPatch.Tool.Pages;
 
 namespace Net.Code.DiffMatchPatch.Tool.Tests;
 
 public sealed class RenderedPageTests
 {
-    // Rendering without a browser calls no script.
-    private sealed class NoScript : IJSRuntime
-    {
-        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, object?[]? args) => throw new NotSupportedException();
-
-        public ValueTask<TValue> InvokeAsync<TValue>(string identifier, CancellationToken cancellationToken, object?[]? args) => throw new NotSupportedException();
-    }
-
-    // The text section of the page.
-    private static async Task<string> PageAsync(string name, string before, string after, string? format = null, Func<ReviewSession, Task>? prepare = null)
+    // The text section of the page, or all of it.
+    private static async Task<string> PageAsync(string name, string before, string after, string? format = null, Func<ReviewSession, Task>? prepare = null, bool whole = false)
     {
         using var workspace = new Workspace();
         using var session = ReviewOperation.Open(new ReviewRequest(workspace.Write(name, before), workspace.Write("other.txt", after)) { Format = format });
         session.TextView = TextView.InPlace;
         await (prepare?.Invoke(session) ?? Task.CompletedTask);
-        await using var services = new ServiceCollection().AddLogging().AddSingleton(session).AddSingleton<IJSRuntime, NoScript>().BuildServiceProvider();
-        await using var renderer = new HtmlRenderer(services, services.GetRequiredService<ILoggerFactory>());
-        var page = await renderer.Dispatcher.InvokeAsync(async () => (await renderer.RenderComponentAsync<ReviewPage>()).ToHtmlString());
-        return Regex.Match(page, "<section class=\"document\".*?</section>", RegexOptions.Singleline).Value;
+        var page = await Html.PageAsync(session);
+        return whole ? page : Regex.Match(page, "<section class=\"document\".*?</section>", RegexOptions.Singleline).Value;
     }
 
     [Test]
@@ -42,7 +27,7 @@ public sealed class RenderedPageTests
     [Arguments("a.md", "text", false)]
     public async Task The_name_of_the_document_or_the_format_decides(string name, string? format, bool rendered)
     {
-        var page = await PageAsync(name, "# One\n", "# Two\n", format);
+        var page = await PageAsync(name, "# One\n", "# Two\n", format, whole: true);
 
         await Assert.That(page.Contains("role=\"heading\"", StringComparison.Ordinal)).IsEqualTo(rendered);
         await Assert.That(page.Contains("id=\"source\"", StringComparison.Ordinal)).IsEqualTo(rendered);

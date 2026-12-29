@@ -1,0 +1,142 @@
+@* What needs attention, the reasons and the history: the way through the review (changes-beside-the-text, design D5, D7). *@
+
+@{
+    var proposal = View.Proposal!;
+    var attention = ReviewWords.Attention(View);
+    var unexplained = Groups.FirstOrDefault(group => group.Intent is null);
+}
+@if (attention.Count > 0 || unexplained is not null)
+{
+  <section aria-label="Needs attention">
+    <h2>Needs attention</h2>
+    @if (attention.Count > 0)
+    {
+      <ul class="report">
+        @foreach (var item in _all ? attention : attention.Take(ShownItems)) { @Item(item) }
+      </ul>
+      @if (!_all && attention.Count > ShownItems) { <button type="button" class="link" @onclick="() => _all = true">Show all @attention.Count</button> }
+    }
+    @if (unexplained is not null) { @Reason(proposal, unexplained) }
+  </section>
+}
+<section aria-label="Reasons">
+  <h2>Reasons</h2>
+  @foreach (var group in Groups.Where(group => group.Intent is not null)) { @Reason(proposal, group) }
+  @if (Groups.IsEmpty) { <p class="hint">There are no changes to decide.</p> }
+  else if (Groups is [{ Intent: null }]) { <p class="hint">Nobody gave a reason for these changes.</p> }
+</section>
+<details class="steps-so-far">
+  <summary><ReviewIcon Name="IconName.History" /> <span>@(View.Steps.IsEmpty ? "No steps yet" : ReviewWords.Plural(View.Steps.Length, "step"))</span></summary>
+  @if (!View.Steps.IsEmpty)
+  {
+    <ReviewHistory Steps="View.Steps" />
+    <button type="button" id="start-over" @onclick="OnStartOver"><ReviewIcon Name="IconName.StartOver" /><span>Start over</span></button>
+  }
+</details>
+
+@code {
+    // More items than a person reads at once make the page slow: the rest comes on request. The same for the marks of a reason.
+    private const int ShownItems = 50, ShownMarks = 12;
+
+    [Parameter, EditorRequired] public ReviewView View { get; set; } = null!;
+
+    [Parameter, EditorRequired] public ImmutableArray<ReviewGroup> Groups { get; set; }
+
+    [Parameter, EditorRequired] public ReviewDrafts Drafts { get; set; } = null!;
+
+    /// <summary>The key of the open reason.</summary>
+    [Parameter] public string? Open { get; set; }
+
+    /// <summary>The chosen change.</summary>
+    [Parameter] public string? Current { get; set; }
+
+    /// <summary>Whether the chosen change has a card, which then explains the reason.</summary>
+    [Parameter] public bool HasCards { get; set; }
+
+    /// <summary>The changes the person has not seen yet.</summary>
+    [Parameter] public ImmutableHashSet<string> New { get; set; } = [];
+
+    /// <summary>The intents with a reason the person has not seen yet.</summary>
+    [Parameter] public ImmutableHashSet<string> NewReasons { get; set; } = [];
+
+    [Parameter] public EventCallback<ReviewAction> OnDecide { get; set; }
+
+    [Parameter] public EventCallback OnStartOver { get; set; }
+
+    /// <summary>The person asks for the next change of a reason.</summary>
+    [Parameter] public EventCallback<string> OnNext { get; set; }
+
+    /// <summary>The person asks for a change in the text.</summary>
+    [Parameter] public EventCallback<string> OnGoTo { get; set; }
+
+    private bool _all;
+
+    private RenderFragment Item(ReviewItem item) => __builder =>
+    {
+        <li class="item attention">
+          <ReviewIcon Name="@(item.Kind switch { ReviewItemKind.UnanchoredEdit or ReviewItemKind.UnanchoredRegion => IconName.Unplaced, ReviewItemKind.Stale => IconName.OutOfDate, _ => IconName.Unexplained })" />
+          <div>
+            <strong>@ReviewWords.Heading(item)</strong>
+            <span title="@item.Message">@ReviewWords.Explain(View, item)</span>
+            @foreach (var id in item.ChangeIds)
+            {
+              @if (View.Order.Contains(id)) { <button type="button" class="link" @onclick="() => OnGoTo.InvokeAsync(id)">Show</button> }
+              else if (item.Kind == ReviewItemKind.Stale) { <ChangeDecisions View="View" Change="View.Proposal!.GetChange(id)" Drafts="Drafts" OnDecide="OnDecide" /> }
+            }
+          </div>
+        </li>
+    };
+
+    private RenderFragment Reason(Proposal proposal, ReviewGroup group) => __builder =>
+    {
+        var open = group.Key == Open;
+        <article class="reason @(group.Intent is null ? "unexplained" : "") @(open ? "on" : "")" aria-label="@group.Title" data-reason="@group.Key">
+          <button type="button" class="reason-head" aria-expanded="@(open ? "true" : "false")" title="Go to its next change" @onclick="() => OnNext.InvokeAsync(group.Key)">
+            <ReviewIcon Name="@(group.Intent is null ? IconName.Unexplained : IconName.Reason)" />
+            <span class="what">
+              <strong>@group.Title</strong>
+              <span class="marks">
+                @foreach (var change in group.Changes.Take(ShownMarks)) { <ReviewMark Change="change" Waits="ReviewWords.Waits(proposal, change)" /> }
+                @if (group.Changes.Length > ShownMarks) { <span aria-hidden="true">…</span> }
+              </span>
+              <span class="hint"><span class="where">@group.Where(Current, View.Order)</span> · <span class="status">@ReviewWords.Status(proposal, group)</span>@if (group.Intent?.Producer is { } producer) { <span class="producer"> · by @producer</span> }</span>
+            </span>
+            @if (NewReasons.Contains(group.Key)) { <span class="badge new">New reason</span> }
+            else if (group.Changes.Any(change => New.Contains(change.Id))) { <span class="badge new">New</span> }
+          </button>
+          @if (open) { @Details(group) }
+        </article>
+    };
+
+    private RenderFragment Details(ReviewGroup group) => __builder =>
+    {
+        <div class="reason-body">
+          @if (!HasCards || Current is null)
+          {
+            <p class="hint">@(group.Intent is null ? $"Nobody said why {(group.Changes.Length == 1 ? "this part differs" : "these parts differ")}: read before you decide." : group.Intent.Rationale)</p>
+          }
+          @if (group.Intent is { EarlierReasons.IsEmpty: false } intent)
+          {
+            <details class="earlier">
+              <summary>Earlier @(intent.EarlierReasons.Length == 1 ? "reason" : "reasons")</summary>
+              <ul>@foreach (var reason in intent.EarlierReasons) { <li>@reason.Description @if (reason.Rationale is not null) { <span class="hint">@reason.Rationale</span> }</li> }</ul>
+            </details>
+          }
+          <ReasonDecisions View="View" Group="group" OnDecide="OnDecide" />
+          @if (group is { Intent: not null, Together: false, Changes.Length: > 1 })
+          {
+            <RevisionForm View="View" Target="@group.Key" Drafts="Drafts" CanAsk="group.Pending > 0" OnDecide="OnDecide" />
+          }
+          @* What is out of date needs attention: it is listed there. *@
+          @{ var placed = group.In(View.Order).ToHashSet(StringComparer.Ordinal); }
+          @foreach (var change in group.Changes.Where(change => change.State != ChangeState.Stale && !placed.Contains(change.Id)))
+          {
+            <div class="elsewhere">
+              <span class="edit"><ReviewEdit Shown="View.Shown[change.Id]" /></span>
+              <span class="hint">@(ReviewWords.State(change) ?? "Not in the text")</span>
+              <ChangeDecisions View="View" Change="change" Together="group.Together" Drafts="Drafts" OnDecide="OnDecide" />
+            </div>
+          }
+        </div>
+    };
+}

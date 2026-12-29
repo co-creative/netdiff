@@ -62,7 +62,8 @@ the library's reason.
 
 The views of the text:
 
-- **Changes**: every change in place, in whole words. Click one to go to its reason.
+- **Changes**: every change in place, in whole words. Click one to go to its reason. Click a reason to go to its next
+  change.
 - **Result**: the text with what you accepted. Point at a marked part to see which change wrote it.
 - **Input**: the text, the agent's answer as the JSON of [Agent edits](AGENT_EDITS.md), how edits are placed, and the
   brief: protect a selection, allow changes only in a selection, or name patterns that must stay.

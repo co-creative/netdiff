@@ -7,13 +7,13 @@ public sealed class ReviewScript(IJSRuntime js) : IAsyncDisposable
 {
     private Task<IJSObjectReference>? _module;
 
-    /// <summary>Scrolls to an element, if it is on the page, and gives it the keyboard focus when asked.</summary>
-    public async Task RevealAsync(string elementId, bool focus = false)
+    /// <summary>Scrolls to an element, if it is on the page.</summary>
+    public async Task RevealAsync(string elementId)
     {
         try
         {
             var module = await (_module ??= js.InvokeAsync<IJSObjectReference>("import", "./_content/Net.Code.DiffMatchPatch.Components/review.js").AsTask());
-            await module.InvokeVoidAsync("reveal", elementId, focus);
+            await module.InvokeVoidAsync("reveal", elementId);
         }
         catch (Exception e) when (e is JSException or JSDisconnectedException or OperationCanceledException)
         {

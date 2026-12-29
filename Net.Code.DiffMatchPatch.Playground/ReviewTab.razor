@@ -101,7 +101,7 @@
   else
   {
     <p class="hint">Click a change to see its reason and decide.</p>
-    <ReviewInPlace View="_view" Focus="_focus" OnSelect="id => Focus(id, card: true)" />
+    <ReviewInPlace View="_view" Focus="@_focus" OnSelect="id => Focus(id, card: true)" />
   }
 </section>
 
@@ -127,7 +127,7 @@
 
     @if (_view.Error is not null) { <p class="error" role="alert">@_view.Error</p> }
 
-    <ReviewPanel View="_view" Focus="_focus" OnDecide="Decide" OnUndo="Undo" OnStartOver="() => Take(_input with { Actions = [] })"
+    <ReviewPanel View="_view" Current="@_focus" OnDecide="Decide" OnUndo="Undo" OnStartOver="() => Take(_input with { Actions = [] })"
                  OnShowInText="id => Focus(id, card: false)" OnShowCard="id => Focus(id, card: true)">
       <h3>Next round</h3>
       <div class="toolbar next" role="group" aria-label="Next round">
@@ -175,7 +175,7 @@
     private ReviewScenario? _scenario;
     private TextEditor? _baseEditor;
     private string _shown = "changes";
-    private ImmutableHashSet<string> _focus = [];
+    private string? _focus;
     private ReviewScript? _script;
     private string? _scrollTo;
     private NextStep _open;
@@ -223,7 +223,7 @@
     // From the text to the card, or from the card to the text.
     private void Focus(string changeId, bool card)
     {
-        _focus = [changeId];
+        _focus = changeId;
         if (!card)
         {
             _shown = "changes";
@@ -314,7 +314,7 @@
         }
 
         _shown = "changes";
-        _focus = [];
+        _focus = null;
         _drafts.Clear();
         var task = Take(ReviewInput.From(sample));
         _open = _scenario?.Suggested ?? NextStep.None;
