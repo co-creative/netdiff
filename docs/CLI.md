@@ -61,6 +61,11 @@ With two files, the first is the document and the second the version to compare 
 
 ### The page
 
+<div class="screenshot">
+<img class="light" src="images/review-light.png" width="1200" height="760" loading="lazy" alt="The review page: the reasons on the left, a contract with its changes marked in the middle, and a card beside each change. The card of the chosen change has its reason and the buttons Accept, Reject, Rewrite and Ask for a revision.">
+<img class="dark" src="images/review-dark.png" width="1200" height="760" loading="lazy" alt="The review page: the reasons on the left, a contract with its changes marked in the middle, and a card beside each change. The card of the chosen change has its reason and the buttons Accept, Reject, Rewrite and Ask for a revision.">
+</div>
+
 - **Each change has its card beside it.** Choose a change in the text, or its card, and the card unfolds next to it, with the reason and the buttons to accept, reject or rewrite it. The other cards stay small and make room. A button you cannot use says why when you point at it.
 - **Go through the reasons.** The left side lists what needs attention, with the changes nobody gave a reason for, and then the reasons. Each click on a reason goes to its next change, "2 of 3", and after the last to the first; the other changes with that reason get a dashed outline. The open reason has the buttons to decide all its changes at once. A mark shows the state of each change: to decide, accepted, rejected or waiting for the agent.
 - **Ask for a revision** when a change is almost right. Your comment is saved for the agent, and the reason says it is waiting; you can withdraw the request, or decide after all. When the agent answers, the new version appears without a reload, and its changes are marked as new until you look at them. A reason that changed with it is marked too, and you can still read the earlier one. If you decide on a change at the moment its new version arrives, nothing is decided and the page says so.
@@ -71,6 +76,20 @@ With two files, the first is the document and the second the version to compare 
 - **Undo** takes back the decisions since the command started, one by one. The list of them is below the reasons, with a button to start over.
 - **Narrow windows.** Side by side, and in a narrow window, the reasons are above the text. On a phone, the chosen card is at the bottom of the screen.
 - **Apply** writes the accepted changes to the document, after you confirm.
+
+Side by side:
+
+<div class="screenshot">
+<img class="light" src="images/review-side-by-side-light.png" width="1200" height="760" loading="lazy" alt="The same contract side by side: the document on the left, the text with the changes next to it, and the cards on the right.">
+<img class="dark" src="images/review-side-by-side-dark.png" width="1200" height="760" loading="lazy" alt="The same contract side by side: the document on the left, the text with the changes next to it, and the cards on the right.">
+</div>
+
+On a phone:
+
+<div class="screenshot phone">
+<img class="light" src="images/review-phone-light.png" width="390" height="760" loading="lazy" alt="The review page on a phone: the text, with the card of the chosen change at the bottom of the screen.">
+<img class="dark" src="images/review-phone-dark.png" width="390" height="760" loading="lazy" alt="The review page on a phone: the text, with the card of the chosen change at the bottom of the screen.">
+</div>
 
 When the document changes while you review, the page says so, and nothing can be applied until you rebase the proposal: it shows which changes stay in place, which moved, which the new text already has, and which are out of date. Your other decisions stay. After you apply a part of the changes, rebase to go on with the rest.
 

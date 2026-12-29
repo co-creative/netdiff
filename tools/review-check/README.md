@@ -13,3 +13,12 @@ node tools/review-check/check.mjs <folder>/netdiff [folder for screenshots]
 ```
 
 Set `CHROME` to the browser's path when it is not in a usual place.
+
+## The pictures in the documentation
+
+`screenshots.mjs` makes the pictures of the page in `docs/images`, light and dark, from the contract in `sample/`. Run it
+after a change of the page that shows in them:
+
+```bash
+node tools/review-check/screenshots.mjs <folder>/netdiff
+```

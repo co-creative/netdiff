@@ -1,0 +1,15 @@
+{
+  "intents": [
+    { "id": "name", "description": "Call the Buyer the Customer", "rationale": "The order form and the invoices already say Customer.", "cohesion": "atomic" },
+    { "id": "payment", "description": "Give more time to pay", "rationale": "Invoices are paid in one run at the end of the month, so 30 days is often too short.", "cohesion": "divisible" },
+    { "id": "response", "description": "React faster when something goes wrong", "rationale": "Every hour without orders costs money, and a data breach leaves little time to act.", "cohesion": "divisible" },
+    { "id": "prices", "description": "Limit how much prices can rise", "rationale": "The draft has no maximum.", "cohesion": "divisible" }
+  ],
+  "edits": [
+    { "intentId": "name", "find": "Buyer", "replace": "Customer", "occurrence": "all" },
+    { "intentId": "response", "find": "| 4 hours |", "replace": "| 1 hour |" },
+    { "intentId": "response", "find": "within 72 hours", "replace": "within 24 hours" },
+    { "intentId": "payment", "find": "within 30 days", "replace": "within 60 days" },
+    { "intentId": "prices", "find": "with one month's notice", "replace": "with three months' notice and by no more than inflation" }
+  ]
+}

@@ -112,4 +112,15 @@ Console.WriteLine(reviewed.Apply());
 </div>
 </div>
 </section>
+
+<section class="band">
+<div class="wrap">
+<h2>Decide on a page, not in code</h2>
+<p class="lead">The <code>netdiff</code> command opens a review of any text file in your browser, on your own machine. Each change has its reason and its buttons beside it. <a href="CLI.html">The netdiff command →</a></p>
+<div class="screenshot">
+<img class="light" src="images/review-light.png" width="1200" height="760" loading="lazy" alt="The review page: the reasons on the left, a contract with its changes marked in the middle, and a card beside each change. The card of the chosen change has its reason and the buttons Accept, Reject, Rewrite and Ask for a revision.">
+<img class="dark" src="images/review-dark.png" width="1200" height="760" loading="lazy" alt="The review page: the reasons on the left, a contract with its changes marked in the middle, and a card beside each change. The card of the chosen change has its reason and the buttons Accept, Reject, Rewrite and Ask for a revision.">
+</div>
+</div>
+</section>
 </div>
