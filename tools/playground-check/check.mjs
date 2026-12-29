@@ -58,6 +58,91 @@ function tryItLinks() {
 
 const server = await serve(site);
 const chrome = await launch();
+
+// The cards beside their changes (playground-cards), in a text that is much longer than the window.
+async function cards() {
+  const page = await chrome.page();
+  await page.send("Emulation.setFocusEmulationEnabled", { enabled: true });
+  await page.send("Emulation.setEmulatedMedia", { features: [{ name: "prefers-reduced-motion", value: "reduce" }] });
+  const size = (width, height, mobile = false) => page.send("Emulation.setDeviceMetricsOverride", { width, height, deviceScaleFactor: 1, mobile });
+  const filler = Array.from({ length: 40 }, (_, i) => `${i}. This clause stays as it is, and it is long enough to break over two lines in a narrow window.\n`).join("\n");
+  const text = `First alpha, bravo, charlie and delta.\n\n${filler}\nThen echo.\n\n${filler}\nLast foxtrot.\n`;
+  const edits = { intents: [{ id: "i1", description: "Shout", cohesion: "divisible" }, { id: "i2", description: "Whisper", cohesion: "divisible" }],
+    edits: ["alpha", "bravo", "charlie", "delta", "echo", "foxtrot"].map((find, i) => ({ intentId: i % 2 ? "i2" : "i1", find, replace: find.toUpperCase() })) };
+  await size(1400, 850);
+  await page.open(playground + `?tab=review&base=${encode(text)}&edits=${encode(JSON.stringify(edits))}`);
+  await page.waitFor("document.querySelector('.card') !== null", 60000);
+
+  const settle = () => page.evaluate(`new Promise(resolve => {
+    let last = "", same = 0;
+    const look = () => {
+      const now = [...document.querySelectorAll(".card.on, .focus")].map(e => e.getBoundingClientRect().top).join();
+      same = now === last && document.getAnimations().length === 0 ? same + 1 : 0;
+      last = now;
+      if (same === 4) resolve(true); else setTimeout(look, 60);
+    };
+    look();
+  })`);
+  // The distance of the chosen card to its change, the smallest space between cards, and whether the change is in view.
+  const measure = () => page.evaluate(`(() => {
+    const box = e => e.getBoundingClientRect(), cards = [...document.querySelectorAll('.margin .card')], on = document.querySelector('.card.on');
+    const piece = document.getElementById('piece-' + on.dataset.change).getClientRects()[0], top = Math.max(box(document.querySelector('.site-header')).bottom, innerWidth > 1250 ? box(document.querySelector('.beside')).top : 0);
+    return { id: on.id, off: Math.abs(piece.top - 9 - box(on).top), space: Math.min(...cards.slice(1).map((c, i) => box(c).top - box(cards[i]).bottom)), top: piece.top, inView: piece.top >= top && piece.bottom <= innerHeight, wide: document.documentElement.scrollWidth - document.documentElement.clientWidth };
+  })()`);
+  const good = m => m.off < 2 && m.space >= 0 && m.inView && m.wide <= 0;
+  const chosen = async (js, id) => { await page.evaluate(js); await page.waitFor(`document.querySelector('.card.on')?.id !== ${JSON.stringify(id)}`, 5000); await settle(); return measure(); };
+  const on = () => page.evaluate("document.querySelector('.card.on')?.id ?? ''");
+  const reason = "document.querySelector('[data-reason=i1] .reason-head').click()";
+
+  for (const width of [1400, 1000]) {
+    await size(width, 850);
+    await settle();
+    const seen = [];
+    for (let i = 0; i < 4; i++) seen.push(await chosen(reason, await on()));
+    const ids = seen.map(m => m.id);
+    report(seen.every(good) && new Set(ids).size === 3 && ids[3] === ids[0], `Review: at ${width} pixels, clicks on a reason go through its changes, each with its card beside it`, JSON.stringify(seen));
+  }
+  await size(1400, 850);
+  await settle();
+  const clicked = await chosen("document.getElementById('piece-' + [...document.querySelectorAll('.margin .card')][3].dataset.change).click()", await on());
+  report(good(clicked), "Review: a chosen change has its card beside it", JSON.stringify(clicked));
+  report(await page.evaluate("document.querySelector('[data-ask]') === null"), "Review: nothing asks an agent that is not there");
+
+  await page.evaluate("document.querySelector('.card.on [data-action=Accept]').click()");
+  await page.waitFor("document.querySelector('.card.on.accepted') !== null", 5000);
+  await settle();
+  const decided = await measure();
+  report(decided.id === clicked.id && Math.abs(decided.top - clicked.top) < 2, "Review: a decision keeps the choice and does not move the text", JSON.stringify([clicked, decided]));
+  await page.key("ArrowDown", "ArrowDown", 1, 40);
+  const next = await page.waitFor(`document.activeElement?.id.startsWith('piece-') && document.querySelector('.card.on').id !== '${decided.id}'`, 5000).catch(() => false);
+  report(next, "Review: Alt+Down goes to the next change");
+
+  await page.evaluate("document.querySelector('#tab-diff').click()");
+  await page.waitFor("document.querySelector('.beside') === null", 5000);
+  await page.evaluate("document.querySelector('#tab-review').click()");
+  await page.waitFor("document.querySelector('.card') !== null", 10000);
+  const back = await chosen(reason, "");
+  report(good(back), "Review: the cards are beside their changes after another tab", JSON.stringify(back));
+
+  // The keys of the editor stay with the editor: Alt+Down moves its line.
+  await page.evaluate("[...document.querySelectorAll('.view-switch button')].find(b => b.textContent === 'Input').click()");
+  await page.waitFor("document.querySelector('#review-base .cm-content') !== null", 10000);
+  await page.evaluate("document.querySelector('#review-base .cm-content').focus()");
+  await page.key("Home", "Home", 2, 36);
+  await page.key("ArrowDown", "ArrowDown", 1, 40);
+  const moved = await page.waitFor("document.querySelectorAll('#review-base .cm-line')[1].textContent.startsWith('First alpha')", 5000).catch(() => false);
+  report(moved && await page.evaluate("document.querySelector('.margin') === null && document.querySelector('.beside.with-cards') === null"), "Review: Input has no cards and keeps the keys of its editor");
+  await page.key("ArrowUp", "ArrowUp", 1, 38);
+
+  await page.evaluate("[...document.querySelectorAll('.view-switch button')].find(b => b.textContent === 'Changes').click()");
+  await size(390, 844, true);
+  await page.waitFor("document.querySelector('.margin .card') !== null", 10000);
+  await chosen("document.getElementById('piece-' + [...document.querySelectorAll('.margin .card')][4].dataset.change).click()", await on());
+  const phone = await page.evaluate("(() => { const r = e => e.getBoundingClientRect(), c = document.querySelector('.card.on'), p = r(document.getElementById('piece-' + c.dataset.change)); return { piece: [p.top, p.bottom], card: [r(c).top, r(c).bottom], accept: r(c.querySelector('[data-action=Accept]')).bottom, bar: r(document.querySelector('.site-header')).bottom, width: document.documentElement.scrollWidth } })()");
+  report(phone.piece[0] >= phone.bar && phone.piece[1] <= phone.card[0] && phone.accept <= 844 && phone.card[1] <= 845 && phone.width <= 390, "Review: on a phone the change and its buttons are both in view", JSON.stringify(phone));
+  await page.send("Page.close").catch(() => null);
+}
+
 try {
   // The Visual mode: no compiler on the first load.
   let page = await chrome.page();
@@ -97,7 +182,8 @@ try {
     report(same && result.sample !== "" && result.exception === "", `${link.page}: ${result.sample || "(no sample)"}`,
       same ? "" : `prints ${JSON.stringify(actual)}, the page says ${JSON.stringify(expected)} ${result.exception}`);
   } };
-  await Promise.all([page, ...await Promise.all([1, 2, 3].map(() => chrome.page()))].map(checkLinks));
+  await Promise.all([cards(), ...[page, ...await Promise.all([1, 2, 3].map(() => chrome.page()))].map(checkLinks)]);
+  await page.send("Page.bringToFront");
 
   // Ctrl+Enter runs an edit, and the address holds it.
   await page.open(playground + "?mode=code");
@@ -155,10 +241,12 @@ try {
   const scenarioText = await visual("?tab=review", `(() => document.querySelector('.in-place') ? ${inPlace} : null)()`);
   report(scenarioText?.startsWith("deleted pending:Buyer|inserted pending:Customer"), "Review: opens on a scenario with its changes in place", scenarioText);
   report(await page.evaluate("document.querySelector('#tab-review').getAttribute('aria-selected') + document.querySelector('#tab-diff').getAttribute('aria-selected')") === "truefalse", "the selected tab is marked");
+  await page.evaluate("document.querySelector('.reason-head').click()");
+  await page.waitFor("document.querySelector('.reason.on [data-action=AcceptIntent]') !== null", 10000);
   await press("Accept all 3");
-  await page.waitFor("document.querySelector('.change.accepted') !== null", 10000);
+  await page.waitFor("document.querySelector('.card.accepted') !== null", 10000);
   const decidedLink = await page.evaluate("location.search");
-  const restored = await visual(decidedLink, `(() => document.querySelector('.change.accepted') ? ${inPlace} : null)()`);
+  const restored = await visual(decidedLink, `(() => document.querySelector('.card.accepted') ? ${inPlace} : null)()`);
   report(decidedLink.includes("d=") && restored?.includes("inserted accepted:Customer"), "Review: a link restores the decisions", decidedLink);
   await press("Input");
   const json = await page.waitFor("(() => { const e = document.querySelector('#review-edits .cm-content'); return e?.textContent.includes('intents') ? 'shown' : null })()", 10000).catch(() => null);
@@ -179,10 +267,11 @@ try {
   // mode still recomputes.
   await page.open(playground + "?tab=diff");
   await page.waitFor("document.querySelector('.marked span') !== null", 60000);
+  // The editor is a part of the page that loads by itself: the network goes off when it is there.
+  await page.waitFor("document.querySelector('#diff-b .cm-content') !== null", 60000);
   const foreign = [...page.transfers.values()].filter(t => !t.url.startsWith("http://127.0.0.1:8765/") && !t.url.startsWith("data:"));
   report(foreign.length === 0, "every request goes to the site", foreign.map(t => t.url).join(", "));
   await page.send("Network.emulateNetworkConditions", { offline: true, latency: 0, downloadThroughput: -1, uploadThroughput: -1 });
-  await page.waitFor("document.querySelector('#diff-b .cm-content') !== null", 10000);
   await page.evaluate("document.querySelector('#diff-b .cm-content').focus()");
   await page.key("End", "End", 2, 35);
   await page.type(" offline");

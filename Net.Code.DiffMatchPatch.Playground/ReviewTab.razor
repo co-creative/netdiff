@@ -4,9 +4,9 @@
 @inject IJSRuntime JS
 @implements IAsyncDisposable
 
-@* The Review tab (add-playground, design D8; review-tab-walkthrough): a scenario or the reader's own texts, the text with
-   the changes in place, and next to it the review: what needs attention, the next round, the decisions, the history.
-   The text and the review are the shared components of Net.Code.DiffMatchPatch.Components (add-review-app). *@
+@* The Review tab (add-playground, design D8; review-tab-walkthrough): a scenario or the reader's own texts, the review with
+   what needs attention, the next round, the reasons and the history, then the text with the changes in place, and beside
+   each change its card (playground-cards). These are the components of the netdiff tool. *@
 
 <section class="review-head" aria-label="Scenario">
   <div class="toolbar">
@@ -29,7 +29,65 @@
   <p class="about">@(_scenario?.About ?? "An agent's edits on a text. Decide on them here, or change the text and the agent's answer under Input.")</p>
 </section>
 
-<section class="document" aria-label="Text">
+<section class="results review reasons" aria-label="Review">
+  @if (_view.TooLarge)
+  {
+    <p class="error" role="alert">@_view.Message</p>
+  }
+  else if (!_view.ParseErrors.IsEmpty)
+  {
+    <p class="error" role="alert">The agent's answer has errors, so no edit is placed.</p>
+    <ul class="diagnostics">
+      @foreach (var error in _view.ParseErrors) { <li><code>@error.Path</code> @error.Message</li> }
+    </ul>
+  }
+  else if (_view.Proposal is null)
+  {
+    <p class="error" role="alert">@_view.Error</p>
+  }
+  else
+  {
+    var proposal = _view.Proposal;
+
+    @if (_view.Error is not null) { <p class="error" role="alert">@_view.Error</p> }
+
+    var decided = proposal.Changes.Count(change => change.State is not (ChangeState.Pending or ChangeState.Stale));
+    <div class="progress">
+      <progress aria-label="Changes decided" max="@Math.Max(1, proposal.Changes.Length)" value="@decided"></progress>
+      <span class="status" role="status">@decided of @ReviewWords.Plural(proposal.Changes.Length, "change") decided</span>
+      <button type="button" disabled="@_view.Steps.IsEmpty" @onclick="Undo"><ReviewIcon Name="IconName.Undo" /><span>Undo</span></button>
+    </div>
+    @if (_view.Steps is [.., { } last] && (last.Note ?? last.Problem) is { } outcome)
+    {
+      <p class="@(last.Problem is null ? "outcome" : "error")" role="status"><strong>@last.Title.</strong> @outcome</p>
+    }
+
+    <ReasonList View="_view" Choice="_choice" HasCards="@(Shown == "changes")" OnDecide="action => Decide(action, inCard: false)" OnStartOver="StartOver" OnNext="GoToReason" OnGoTo="id => Choose(id, scroll: true, ReviewFocus.Change)">
+      <h2>Next round</h2>
+      <div class="toolbar next" role="group" aria-label="Next round">
+        @if (!proposal.UnanchoredEdits.IsEmpty) { @StepButton(NextStep.Correct, "The agent corrects its edits") }
+        @StepButton(NextStep.Rebase, "Someone changes the text")
+        @StepButton(NextStep.SecondAgent, "Another agent answers")
+      </div>
+      @if (_open != NextStep.None && (_open != NextStep.Correct || !proposal.UnanchoredEdits.IsEmpty))
+      {
+        <div class="step">
+          @if (_open == NextStep.Correct)
+          {
+            <p class="hint">This is the feedback the library writes for the agent:</p>
+            <pre class="output feedback">@_view.Feedback</pre>
+          }
+          <label class="stacked">@(_open switch { NextStep.Correct => "The agent's corrected edits, with the same ids", NextStep.Rebase => "The new version of the text", _ => "The other agent's answer on the same text" })
+            <textarea rows="10" spellcheck="false" value="@Draft(_open)" @onchange="e => _drafts[_open] = (string)e.Value!"></textarea>
+          </label>
+          <div><button type="button" class="primary" @onclick="TakeStep">@(_open switch { NextStep.Correct => "Send the correction", NextStep.Rebase => "Use this text", _ => "Add this answer" })</button></div>
+        </div>
+      }
+    </ReasonList>
+  }
+</section>
+
+<section class="reading" aria-label="Text">
   <div class="toolbar">
     <div class="view-switch" role="tablist" aria-label="View">
       @foreach (var (key, title, hint) in Views)
@@ -39,6 +97,8 @@
     </div>
   </div>
 
+  <div class="beside @(HasCards ? "with-cards" : "")">
+  <div class="document">
   @if (Shown == "input")
   {
     <TextEditor @ref="_baseEditor" Id="review-base" Label="Text" Hint="what the agent was shown" Value="@_input.Base" ValueChanged="text => Edited(_input with { Base = text })" />
@@ -100,57 +160,14 @@
   }
   else
   {
-    <p class="hint">Click a change to see its reason and decide.</p>
-    <ReviewInPlace View="_view" Focus="@_focus" OnSelect="id => Focus(id, card: true)" />
+    <ReviewInPlace View="_view" Focus="@_choice.Current" Related="_choice.Related" OnSelect="id => Choose(id, scroll: false, ReviewFocus.Card)" />
   }
-</section>
-
-<section class="results review" aria-label="Review">
-  @if (_view.TooLarge)
+  </div>
+  @if (HasCards)
   {
-    <p class="error" role="alert">@_view.Message</p>
+    <ReviewMargin View="_view" Choice="_choice" OnDecide="action => Decide(action, inCard: true)" OnSelect="id => Choose(id, scroll: false, ReviewFocus.Card)" OnNext="GoToReason" />
   }
-  else if (!_view.ParseErrors.IsEmpty)
-  {
-    <p class="error" role="alert">The agent's answer has errors, so no edit is placed.</p>
-    <ul class="diagnostics">
-      @foreach (var error in _view.ParseErrors) { <li><code>@error.Path</code> @error.Message</li> }
-    </ul>
-  }
-  else if (_view.Proposal is null)
-  {
-    <p class="error" role="alert">@_view.Error</p>
-  }
-  else
-  {
-    var proposal = _view.Proposal;
-
-    @if (_view.Error is not null) { <p class="error" role="alert">@_view.Error</p> }
-
-    <ReviewPanel View="_view" Current="@_focus" OnDecide="Decide" OnUndo="Undo" OnStartOver="() => Take(_input with { Actions = [] })"
-                 OnShowInText="id => Focus(id, card: false)" OnShowCard="id => Focus(id, card: true)">
-      <h3>Next round</h3>
-      <div class="toolbar next" role="group" aria-label="Next round">
-        @if (!proposal.UnanchoredEdits.IsEmpty) { @StepButton(NextStep.Correct, "The agent corrects its edits") }
-        @StepButton(NextStep.Rebase, "Someone changes the text")
-        @StepButton(NextStep.SecondAgent, "Another agent answers")
-      </div>
-      @if (_open != NextStep.None && (_open != NextStep.Correct || !proposal.UnanchoredEdits.IsEmpty))
-      {
-        <div class="step">
-          @if (_open == NextStep.Correct)
-          {
-            <p class="hint">This is the feedback the library writes for the agent:</p>
-            <pre class="output feedback">@_view.Feedback</pre>
-          }
-          <label class="stacked">@(_open switch { NextStep.Correct => "The agent's corrected edits, with the same ids", NextStep.Rebase => "The new version of the text", _ => "The other agent's answer on the same text" })
-            <textarea rows="10" spellcheck="false" value="@Draft(_open)" @onchange="e => _drafts[_open] = (string)e.Value!"></textarea>
-          </label>
-          <div><button type="button" class="primary" @onclick="TakeStep">@(_open switch { NextStep.Correct => "Send the correction", NextStep.Rebase => "Use this text", _ => "Add this answer" })</button></div>
-        </div>
-      }
-    </ReviewPanel>
-  }
+  </div>
 </section>
 
 @code {
@@ -175,13 +192,17 @@
     private ReviewScenario? _scenario;
     private TextEditor? _baseEditor;
     private string _shown = "changes";
-    private string? _focus;
+    private readonly ReviewChoice _choice = new();
+    private (string Change, bool Scroll, ReviewFocus Focus)? _show;
+    private string? _keep;
+    private DotNetObjectReference<ReviewTab>? _self;
     private ReviewScript? _script;
-    private string? _scrollTo;
     private NextStep _open;
 
     // The result is part of the link; the other views are not.
     private string Shown => _shown == "changes" && _input.Applied ? "result" : _shown;
+
+    private bool HasCards => Shown == "changes" && _view.Proposal is not null;
 
     private string? SampleName => Samples.VisualFor(VisualTab.Review).FirstOrDefault(s => s.A == _input.Base && s.B == _input.Edits)?.Name;
 
@@ -202,10 +223,23 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        if (_scrollTo is { } id)
+        if (firstRender)
         {
-            _scrollTo = null;
-            await (_script ??= new ReviewScript(JS)).RevealAsync(id);
+            _self = DotNetObjectReference.Create(this);
+            _script = new ReviewScript(JS, ".site-header");
+            await _script.StartAsync(_self);
+        }
+
+        if (_show is var (change, scroll, focus))
+        {
+            _show = null;
+            await _script!.ShowAsync(change, scroll, focus);
+        }
+
+        if (_keep is { } card)
+        {
+            _keep = null;
+            await _script!.KeepAsync(card);
         }
     }
 
@@ -220,21 +254,63 @@
         return _input.Applied == (view == "result") ? Task.CompletedTask : Option(_input with { Applied = view == "result" });
     }
 
-    // From the text to the card, or from the card to the text.
-    private void Focus(string changeId, bool card)
+    /// <summary>The next (1) or previous (-1) change in the text; the script calls it for Alt+Down and Alt+Up.</summary>
+    [JSInvokable]
+    public async Task Move(int step)
     {
-        _focus = changeId;
-        if (!card)
+        if (HasCards)
         {
-            _shown = "changes";
+            await Choose(_choice.Beside(step), scroll: true, ReviewFocus.Change);
+            StateHasChanged();
         }
-
-        _scrollTo = (card ? "card-" : "piece-") + changeId;
     }
 
-    private Task Decide(ReviewAction action) => Take(_input with { Actions = _input.Actions.Add(action) });
+    // The next change of a reason, in the view that shows it.
+    private async Task GoToReason(string key)
+    {
+        if (_choice.ChooseNext(key) is { } next)
+        {
+            await Reveal(next, scroll: true, ReviewFocus.Nothing);
+        }
+    }
 
-    private Task Undo() => Take(_input with { Actions = _input.Actions.RemoveAt(_input.Actions.Length - 1) });
+    private async Task Choose(string? id, bool scroll, ReviewFocus focus)
+    {
+        _choice.Choose(id);
+        if (id is not null)
+        {
+            await Reveal(id, scroll, focus);
+        }
+    }
+
+    private Task Reveal(string id, bool scroll, ReviewFocus focus)
+    {
+        _show = (id, scroll, focus);
+        return Show("changes");
+    }
+
+    private async Task Decide(ReviewAction action, bool inCard)
+    {
+        await Take(_input with { Actions = _input.Actions.Add(action) });
+        // What was refused can be sent again.
+        if (_view.Steps is not [.., { Problem: not null }])
+        {
+            _choice.Decided(action);
+        }
+
+        // The button that was used is gone: the keyboard stays in the card.
+        _keep = inCard ? _choice.Current : null;
+    }
+
+    private Task Undo() => Leave(_input.Actions.RemoveAt(_input.Actions.Length - 1));
+
+    private Task StartOver() => Leave([]);
+
+    private Task Leave(ImmutableArray<ReviewAction> actions)
+    {
+        _choice.Drafts.Clear();
+        return Take(_input with { Actions = actions });
+    }
 
     private Task TakeStep()
     {
@@ -314,7 +390,7 @@
         }
 
         _shown = "changes";
-        _focus = null;
+        _choice.Choose(null);
         _drafts.Clear();
         var task = Take(ReviewInput.From(sample));
         _open = _scenario?.Suggested ?? NextStep.None;
@@ -326,6 +402,7 @@
         _input = input;
         _view = ReviewView.Compute(input);
         _scenario = ReviewScenarios.Matching(input);
+        _choice.Follow(_view);
     }
 
     private Task Option(ReviewInput input)
@@ -341,9 +418,14 @@
         return _pause.Then(() => Option(_input));
     }
 
-    public ValueTask DisposeAsync()
+    public async ValueTask DisposeAsync()
     {
         _pause.Dispose();
-        return _script?.DisposeAsync() ?? ValueTask.CompletedTask;
+        if (_script is not null)
+        {
+            await _script.DisposeAsync();
+        }
+
+        _self?.Dispose();
     }
 }

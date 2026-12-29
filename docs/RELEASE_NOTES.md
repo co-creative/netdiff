@@ -14,7 +14,7 @@
 
 - **`Proposal.FromText` gives readable changes** (experimental API). A rewritten phrase was a change for each word, such as `"its"` to `"European"`; now it is one change. Changes on two lines or with different reasons are never joined. The same input can therefore give fewer changes than before; `new HybridOptions { JoinChanges = false }` gives the old ones. See [Agents that return the whole text](AGENT_EDITS.md#agents-that-return-the-whole-text).
 
-- **The playground's Review tab goes through the changes of a reason.** Each click on a reason goes to its next change in the text and says which one it is. The buttons have icons.
+- **The playground's Review tab looks like the page of the command.** Each change has its reason and the decisions on a card beside it, and each click on a reason goes to its next change in the text.
 
 ### Fixed
 

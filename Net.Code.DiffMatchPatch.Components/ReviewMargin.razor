@@ -1,0 +1,30 @@
+@* The cards of the changes, beside the text. The script gives each its place (ReviewScript). *@
+
+<aside class="margin review" aria-label="Changes">
+  @foreach (var (change, group) in Choice.Cards)
+  {
+    var chosen = change.Id == Choice.Current;
+    <ChangeCard @key="change.Id" View="View" Group="group" Change="change" Drafts="Choice.Drafts" Chosen="chosen" New="New.Contains(change.Id)" Asks="Asks" Position="@(chosen && group.In(View.Order).Length > 1 ? group.Where(change.Id, View.Order) : null)"
+                OnDecide="OnDecide" OnSelect="OnSelect" OnNext="OnNext" />
+  }
+</aside>
+
+@code {
+    [Parameter, EditorRequired] public ReviewView View { get; set; } = null!;
+
+    [Parameter, EditorRequired] public ReviewChoice Choice { get; set; } = null!;
+
+    /// <summary>The changes the person has not seen yet.</summary>
+    [Parameter] public ImmutableHashSet<string> New { get; set; } = [];
+
+    /// <summary>Whether there is an agent to ask for a revision.</summary>
+    [Parameter] public bool Asks { get; set; }
+
+    [Parameter] public EventCallback<ReviewAction> OnDecide { get; set; }
+
+    /// <summary>The person chose this change, or none.</summary>
+    [Parameter] public EventCallback<string?> OnSelect { get; set; }
+
+    /// <summary>The person asks for the next change of a reason.</summary>
+    [Parameter] public EventCallback<string> OnNext { get; set; }
+}

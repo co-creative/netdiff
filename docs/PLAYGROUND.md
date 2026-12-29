@@ -45,8 +45,13 @@ every conflict is resolved.
 
 ### Review
 
-A text with an agent's changes in place, and next to it what you can do with them. The tab opens on a short agreement;
-each scenario shows one possibility of [the review API](REVIEW.md):
+A text with an agent's changes in place, and beside each change a card with its reason and what you can do with it, as on
+the page of [the netdiff command](CLI.md#the-page). The tab opens on a short agreement; each scenario shows one possibility of [the review API](REVIEW.md):
+
+<div class="screenshot">
+<img class="light" src="images/playground-review-light.png" width="1300" height="892" loading="lazy" alt="The Review tab of the playground: the scenarios on top, the reasons on the left, an agreement with its changes marked, and a card beside each change with its reason and the decisions.">
+<img class="dark" src="images/playground-review-dark.png" width="1300" height="892" loading="lazy" alt="The Review tab of the playground: the scenarios on top, the reasons on the left, an agreement with its changes marked, and a card beside each change with its reason and the decisions.">
+</div>
 
 | Scenario | Shows |
 |---|---|
@@ -62,8 +67,8 @@ the library's reason.
 
 The views of the text:
 
-- **Changes**: every change in place, in whole words. Click one to go to its reason. Click a reason to go to its next
-  change.
+- **Changes**: every change in place, in whole words, with the cards. Click a change or its card to decide on it. Click a
+  reason to go to its next change. Alt+Down and Alt+Up go to the next and the previous change.
 - **Result**: the text with what you accepted. Point at a marked part to see which change wrote it.
 - **Input**: the text, the agent's answer as the JSON of [Agent edits](AGENT_EDITS.md), how edits are placed, and the
   brief: protect a selection, allow changes only in a selection, or name patterns that must stay.

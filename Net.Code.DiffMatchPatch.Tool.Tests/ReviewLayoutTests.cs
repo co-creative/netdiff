@@ -1,7 +1,7 @@
 using System.Text.RegularExpressions;
+using Microsoft.AspNetCore.Components;
 using Net.Code.DiffMatchPatch.Components;
 using Net.Code.DiffMatchPatch.Review;
-using Net.Code.DiffMatchPatch.Tool.Pages;
 
 namespace Net.Code.DiffMatchPatch.Tool.Tests;
 
@@ -197,7 +197,9 @@ public sealed class ReviewLayoutTests
         await Assert.That(string.Join(',', Actions(await CardAsync(before, "i1", 1, chosen: true)))).IsEqualTo("Choose,Reject");
         await Assert.That(string.Join(',', Actions(await Html.OfAsync<ReasonDecisions>(("View", before), ("Group", Group(before, "i1")))))).IsEqualTo("RejectIntent");
         await Assert.That(after.Order.Contains("c2")).IsFalse();
-        await Assert.That(await Html.OfAsync<ReasonList>(("View", after), ("Groups", ReviewGroup.Of(after.Proposal!)), ("Drafts", new ReviewDrafts()), ("Open", "i1"))).Contains("class=\"elsewhere\"").And.Contains("Not chosen");
+        var choice = Choice(after);
+        choice.ChooseNext("i1");
+        await Assert.That(await Html.OfAsync<ReasonList>(("View", after), ("Choice", choice))).Contains("class=\"elsewhere\"").And.Contains("Not chosen");
     }
 
     [Test]
@@ -256,22 +258,96 @@ public sealed class ReviewLayoutTests
     }
 
     [Test]
-    public async Task The_panel_of_the_playground_goes_through_a_reason_too()
+    public async Task Without_an_agent_there_is_nothing_to_ask()
     {
         var view = View();
-        var html = await Html.OfAsync<ReviewPanel>(("View", view), ("Current", Group(view, "i1").In(view.Order)[1]));
+        var choice = Choice(view);
+        choice.ChooseNext("i2");
 
-        await Assert.That(html).Contains("2 of 2").And.Contains("id=\"card-c1\"");
-        await Assert.That(string.Join(',', Actions(html).Distinct())).IsEqualTo("AcceptIntent,RejectIntent,Split,Accept,Reject");
+        var cards = await Html.OfAsync<ReviewMargin>(("View", view), ("Choice", choice));
+        var list = await Html.OfAsync<ReasonList>(("View", view), ("Choice", choice), ("HasCards", true));
+
+        await Assert.That(string.Join(',', Actions(cards))).IsEqualTo("Accept,Reject");
+        await Assert.That(cards + list).DoesNotContain("data-ask");
+        await Assert.That(await Html.OfAsync<ReasonList>(("View", view), ("Choice", choice), ("HasCards", true), ("Asks", true))).Contains("data-ask=\"i2\"");
+    }
+
+    [Test]
+    public async Task What_a_page_adds_comes_between_what_needs_attention_and_the_reasons()
+    {
+        var view = View();
+
+        var html = await Html.OfAsync<ReasonList>(("View", view), ("Choice", Choice(view)), ("ChildContent", (RenderFragment)(builder => builder.AddContent(0, "NEXT ROUND"))));
+
+        await Assert.That(html.IndexOf("NEXT ROUND", StringComparison.Ordinal)).IsGreaterThan(html.IndexOf("Needs attention", StringComparison.Ordinal)).And.IsLessThan(html.IndexOf(">Reasons<", StringComparison.Ordinal));
+    }
+
+    [Test]
+    public async Task The_choice_has_the_reason_and_its_other_changes()
+    {
+        var view = View();
+        var choice = Choice(view);
+
+        choice.Choose("c2");
+
+        await Assert.That(choice.Open).IsEqualTo("i1");
+        await Assert.That(string.Join(',', choice.Related.Order(StringComparer.Ordinal))).IsEqualTo("c1,c2");
+        choice.Choose(null);
+        await Assert.That(choice.Open).IsNull();
+        await Assert.That(choice.Related).IsEmpty();
+    }
+
+    [Test]
+    public async Task Next_and_previous_go_around()
+    {
+        var view = View();
+        var choice = Choice(view);
+
+        await Assert.That(choice.Beside(1)).IsEqualTo(view.Order[0]);
+        await Assert.That(choice.Beside(-1)).IsEqualTo(view.Order[^1]);
+        choice.Choose(view.Order[^1]);
+        await Assert.That(choice.Beside(1)).IsEqualTo(view.Order[0]);
+        await Assert.That(choice.Beside(-1)).IsEqualTo(view.Order[^2]);
+        await Assert.That(new ReviewChoice().Beside(1)).IsNull();
+    }
+
+    [Test]
+    public async Task The_choice_stays_with_the_next_version_unless_the_change_is_gone()
+    {
+        var choice = Choice(View());
+        choice.Choose("c3");
+
+        choice.Follow(View(new ReviewAction(ReviewActionKind.Accept, "c3")));
+        await Assert.That(choice.Current).IsEqualTo("c3");
+
+        choice.Follow(View(ReviewAction.Rebase(Text.Replace("30 days", "two weeks", StringComparison.Ordinal))));
+        await Assert.That(choice.Current).IsNull();
+        await Assert.That(choice.Open).IsEqualTo("i2");
+    }
+
+    [Test]
+    public async Task A_reason_without_a_change_in_the_text_is_only_opened()
+    {
+        var choice = Choice(View(ReviewAction.Rebase("Something else entirely.")));
+
+        await Assert.That(choice.ChooseNext("i2")).IsNull();
+        await Assert.That(choice.Open).IsEqualTo("i2");
+    }
+
+    private static ReviewChoice Choice(ReviewView view)
+    {
+        var choice = new ReviewChoice();
+        choice.Follow(view);
+        return choice;
     }
 
     private static Task<string> CardAsync(ReviewView view, string key, int index, bool chosen, ReviewDrafts? drafts = null)
     {
         var group = Group(view, key);
         var change = group.Changes[index];
-        return Html.OfAsync<ChangeCard>(("View", view), ("Group", group), ("Change", change), ("Drafts", drafts ?? new ReviewDrafts()), ("Chosen", chosen), ("Position", chosen ? group.Where(change.Id, view.Order) : null));
+        return Html.OfAsync<ChangeCard>(("View", view), ("Group", group), ("Change", change), ("Drafts", drafts ?? new ReviewDrafts()), ("Chosen", chosen), ("Asks", true), ("Position", chosen ? group.Where(change.Id, view.Order) : null));
     }
 
     private static Task<string> ListAsync(ReviewView view)
-        => Html.OfAsync<ReasonList>(("View", view), ("Groups", ReviewGroup.Of(view.Proposal!)), ("Drafts", new ReviewDrafts()), ("HasCards", true));
+        => Html.OfAsync<ReasonList>(("View", view), ("Choice", Choice(view)), ("Asks", true), ("HasCards", true));
 }

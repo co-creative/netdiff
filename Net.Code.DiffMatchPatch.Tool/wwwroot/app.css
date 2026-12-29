@@ -37,35 +37,6 @@ body { margin: 0; min-height: 100vh; background: var(--bg); color: var(--text); 
 .document > * { min-width: 0; }
 .reasons { position: sticky; top: calc(var(--top) + var(--space)); max-height: calc(100vh - var(--top) - 2 * var(--space)); overflow: auto; scrollbar-width: thin; padding: 3px; margin: -3px; display: flex; flex-direction: column; gap: 1.1rem; }
 .reasons > * { flex: none; }
-.reasons section { display: grid; gap: .5rem; }
-.reasons h2 { margin: 0; font-size: .95rem; color: var(--heading); }
-.margin { position: relative; min-height: 10rem; }
-
-.reason, .card { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; font-size: .88rem; }
-.reason.on, .card.on { border-color: var(--accent); }
-.card.on { box-shadow: 0 4px 16px rgb(0 0 0 / .08); z-index: 1; }
-.margin .card { position: absolute; left: 0; right: 0; top: 0; transition: top .15s; }
-.reason-head, .card-head { display: flex; align-items: flex-start; gap: .6rem; width: 100%; padding: .55rem .7rem; text-align: left; font-weight: 400; background: none; border: 0; border-radius: 12px; }
-.reason-head:hover, .card-head:hover { background: color-mix(in srgb, var(--accent) 5%, transparent); }
-.what { flex: 1; min-width: 0; display: grid; gap: .15rem; }
-.what strong { color: var(--heading); overflow-wrap: anywhere; }
-.marks { display: flex; flex-wrap: wrap; gap: .15rem; }
-.card .edit { overflow-wrap: anywhere; white-space: pre-wrap; }
-.card:not(.on) .what > * { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.card:not(.on) .what > strong { -webkit-line-clamp: 1; }
-.reason:not(.on) strong { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
-.card.on .edit { max-height: 12rem; overflow: auto; }
-.reason-body, .card-body { display: flex; flex-direction: column; align-items: flex-start; gap: .55rem; padding: 0 .7rem .7rem 2.35rem; }
-.sign { color: var(--muted); }
-.sign.waiting, .unexplained > .reason-head > .icon, .report .icon { color: var(--waiting); }
-.cycle { border-top: 1px solid var(--line); border-radius: 0; padding-top: .5rem; width: 100%; justify-content: flex-start; }
-.card .close { display: none; }
-.elsewhere { width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: .3rem .6rem; padding: .5rem; border: 1px dashed var(--line-strong); border-radius: 8px; }
-.steps-so-far summary { display: flex; align-items: center; gap: .6rem; padding: 0 .7rem; color: var(--muted); font-size: .88rem; cursor: pointer; }
-.steps-so-far[open] { display: grid; gap: .5rem; justify-items: start; }
-.review .modify { width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; }
-.review .modify label { flex: 1 0 100%; white-space: pre-wrap; }
-.review .modify input { width: 100%; }
 
 button, input[type=text], textarea { font: inherit; font-size: .88rem; color: var(--heading); background: var(--panel); border: 1px solid var(--line-strong); border-radius: 8px; padding: .32rem .6rem; }
 button { display: inline-flex; align-items: center; justify-content: center; gap: .4rem; min-height: 2.1rem; cursor: pointer; font-weight: 600; }
@@ -74,14 +45,11 @@ button:hover:not(:disabled) { border-color: var(--accent); }
 button:disabled { opacity: .55; cursor: default; }
 button.primary { background: var(--accent); color: var(--accent-ink); border-color: var(--accent); }
 button.link { min-height: 0; border: 0; background: none; padding: 0 .2rem; color: var(--accent); }
-button.link.cycle { border-top: 1px solid var(--line); padding: .5rem 0 0; }
 button.link:hover { text-decoration: underline; }
 button[aria-pressed=true] { background: var(--accent-soft); color: var(--accent); }
 :root[data-theme=dark] button[aria-pressed=true] { color: var(--heading); }
 textarea { width: 100%; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.card:focus { outline: none; }
-.card:focus-visible { outline: 1px solid var(--accent); outline-offset: 0; }
 code { font: .9em var(--mono); }
 
 .view-switch { display: inline-flex; }
@@ -92,7 +60,6 @@ code { font: .9em var(--mono); }
 .view-switch button:is(:hover, :focus-visible) { position: relative; z-index: 1; }
 .actions { display: inline-flex; flex-wrap: wrap; gap: .4rem; }
 .hint { margin: 0; color: var(--muted); font-size: .82rem; font-weight: 400; }
-.reason-body .hint, .card-body .hint { font-size: .85rem; }
 .stacked { display: grid; gap: .3rem; width: 100%; }
 .error { margin: 0; padding: .6rem .8rem; border-radius: 8px; white-space: pre-wrap; color: var(--heading); font-size: .9rem; background: color-mix(in srgb, var(--warm) 12%, var(--panel)); border: 1px solid color-mix(in srgb, var(--warm) 45%, var(--line)); }
 .rebase { padding: .7rem .8rem; border-radius: 10px; border: 1px solid var(--accent); background: var(--panel); font-size: .9rem; display: grid; gap: .5rem; justify-items: start; }
@@ -186,7 +153,7 @@ code { font: .9em var(--mono); }
   .reasons section { grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); align-items: start; }
   .reasons section > :is(h2, .report) { grid-column: 1 / -1; }
 }
-/* A phone: the chosen card is at the bottom of the window. The width is also in app.js. */
+/* A phone: the chosen card is at the bottom of the window. The width is also in review.js. */
 @media (max-width: 700px) {
   :root { --space: .7rem; }
   .top { gap: .4rem .5rem; }
@@ -196,11 +163,6 @@ code { font: .9em var(--mono); }
   .top button:not(.primary) > .icon + span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
   .confirm button { min-width: 5rem; }
   .work, .work.sides { grid-template-columns: minmax(0, 1fr); }
-  .margin { position: static; min-height: 0; }
-  .margin .card { display: none; }
-  .margin .card.on { display: block; position: fixed; inset: auto 0 0 0; top: auto !important; max-height: 50vh; overflow: auto; border-radius: 12px 12px 0 0; border-width: 2px 0 0; z-index: 4; box-shadow: 0 -4px 16px rgb(0 0 0 / .18); }
   .work:has(.card.on) { padding-bottom: 50vh; }
-  .card .close { display: inline-flex; }
   .rendered { padding: .8rem; }
 }
-@media (prefers-reduced-motion: reduce) { .margin .card { transition: none; } }

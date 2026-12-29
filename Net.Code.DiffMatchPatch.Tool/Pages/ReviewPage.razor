@@ -1,7 +1,7 @@
 @page "/"
 @inject ReviewSession Session
 @inject IJSRuntime JS
-@implements IDisposable
+@implements IAsyncDisposable
 
 @* The review of a document (changes-beside-the-text): the reasons, the text, and beside each change its card. *@
 
@@ -36,8 +36,8 @@
   <div class="do">
     <button type="button" id="undo" disabled="@(view.Steps.IsEmpty || _busy)" @onclick="() => Leave(Session.UndoAsync)"><ReviewIcon Name="IconName.Undo" /><span>Undo</span></button>
     <div class="view-switch" role="group" aria-label="Changes">
-      <button type="button" id="previous" aria-label="Previous change" title="Previous change (Alt+Up)" disabled="@(!CanMove)" @onclick="() => Go(-1, FocusOn.Nothing)"><ReviewIcon Name="IconName.Previous" /></button>
-      <button type="button" id="next" aria-label="Next change" title="Next change (Alt+Down)" disabled="@(!CanMove)" @onclick="() => Go(1, FocusOn.Nothing)"><ReviewIcon Name="IconName.Next" /></button>
+      <button type="button" id="previous" aria-label="Previous change" title="Previous change (Alt+Up)" disabled="@(!CanMove)" @onclick="() => Go(-1, ReviewFocus.Nothing)"><ReviewIcon Name="IconName.Previous" /></button>
+      <button type="button" id="next" aria-label="Next change" title="Next change (Alt+Down)" disabled="@(!CanMove)" @onclick="() => Go(1, ReviewFocus.Nothing)"><ReviewIcon Name="IconName.Next" /></button>
     </div>
     @if (state.Status == DocumentStatus.Matches)
     {
@@ -96,8 +96,8 @@
         }
       </div>
     }
-    <ReasonList View="view" Groups="_groups" Drafts="_drafts" Open="@_open" Current="@_current" HasCards="Session.TextView != TextView.Result" New="state.New" NewReasons="state.NewReasons" OnDecide="action => Decide(action, inCard: false)"
-                OnStartOver="() => Leave(Session.StartOverAsync)" OnNext="GoToReason" OnGoTo="id => Choose(id, scroll: true, FocusOn.Change)" />
+    <ReasonList View="view" Choice="_choice" Asks="true" HasCards="Session.TextView != TextView.Result" New="state.New" NewReasons="state.NewReasons" OnDecide="action => Decide(action, inCard: false)"
+                OnStartOver="() => Leave(Session.StartOverAsync)" OnNext="GoToReason" OnGoTo="id => Choose(id, scroll: true, ReviewFocus.Change)" />
     <p class="hint saved">Decisions are saved in @Path.GetFileName(Session.ProposalPath); the document changes only when you apply.</p>
   </nav>
 
@@ -112,11 +112,11 @@
       {
         <p class="hint">The text with what you accepted; the rest is unchanged. Point at a marked part to see which change wrote it.</p>
       }
-      <RenderedView Review="rendered" SideBySide="Session.TextView == TextView.SideBySide" Origin="Session.TextView == TextView.Result ? OriginOf(view) : null" Focus="@_current" Related="_related" New="state.New" OnSelect="id => Choose(id, scroll: false, FocusOn.Card)" />
+      <RenderedView Review="rendered" SideBySide="Session.TextView == TextView.SideBySide" Origin="Session.TextView == TextView.Result ? OriginOf(view) : null" Focus="@_choice.Current" Related="_choice.Related" New="state.New" OnSelect="id => Choose(id, scroll: false, ReviewFocus.Card)" />
     }
     else if (Session.TextView == TextView.SideBySide)
     {
-      <SideBySideView View="view" Focus="@_current" Related="_related" New="state.New" OnSelect="id => Choose(id, scroll: false, FocusOn.Card)" />
+      <SideBySideView View="view" Focus="@_choice.Current" Related="_choice.Related" New="state.New" OnSelect="id => Choose(id, scroll: false, ReviewFocus.Card)" />
     }
     else if (Session.TextView == TextView.Result)
     {
@@ -125,27 +125,17 @@
     }
     else
     {
-      <ReviewInPlace View="view" Focus="@_current" Related="_related" New="state.New" OnSelect="id => Choose(id, scroll: false, FocusOn.Card)" />
+      <ReviewInPlace View="view" Focus="@_choice.Current" Related="_choice.Related" New="state.New" OnSelect="id => Choose(id, scroll: false, ReviewFocus.Card)" />
     }
   </section>
 
   @if (Session.TextView != TextView.Result)
   {
-    <aside class="margin review" aria-label="Changes">
-      @foreach (var (change, group) in _cards)
-      {
-        var chosen = change.Id == _current;
-        <ChangeCard @key="change.Id" View="view" Group="group" Change="change" Drafts="_drafts" Chosen="chosen" New="state.New.Contains(change.Id)" Position="@(chosen && group.In(view.Order).Length > 1 ? group.Where(change.Id, view.Order) : null)"
-                    OnDecide="action => Decide(action, inCard: true)" OnSelect="id => Choose(id, scroll: false, FocusOn.Card)" OnNext="GoToReason" />
-      }
-    </aside>
+    <ReviewMargin View="view" Choice="_choice" New="state.New" Asks="true" OnDecide="action => Decide(action, inCard: true)" OnSelect="id => Choose(id, scroll: false, ReviewFocus.Card)" OnNext="GoToReason" />
   }
 </main>
 
 @code {
-    // Where the keyboard goes when a change is chosen: nowhere for a button that is used again and again.
-    private enum FocusOn { Nothing, Change, Card }
-
     private static readonly (TextView Key, IconName Icon, string Title, string Hint)[] Views =
     [
         (TextView.InPlace, IconName.InPlace, "In place", "The text with every change in place"),
@@ -161,18 +151,13 @@
         (ChangeRebaseOutcome.Mapped, "kept in place"),
     ];
 
-    private readonly ReviewDrafts _drafts = new();
-    private ImmutableArray<ReviewGroup> _groups = [];
-    private ImmutableArray<(ProposedChange Change, ReviewGroup Group)> _cards = [];
-    private ImmutableHashSet<string> _related = [];
-    private ReviewView? _arranged;
+    private readonly ReviewChoice _choice = new();
     private TextView _changesView;
-    private string? _current;
-    private string? _open;
-    private (string Change, bool Scroll, FocusOn Focus)? _show;
+    private (string Change, bool Scroll, ReviewFocus Focus)? _show;
     private string? _keep;
     private string? _closed;
     private DotNetObjectReference<ReviewPage>? _self;
+    private ReviewScript? _script;
     private bool _busy;
     private bool _confirm;
     private RenderedReview? _rendered;
@@ -189,29 +174,23 @@
 
     protected override async Task OnAfterRenderAsync(bool firstRender)
     {
-        try
+        if (firstRender)
         {
-            if (firstRender)
-            {
-                _self = DotNetObjectReference.Create(this);
-                await JS.InvokeVoidAsync("netdiff.start", _self);
-            }
-
-            if (_show is var (change, scroll, focus))
-            {
-                _show = null;
-                await JS.InvokeVoidAsync("netdiff.show", change, scroll, focus.ToString().ToLowerInvariant());
-            }
-
-            if (_keep is { } card)
-            {
-                _keep = null;
-                await JS.InvokeVoidAsync("netdiff.keep", card);
-            }
+            _self = DotNetObjectReference.Create(this);
+            _script = new ReviewScript(JS, ".top");
+            await _script.StartAsync(_self);
         }
-        catch (Exception e) when (e is JSException or JSDisconnectedException or OperationCanceledException)
+
+        if (_show is var (change, scroll, focus))
         {
-            // Scrolling is a help, not a need: the page went away or refused it.
+            _show = null;
+            await _script!.ShowAsync(change, scroll, focus);
+        }
+
+        if (_keep is { } card)
+        {
+            _keep = null;
+            await _script!.KeepAsync(card);
         }
     }
 
@@ -219,22 +198,12 @@
     [JSInvokable]
     public Task Move(int step)
     {
-        var task = Go(step, FocusOn.Change);
+        var task = Go(step, ReviewFocus.Change);
         StateHasChanged();
         return task;
     }
 
-    private Task Go(int step, FocusOn focus)
-    {
-        if (!CanMove)
-        {
-            return Task.CompletedTask;
-        }
-
-        var order = Session.State.View.Order;
-        var at = _current is null ? -1 : order.IndexOf(_current);
-        return Choose(order[at < 0 ? (step > 0 ? 0 : order.Length - 1) : (at + step + order.Length) % order.Length], scroll: true, focus);
-    }
+    private Task Go(int step, ReviewFocus focus) => CanMove ? Choose(_choice.Beside(step), scroll: true, focus) : Task.CompletedTask;
 
     // The next change of a reason. The result shows no changes: go back to the view that did.
     private Task GoToReason(string key)
@@ -244,58 +213,28 @@
             Session.TextView = _changesView;
         }
 
-        if (_groups.FirstOrDefault(group => group.Key == key)?.After(_current, Session.State.View.Order) is { } next)
-        {
-            return Choose(next, scroll: true, FocusOn.Nothing);
-        }
-
-        // None of its changes is in the text: only open it.
-        (_current, _open) = (null, key);
-        Arrange();
-        return Task.CompletedTask;
+        return _choice.ChooseNext(key) is { } next ? Shown(next, scroll: true, ReviewFocus.Nothing) : Task.CompletedTask;
     }
 
-    private Task Choose(string? id, bool scroll, FocusOn focus)
+    private Task Choose(string? id, bool scroll, ReviewFocus focus)
     {
-        _current = id;
-        _open = null;
-        Arrange();
-        if (id is null)
-        {
-            return Task.CompletedTask;
-        }
+        _choice.Choose(id);
+        return id is null ? Task.CompletedTask : Shown(id, scroll, focus);
+    }
 
+    private Task Shown(string id, bool scroll, ReviewFocus focus)
+    {
         _show = (id, scroll, focus);
         return Session.SeeAsync([id]);
     }
 
-    // The groups and cards of the version that is shown, and what belongs to the choice.
     private void Arrange()
     {
-        var view = Session.State.View;
-        if (!ReferenceEquals(_arranged, view))
-        {
-            _arranged = view;
-            _drafts.Follow(view.Proposal!.Base);
-            _groups = ReviewGroup.Of(view.Proposal);
-            var cards = _groups.SelectMany(group => group.Changes.Select(change => (Change: change, Group: group))).ToDictionary(card => card.Change.Id, StringComparer.Ordinal);
-            _cards = [.. view.Order.Select(id => cards[id])];
-        }
-
+        _choice.Follow(Session.State.View);
         if (Session.TextView != TextView.Result)
         {
             _changesView = Session.TextView;
         }
-
-        // The change can be gone: revised, or no longer in the text.
-        if (_current is not null && !view.Order.Contains(_current))
-        {
-            _current = null;
-        }
-
-        var chosen = _current is null ? null : _groups.First(group => group.Changes.Any(change => change.Id == _current));
-        _open = chosen?.Key ?? _open;
-        _related = chosen is null ? [] : [.. chosen.Changes.Select(change => change.Id)];
     }
 
     private void Refresh() => _ = InvokeAsync(() =>
@@ -336,9 +275,9 @@
 
     private void KeepInView()
     {
-        if (_current is not null && Session.TextView != TextView.Result)
+        if (_choice.Current is not null && Session.TextView != TextView.Result)
         {
-            _show = (_current, true, FocusOn.Nothing);
+            _show = (_choice.Current, true, ReviewFocus.Nothing);
         }
     }
 
@@ -348,20 +287,16 @@
         // What was refused can be sent again.
         if (Session.State.Error is null)
         {
-            _drafts.Forget(action.Id);
-            foreach (var change in _groups.Where(group => group.Key == action.Id || (group.Intent is null && action.Id == ReviewAction.UnexplainedId)).SelectMany(group => group.Changes))
-            {
-                _drafts.Forget(change.Id);
-            }
+            _choice.Decided(action);
         }
 
         // The button that was used is gone: the keyboard stays in the card.
-        _keep = inCard ? _current : null;
+        _keep = inCard ? _choice.Current : null;
     }
 
     private Task Leave(Func<Task> action)
     {
-        _drafts.Clear();
+        _choice.Drafts.Clear();
         return Act(action);
     }
 
@@ -398,9 +333,14 @@
         return $"“{ReviewWords.Short(shown.Old)}” → “{ReviewWords.Short(shown.New)}”";
     }
 
-    public void Dispose()
+    public async ValueTask DisposeAsync()
     {
         Session.Changed -= Refresh;
+        if (_script is not null)
+        {
+            await _script.DisposeAsync();
+        }
+
         _self?.Dispose();
     }
 }

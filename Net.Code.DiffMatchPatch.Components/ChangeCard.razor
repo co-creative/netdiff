@@ -1,5 +1,5 @@
 @* The card of a change, beside it in the margin: small, and with the reason and the decisions when it is chosen
-   (changes-beside-the-text, design D3, D14). The page's script gives it its place. *@
+   (changes-beside-the-text, design D3, D14). The script gives it its place (ReviewScript). *@
 
 @{
     var proposal = View.Proposal!;
@@ -29,7 +29,10 @@
         <p class="hint blocked"><ReviewIcon Name="IconName.Blocked" /> Decide on “@requirement” first: this depends on it.</p>
       }
       <ChangeDecisions View="View" Change="Change" Together="Group.Together" Drafts="Drafts" Prominent="true" OnDecide="OnDecide" />
-      <RevisionForm View="View" Target="@(OneQuestion ? Group.Key : Change.Id)" Drafts="Drafts" CanAsk="Change.State == ChangeState.Pending" OnDecide="OnDecide" />
+      @if (Asks)
+      {
+        <RevisionForm View="View" Target="@(OneQuestion ? Group.Key : Change.Id)" Drafts="Drafts" CanAsk="Change.State == ChangeState.Pending" OnDecide="OnDecide" />
+      }
       @if (Position is not null)
       {
         <button type="button" class="link cycle" title="Go to the next change with this reason" @onclick="() => OnNext.InvokeAsync(Group.Key)"><ReviewIcon Name="IconName.Cycle" /><span>@Position with this reason</span></button>
@@ -51,6 +54,9 @@
     [Parameter] public bool Chosen { get; set; }
 
     [Parameter] public bool New { get; set; }
+
+    /// <summary>Whether there is an agent to ask for a revision.</summary>
+    [Parameter] public bool Asks { get; set; }
 
     /// <summary>For the chosen card, which of the changes of its reason it is; null when it is the only one.</summary>
     [Parameter] public string? Position { get; set; }

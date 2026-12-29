@@ -3,7 +3,7 @@
 @{
     var proposal = View.Proposal!;
     var attention = ReviewWords.Attention(View);
-    var unexplained = Groups.FirstOrDefault(group => group.Intent is null);
+    var unexplained = Choice.Groups.FirstOrDefault(group => group.Intent is null);
 }
 @if (attention.Count > 0 || unexplained is not null)
 {
@@ -19,11 +19,12 @@
     @if (unexplained is not null) { @Reason(proposal, unexplained) }
   </section>
 }
+@ChildContent
 <section aria-label="Reasons">
   <h2>Reasons</h2>
-  @foreach (var group in Groups.Where(group => group.Intent is not null)) { @Reason(proposal, group) }
-  @if (Groups.IsEmpty) { <p class="hint">There are no changes to decide.</p> }
-  else if (Groups is [{ Intent: null }]) { <p class="hint">Nobody gave a reason for these changes.</p> }
+  @foreach (var group in Choice.Groups.Where(group => group.Intent is not null)) { @Reason(proposal, group) }
+  @if (Choice.Groups.IsEmpty) { <p class="hint">There are no changes to decide.</p> }
+  else if (Choice.Groups is [{ Intent: null }]) { <p class="hint">Nobody gave a reason for these changes.</p> }
 </section>
 <details class="steps-so-far">
   <summary><ReviewIcon Name="IconName.History" /> <span>@(View.Steps.IsEmpty ? "No steps yet" : ReviewWords.Plural(View.Steps.Length, "step"))</span></summary>
@@ -40,15 +41,13 @@
 
     [Parameter, EditorRequired] public ReviewView View { get; set; } = null!;
 
-    [Parameter, EditorRequired] public ImmutableArray<ReviewGroup> Groups { get; set; }
+    [Parameter, EditorRequired] public ReviewChoice Choice { get; set; } = null!;
 
-    [Parameter, EditorRequired] public ReviewDrafts Drafts { get; set; } = null!;
+    /// <summary>What comes between the items that need attention and the reasons.</summary>
+    [Parameter] public RenderFragment? ChildContent { get; set; }
 
-    /// <summary>The key of the open reason.</summary>
-    [Parameter] public string? Open { get; set; }
-
-    /// <summary>The chosen change.</summary>
-    [Parameter] public string? Current { get; set; }
+    /// <summary>Whether there is an agent to ask for a revision.</summary>
+    [Parameter] public bool Asks { get; set; }
 
     /// <summary>Whether the chosen change has a card, which then explains the reason.</summary>
     [Parameter] public bool HasCards { get; set; }
@@ -81,7 +80,7 @@
             @foreach (var id in item.ChangeIds)
             {
               @if (View.Order.Contains(id)) { <button type="button" class="link" @onclick="() => OnGoTo.InvokeAsync(id)">Show</button> }
-              else if (item.Kind == ReviewItemKind.Stale) { <ChangeDecisions View="View" Change="View.Proposal!.GetChange(id)" Drafts="Drafts" OnDecide="OnDecide" /> }
+              else if (item.Kind == ReviewItemKind.Stale) { <ChangeDecisions View="View" Change="View.Proposal!.GetChange(id)" Drafts="Choice.Drafts" OnDecide="OnDecide" /> }
             }
           </div>
         </li>
@@ -89,7 +88,7 @@
 
     private RenderFragment Reason(Proposal proposal, ReviewGroup group) => __builder =>
     {
-        var open = group.Key == Open;
+        var open = group.Key == Choice.Open;
         <article class="reason @(group.Intent is null ? "unexplained" : "") @(open ? "on" : "")" aria-label="@group.Title" data-reason="@group.Key">
           <button type="button" class="reason-head" aria-expanded="@(open ? "true" : "false")" title="Go to its next change" @onclick="() => OnNext.InvokeAsync(group.Key)">
             <ReviewIcon Name="@(group.Intent is null ? IconName.Unexplained : IconName.Reason)" />
@@ -99,7 +98,7 @@
                 @foreach (var change in group.Changes.Take(ShownMarks)) { <ReviewMark Change="change" Waits="ReviewWords.Waits(proposal, change)" /> }
                 @if (group.Changes.Length > ShownMarks) { <span aria-hidden="true">…</span> }
               </span>
-              <span class="hint"><span class="where">@group.Where(Current, View.Order)</span> · <span class="status">@ReviewWords.Status(proposal, group)</span>@if (group.Intent?.Producer is { } producer) { <span class="producer"> · by @producer</span> }</span>
+              <span class="hint"><span class="where">@group.Where(Choice.Current, View.Order)</span> · <span class="status">@ReviewWords.Status(proposal, group)</span>@if (group.Intent?.Producer is { } producer) { <span class="producer"> · by @producer</span> }</span>
             </span>
             @if (NewReasons.Contains(group.Key)) { <span class="badge new">New reason</span> }
             else if (group.Changes.Any(change => New.Contains(change.Id))) { <span class="badge new">New</span> }
@@ -111,7 +110,7 @@
     private RenderFragment Details(ReviewGroup group) => __builder =>
     {
         <div class="reason-body">
-          @if (!HasCards || Current is null)
+          @if (!HasCards || Choice.Current is null)
           {
             <p class="hint">@(group.Intent is null ? $"Nobody said why {(group.Changes.Length == 1 ? "this part differs" : "these parts differ")}: read before you decide." : group.Intent.Rationale)</p>
           }
@@ -123,9 +122,9 @@
             </details>
           }
           <ReasonDecisions View="View" Group="group" OnDecide="OnDecide" />
-          @if (group is { Intent: not null, Together: false, Changes.Length: > 1 })
+          @if (Asks && group is { Intent: not null, Together: false, Changes.Length: > 1 })
           {
-            <RevisionForm View="View" Target="@group.Key" Drafts="Drafts" CanAsk="group.Pending > 0" OnDecide="OnDecide" />
+            <RevisionForm View="View" Target="@group.Key" Drafts="Choice.Drafts" CanAsk="group.Pending > 0" OnDecide="OnDecide" />
           }
           @* What is out of date needs attention: it is listed there. *@
           @{ var placed = group.In(View.Order).ToHashSet(StringComparer.Ordinal); }
@@ -134,7 +133,7 @@
             <div class="elsewhere">
               <span class="edit"><ReviewEdit Shown="View.Shown[change.Id]" /></span>
               <span class="hint">@(ReviewWords.State(change) ?? "Not in the text")</span>
-              <ChangeDecisions View="View" Change="change" Together="group.Together" Drafts="Drafts" OnDecide="OnDecide" />
+              <ChangeDecisions View="View" Change="change" Together="group.Together" Drafts="Choice.Drafts" OnDecide="OnDecide" />
             </div>
           }
         </div>
