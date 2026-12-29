@@ -31,25 +31,38 @@ written. In it every card was beside its change after going to it, in both views
 - **D6 Where it scrolls to.** Reasons, Previous and Next put the change a third from the top, because the card unfolds
   downwards. Choosing a change or a card scrolls only when the change is in the top eighth or the lowest quarter of the
   window, so that the text does not jump under the mouse.
-- **D7 Changes without a place in the text,** such as those that are out of date, and edits that were not placed, are in the
-  list under "Needs attention", with their buttons. A card without a change next to it would be misleading.
+- **D7 Changes without a place in the text have no card.** Those that are out of date, and edits that were not placed, are in
+  the list under "Needs attention", with their buttons. Others, such as the alternative that was not chosen or a change that
+  the text already has, are with their reason when it is open: nothing is left to look at there first.
 - **D8 Decide without losing the place.** A decision keeps the choice and does not scroll. It does not go on to the next change
   by itself: people look at the effect first.
 - **D9 The keyboard.** Alt+Down and Alt+Up as now. Enter on a change goes into its card, and Escape goes back to the change.
   The cards are after the text in the order of Tab; only the chosen one has buttons to stop at.
 - **D10 Result has no cards:** it has no changes to decide. The list stays; a reason leads back to the view that was open.
-- **D11 Shared parts.** `ReviewPanel` is split: the buttons of a change, the form to rewrite and the form to ask become
-  components that the panel, the margin and the list use. The rules, such as "decided together" and why a button is
-  disabled, stay in one place.
+- **D11 Shared parts.** `ReviewPanel` is split: the buttons of a change with the form to rewrite, and the buttons of a reason,
+  become components that the panel, the margin and the list use. The rules, such as "decided together" and why a button is
+  disabled, stay in one place. Asking for a revision, and what is new, leave the panel: only the page of the tool has them.
 - **D12 A phone.** Below 700 pixels there is no margin. The chosen card is fixed at the bottom of the window, with at most half
   its height. The mock-up put all cards below the text, which lost the connection again.
+- **D13 Room above.** When many cards come before the chosen one near the start of the text, they do not fit above it. The
+  script then makes room above the text and scrolls by the same distance, so that the text stays where it is on the screen.
+- **D14 One place for a question to the agent.** A reason with one change, or decided together, is asked about in the card. A
+  reason with changes that are decided one by one has a form in the list for the whole, and one in each card for that change.
+- **D15 Icons are drawn in the page.** One component has the shapes as SVG paths, on a grid of 24 with lines of 2, as on the
+  documentation sites: no icon font, no file to load, and the security policy stays as it is. A button keeps its words, and
+  the icon is hidden from screen readers; the few buttons with only an icon have a name and a tooltip. The state of a change
+  is never shown by colour alone. The shapes were chosen by the user from a prototype with two styles.
+- **D16 Messages do not move the text.** An error or a notice lies over the page below the bar, until the next step or until it is
+  closed. What a decision did is in the bar.
 
 ## Risks / Trade-offs
 
 - [The left list scrolls by itself when it is higher than the window] → Accepted in the mock-up; the chosen reason stays in view.
 - [Many changes in one line push cards away from their change] → The chosen one is always right; an outline shows which.
 - [Hundreds of cards are slow] → D3, and a measurement with the large document of `markdown-display` (task 3.2). If it is slow,
-  only the cards around the window are drawn.
+  only the cards around the window are drawn. Measured in headless Chrome with a Markdown document of 195 KB: with 100
+  changes, going to the next one took 12 to 30 ms and a decision 97 ms; with 1,000 changes, at most 76 ms and 131 ms. All
+  cards are drawn: a choice draws only the two that change.
 - [The page jumps when a card unfolds] → Cards are placed on top of the margin and do not change the height of the text.
 
 ## Open Questions

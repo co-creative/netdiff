@@ -19,13 +19,29 @@ many it is, and SHALL point out its other changes.
 - **WHEN** the second of three changes of a reason is chosen in the text and the person clicks the reason
 - **THEN** the page goes to the third
 
+### Requirement: Choose rendered or source
+For a Markdown document the page SHALL offer the rendered text and the source in every view, and SHALL open with the rendered
+text. The selected change SHALL stay in view when a person switches, and going to a change SHALL bring it well into view.
+
+#### Scenario: Look at the source
+- **WHEN** a person selects a change and chooses Source
+- **THEN** the page shows every character of the document with the same change selected and in view
+
+#### Scenario: Go to the next change
+- **WHEN** a person goes to a change that is not in view
+- **THEN** the change is shown about a third from the top of the view, unless the document starts or ends there
+
+#### Scenario: Plain text
+- **WHEN** the document is `notes.txt`
+- **THEN** the page shows it as plain text and does not offer the choice
+
 ## ADDED Requirements
 
 ### Requirement: Changes beside the text
 The page SHALL show a card for each change beside the text, near its change, and the text and the cards SHALL scroll together.
 The card of the chosen change SHALL be at the height of the change and SHALL offer the reason and the decisions. Cards MUST
-NOT cover each other. This SHALL hold in place and side by side, for rendered text and for source. A change that has no
-place in the text SHALL be listed with what needs attention.
+NOT cover each other. This SHALL hold in place and side by side, for rendered text and for source. A change that is out of date
+SHALL be listed with what needs attention, and any other change without a place in the text with its reason.
 
 #### Scenario: Choose a change
 - **WHEN** a person clicks a change in the text
@@ -54,6 +70,14 @@ a change or a card that is well in view MUST NOT scroll, and a decision MUST NOT
 #### Scenario: A decision
 - **WHEN** a person accepts the chosen change
 - **THEN** the change is still chosen and at the same height, and its card says that it is accepted
+
+### Requirement: Show the state with a mark
+The page SHALL show the state of each change with a mark that differs in shape and not only in colour, and with its name for a
+screen reader. A button that has only an icon SHALL have a name and a tooltip.
+
+#### Scenario: A decided reason
+- **WHEN** a reason has one accepted, one rejected and one pending change
+- **THEN** the list shows three different marks for it, named "Accepted", "Rejected" and "To decide"
 
 ### Requirement: Narrow windows
 The page SHALL be usable at a width of 390 pixels without scrolling sideways. Where there is no room for a margin, the card of

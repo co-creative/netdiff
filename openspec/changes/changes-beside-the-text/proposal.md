@@ -19,8 +19,10 @@ always led to the first. Word shows a comment next to the text it is about, and 
   reasons.
 - **Narrower windows:** below 1050 pixels, and side by side, the reasons are above the text and the cards stay beside it. A
   card then also leads to the next change with the same reason. On a phone, the chosen card is at the bottom of the window.
+- **Icons** on the buttons, the reasons and the cards, in the style of the documentation sites, and a mark for the state of
+  each change. The colours of the page become those of the sites, light and dark.
 
-The playground keeps its layout; a click on a reason goes through its changes there too.
+The playground keeps its layout and gets the same icons on the buttons it shares; a click on a reason goes through its changes there too.
 
 Not in this change: a comment on text that has no change, dragging cards or changing the width of the columns, filters, and
 new decisions or shortcuts.
@@ -29,7 +31,7 @@ new decisions or shortcuts.
 
 ### Modified Capabilities
 
-- `review-app`: the layout, and going through the changes of a reason.
+- `review-app`: the layout, going through the changes of a reason, and icons.
 
 ## Impact
 
