@@ -1,0 +1,239 @@
+@* A Markdown document rendered, with its changes in it (markdown-display). Every element is one of this file and every
+   text is text: the document gives no markup, and no attribute except the tooltip with an address (design D6). *@
+
+@if (SideBySide)
+{
+  <div class="rendered pairs" role="table" aria-label="Side by side">
+    <div class="pair head" role="row"><span role="columnheader">Document</span><span role="columnheader">With the changes</span></div>
+    @foreach (var (from, to, folded) in _sections)
+    {
+      @if (folded && !_unfolded.Contains(from))
+      {
+        <div class="pair fold" role="row"><span role="cell"><button type="button" class="link" @onclick="() => _unfolded.Add(from)">Show @ReviewWords.Plural(to - from, "unchanged paragraph")</button></span></div>
+      }
+      else
+      {
+        @foreach (var row in _rows[from..to])
+        {
+          <div class="pair @(row[0].Changed ? "changed" : "")" role="row"><div role="cell">@Blocks(row, Presence.Removed)</div><div role="cell">@Blocks(row, Presence.Added)</div></div>
+        }
+      }
+    }
+  </div>
+}
+else
+{
+  <div class="rendered @(Origin is null ? "in-place" : "marked-result")">@foreach (var block in Review.Blocks){@Block(block, Presence.Both)}</div>
+}
+
+@code {
+    /// <summary>The unchanged paragraphs shown around a change, and how many are worth folding.</summary>
+    private const int Context = 1, ShortestFold = 2;
+
+    [Parameter, EditorRequired] public RenderedReview Review { get; set; } = null!;
+
+    [Parameter] public bool SideBySide { get; set; }
+
+    /// <summary>For the result: the state and the title of what wrote a piece.</summary>
+    [Parameter] public Func<int, (string State, string Title)?>? Origin { get; set; }
+
+    /// <summary>The changes to point out.</summary>
+    [Parameter] public ImmutableHashSet<string> Focus { get; set; } = [];
+
+    /// <summary>The changes the person has not seen yet.</summary>
+    [Parameter] public ImmutableHashSet<string> New { get; set; } = [];
+
+    /// <summary>The person chose a change in the text.</summary>
+    [Parameter] public EventCallback<string> OnSelect { get; set; }
+
+    private readonly HashSet<int> _unfolded = [];
+    private ImmutableArray<ImmutableArray<RenderedBlock>> _rows = [];
+    private List<(int From, int To, bool Folded)> _sections = [];
+    private RenderedReview? _shown;
+
+    protected override void OnParametersSet()
+    {
+        if (ReferenceEquals(_shown, Review))
+        {
+            return;
+        }
+
+        // Places in another list of blocks say nothing.
+        if (_shown?.Blocks.Length != Review.Blocks.Length)
+        {
+            _unfolded.Clear();
+        }
+
+        _shown = Review;
+        _rows = Rows(Review.Blocks);
+        _sections = Fold(_rows);
+    }
+
+    // A block that is removed and the one that comes instead are next to each other.
+    private static ImmutableArray<ImmutableArray<RenderedBlock>> Rows(ImmutableArray<RenderedBlock> blocks)
+    {
+        var rows = ImmutableArray.CreateBuilder<ImmutableArray<RenderedBlock>>();
+        for (var i = 0; i < blocks.Length; i++)
+        {
+            if (blocks[i].Presence == Presence.Removed && i + 1 < blocks.Length && blocks[i + 1].Presence == Presence.Added)
+            {
+                rows.Add([blocks[i], blocks[++i]]);
+            }
+            else
+            {
+                rows.Add([blocks[i]]);
+            }
+        }
+
+        return rows.ToImmutable();
+    }
+
+    private static List<(int From, int To, bool Folded)> Fold(ImmutableArray<ImmutableArray<RenderedBlock>> rows)
+    {
+        var sections = new List<(int, int, bool)>();
+        for (var i = 0; i < rows.Length;)
+        {
+            var end = i;
+            while (end < rows.Length && rows[end][0].Changed == rows[i][0].Changed)
+            {
+                end++;
+            }
+
+            var from = i == 0 ? 0 : i + Context;
+            var to = end == rows.Length ? end : end - Context;
+            if (!rows[i][0].Changed && to - from >= ShortestFold)
+            {
+                sections.Add((i, from, false));
+                sections.Add((from, to, true));
+                sections.Add((to, end, false));
+            }
+            else
+            {
+                sections.Add((i, end, false));
+            }
+
+            i = end;
+        }
+
+        return sections;
+    }
+
+    // side: Removed for the document, Added for the text with the changes, Both for one text with everything in it.
+    private RenderFragment Block(RenderedBlock block, Presence side) => __builder =>
+    {
+        if (side != Presence.Both && block.Presence != Presence.Both && block.Presence != side)
+        {
+            return;
+        }
+
+        var state = block.Presence switch { Presence.Added => "block-added", Presence.Removed => "block-removed", _ => null };
+        if (block.IsSource)
+        {
+          <div class="as-source"><p class="hint">Shown as source: a change here is in the formatting</p><pre>@Texts(block.Texts, side)</pre></div>
+          return;
+        }
+
+        switch (block.Kind)
+        {
+            case BlockKind.Heading:
+                <div class="heading level-@block.Number @state" role="heading" aria-level="@block.Number">@Texts(block.Texts, side)</div>
+                break;
+            case BlockKind.Quote:
+                <blockquote class="@state">@Blocks(block.Children, side)</blockquote>
+                break;
+            case BlockKind.List when block.Attribute == "ordered":
+                <ol class="@state @(block.Loose ? "loose" : "")">@Blocks(block.Children, side)</ol>
+                break;
+            case BlockKind.List:
+                <ul class="@state @(block.Loose ? "loose" : "")">@Blocks(block.Children, side)</ul>
+                break;
+            case BlockKind.Item when block.Marker.IsEmpty:
+                <li class="@state" value="@block.Number">@Blocks(block.Children, side)</li>
+                break;
+            case BlockKind.Item:
+                <li class="numbered @state"><span class="number">@Texts(block.Marker, side)</span> @Blocks(block.Children, side)</li>
+                break;
+            case BlockKind.Table:
+                <div class="table"><table class="@state"><tbody>@Blocks(block.Children, side)</tbody></table></div>
+                break;
+            case BlockKind.Row:
+                <tr class="@state">@foreach (var cell in block.Children){@if (block.Attribute == "header"){<th class="@Alignment(cell)">@Texts(cell.Texts, side)</th>}else{<td class="@Alignment(cell)">@Texts(cell.Texts, side)</td>}}</tr>
+                break;
+            case BlockKind.Code:
+                @if (block.Attribute.Length > 0) {<p class="hint language">@block.Attribute</p>}<pre class="code @state">@Texts(block.Texts, side)</pre>
+                break;
+            case BlockKind.Verbatim:
+                <pre class="@state">@Texts(block.Texts, side)</pre>
+                break;
+            case BlockKind.Rule:
+                <hr />
+                break;
+            default:
+                <p class="@state">@Texts(block.Texts, side)</p>
+                break;
+        }
+    };
+
+    private RenderFragment Blocks(ImmutableArray<RenderedBlock> blocks, Presence side) => __builder =>
+    {
+        foreach (var block in blocks)
+        {
+            @Block(block, side)
+        }
+    };
+
+    private static string? Alignment(RenderedBlock cell) => cell.Attribute switch { "Right" => "right", "Center" => "center", _ => null };
+
+    private RenderFragment Texts(ImmutableArray<RenderedText> texts, Presence side) => __builder =>
+    {
+        foreach (var text in texts)
+        {
+            var piece = Review.Pieces[text.Piece];
+            if ((side == Presence.Removed && piece.Kind == PieceKind.Inserted) || (side == Presence.Added && piece.Kind == PieceKind.Deleted))
+            {
+                continue;
+            }
+
+            if (Origin?.Invoke(text.Piece) is var (state, title))
+            {
+                <mark class="@state" title="@title">@Styled(text.Style, text.Text)</mark>
+            }
+            else if (piece.ChangeId is { } id)
+            {
+                <span id="@(ReferenceEquals(Review.Targets[id], text) && (side != Presence.Removed || piece.Kind == PieceKind.Deleted) ? "piece-" + id : null)" class="@ReviewWords.PieceClass(piece, Focus.Contains(id), New.Contains(id))" role="button" tabindex="0" title="@ReviewWords.PieceTitle(piece)" @onclick="() => OnSelect.InvokeAsync(id)" @onkeydown="e => Key(e, id)">@Styled(text.Style, Visible(text.Text))</span>
+            }
+            else
+            {
+                @Styled(text.Style, text.Text)
+            }
+        }
+    };
+
+    private static RenderFragment Styled(InlineStyle? style, string text)
+    {
+        RenderFragment content = builder => builder.AddContent(0, text);
+        return style is null ? content : Around(style, content);
+    }
+
+    // From the inside out.
+    private static RenderFragment Around(InlineStyle style, RenderFragment content)
+    {
+        RenderFragment element = style.Kind switch
+        {
+            InlineKind.Strong => @<strong>@content</strong>,
+            InlineKind.Emphasis => @<em>@content</em>,
+            InlineKind.Code => @<code>@content</code>,
+            InlineKind.Link => @<span class="address" title="@style.Address">@content</span>,
+            InlineKind.Image => @<span class="picture" title="@style.Address">@content</span>,
+            InlineKind.Break => @<br />,
+            _ => @<span class="mark">@content</span>,
+        };
+        return style.Parent is null ? element : Around(style.Parent, element);
+    }
+
+    private Task Key(KeyboardEventArgs e, string changeId) => e.Key is "Enter" ? OnSelect.InvokeAsync(changeId) : Task.CompletedTask;
+
+    // A change of line endings only would have nothing to see or to click.
+    private static string Visible(string text)
+        => text.Length > 0 && text.All(character => character is '\r' or '\n') ? text.Replace("\r", "", StringComparison.Ordinal).Replace("\n", "↵\n", StringComparison.Ordinal) : text;
+}

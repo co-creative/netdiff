@@ -107,6 +107,7 @@ public static class ReviewWords
         return $"Edit {item.EditId}: {problem}.";
     }
 
-    internal static string OriginOf(Proposal proposal, ChangeOrigin origin)
+    /// <summary>The reason and the id of the change that wrote a part of the result.</summary>
+    public static string OriginOf(Proposal proposal, ChangeOrigin origin)
         => (origin.IntentId is { } id && proposal.Intents.FirstOrDefault(intent => intent.Id == id) is { } intent ? intent.Description : "No reason given") + $" ({origin.ChangeId})";
 }

@@ -56,6 +56,7 @@ With two files, the first is the document and the second the version to compare 
 | `--as <name>` | The name stored with each decision. By default your user name on this computer. |
 | `--no-open` | Print the address and don't open the browser. |
 | `--force` | With two files, replace the stored proposal and its decisions. |
+| `--format <format>` | How the page shows the document: `markdown` or `text`. By default a name that ends in `.md` or `.markdown` is Markdown, and any other is plain text. |
 | `--encoding <name>` | The encoding of the files, when they are not UTF-8. See [Encodings and line endings](#encodings-and-line-endings). |
 
 ### The page
@@ -64,6 +65,7 @@ With two files, the first is the document and the second the version to compare 
 - **Ask for a revision** when a change is almost right. Your comment is saved for the agent, and the reason says it is waiting; you can withdraw the request, or decide after all. When the agent answers, the new version appears without a reload, and its changes are marked as new until you look at them. A reason that changed with it is marked too, and you can still read the earlier one. If you decide on a change at the moment its new version arrives, nothing is decided and the page says so.
 - **Who proposed it** is shown with each reason, when the agent was given a name.
 - **Three views of the text.** *In place* shows deleted and inserted words where they are. *Side by side* shows the document on the left and the text with the changes on the right, with the long parts that stay the same folded; it opens first for two files. *Result* shows the text with what you accepted.
+- **Markdown is rendered**, with headings, lists and tables, and with the changes in it: a changed number is marked in its cell, and a new row or paragraph is shown as one. A change of the formatting itself, such as a phrase that becomes bold or a link with another address, shows the source of the paragraph around it, so that you see what you decide on. *Source* shows the whole text as it is written.
 - **Keyboard.** Alt+Down and Alt+Up go to the next and the previous change, and Enter goes from a change to its card.
 - **Undo** takes back the decisions since the command started, one by one.
 - **Apply** writes the accepted changes to the document, after you confirm.
@@ -72,7 +74,7 @@ When the document changes while you review, the page says so, and nothing can be
 
 ### Your text stays on your machine
 
-The page is served on the loopback address (`127.0.0.1`) only, under a random address that changes every time, and refuses requests from other sites. It loads nothing from the network. The text of the document is shown as text: markup in it does nothing.
+The page is served on the loopback address (`127.0.0.1`) only, under a random address that changes every time, and refuses requests from other sites. It loads nothing from the network. The text of the document is shown as text: HTML in it does nothing. In a rendered Markdown document, links cannot be opened and images are not loaded; you see the text of the link, with its address when you point at it, and the description of the image.
 
 ## show
 

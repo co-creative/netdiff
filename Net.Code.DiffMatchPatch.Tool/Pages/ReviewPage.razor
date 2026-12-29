@@ -42,6 +42,13 @@
           <button type="button" title="@hint" aria-pressed="@(Session.TextView == key ? "true" : "false")" @onclick="() => Session.TextView = key">@title</button>
         }
       </div>
+      @if (Session.IsMarkdown)
+      {
+        <div class="view-switch" role="group" aria-label="Markdown">
+          <button type="button" id="rendered" title="The document as a reader sees it" aria-pressed="@(Session.Rendered ? "true" : "false")" @onclick="() => ShowRendered(true)">Rendered</button>
+          <button type="button" id="source" title="The document with the marks of Markdown" aria-pressed="@(Session.Rendered ? "false" : "true")" @onclick="() => ShowRendered(false)">Source</button>
+        </div>
+      }
       @if (Session.TextView != TextView.Result)
       {
         <div class="steps" role="group" aria-label="Changes">
@@ -50,7 +57,19 @@
         </div>
       }
     </div>
-    @if (Session.TextView == TextView.SideBySide)
+    @if (Session is { IsMarkdown: true, Rendered: true } && Rendered(view) is null)
+    {
+      <p class="hint" role="status" id="not-rendered">This document cannot be shown rendered, so you see its source.</p>
+    }
+    @if (Session is { IsMarkdown: true, Rendered: true } && Rendered(view) is { } rendered)
+    {
+      @if (Session.TextView == TextView.Result)
+      {
+        <p class="hint">The text with what you accepted; the rest is unchanged. Point at a marked part to see which change wrote it.</p>
+      }
+      <RenderedView Review="rendered" SideBySide="Session.TextView == TextView.SideBySide" Origin="Session.TextView == TextView.Result ? OriginOf(view) : null" Focus="_focus" New="state.New" OnSelect="ShowCard" />
+    }
+    else if (Session.TextView == TextView.SideBySide)
     {
       <SideBySideView View="view" Focus="_focus" New="state.New" OnSelect="ShowCard" />
     }
@@ -131,6 +150,9 @@
     private DotNetObjectReference<ReviewPage>? _self;
     private bool _busy;
     private bool _confirm;
+    private RenderedReview? _rendered;
+    private ReviewView? _renderedOf;
+    private bool _renderedResult;
 
     protected override void OnInitialized()
     {
@@ -185,6 +207,32 @@
         Order();
         StateHasChanged();
     });
+
+    // The rendered document of what is shown now, made once for each version.
+    private RenderedReview? Rendered(ReviewView view)
+    {
+        var result = Session.TextView == TextView.Result;
+        if (!ReferenceEquals(_renderedOf, view) || _renderedResult != result)
+        {
+            (_renderedOf, _renderedResult) = (view, result);
+            _rendered = RenderedReview.Create(result ? [.. view.Rendered!.Spans.Select(span => new ReviewPiece(PieceKind.Base, view.Rendered.Text.Substring(span.Start, span.Length)))] : view.Pieces);
+        }
+
+        return _rendered;
+    }
+
+    // In the result, the pieces are the spans of the text.
+    private static Func<int, (string State, string Title)?> OriginOf(ReviewView view)
+        => piece => view.Rendered!.Spans[piece].Origin is ChangeOrigin origin ? (origin.State.ToString().ToLowerInvariant(), ReviewWords.OriginOf(view.Proposal!, origin)) : null;
+
+    private void ShowRendered(bool rendered)
+    {
+        Session.Rendered = rendered;
+        if (_current is not null && Session.TextView != TextView.Result)
+        {
+            _reveal = ("piece-" + _current, false);
+        }
+    }
 
     private Task Decide(ReviewAction action) => Act(() => Session.DecideAsync(action));
 

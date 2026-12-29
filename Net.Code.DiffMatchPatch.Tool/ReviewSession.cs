@@ -78,6 +78,12 @@ internal sealed class ReviewSession : IDisposable
     /// <summary>The view the person chose; a page that opens again starts with it.</summary>
     public TextView TextView { get; set; }
 
+    /// <summary>Whether the document is Markdown, so that the page can show it rendered.</summary>
+    public bool IsMarkdown { get; init; }
+
+    /// <summary>Whether the person reads a Markdown document rendered or its source.</summary>
+    public bool Rendered { get; set; } = true;
+
     /// <summary>The state changed, by this page, another one or another program.</summary>
     public event Action? Changed;
 

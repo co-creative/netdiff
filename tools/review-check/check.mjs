@@ -69,7 +69,7 @@ async function twoFiles() {
   const second = [first[0], "1. The Customer pays within 60 days.", first[2], ...middle.slice(0, 15), "New clause A.", "New clause B.", "New clause C.", ...middle.slice(15), "Signed in Bruges.", ""];
   write("two.md", first.join("\r\n"));
   write("back.md", second.join("\r\n"));
-  const page = await open(await review("two.md", "back.md", "--as", "ann"));
+  const page = await open(await review("two.md", "back.md", "--as", "ann", "--format", "text"));
 
   report(await page.evaluate("document.querySelector('.side-by-side') !== null"), "two files open side by side");
   report(await page.evaluate("document.querySelector('.side-by-side').textContent.includes('<script>alert(1)</script>') && document.querySelector('.document script, .document img') === null"), "markup in the document is text");
@@ -195,9 +195,59 @@ async function loop() {
   report(read("loop.md") === "The Buyer pays within 30 days.\nThe Buyer signs.\n", "the document did not change");
 }
 
+// A Markdown document: rendered with its changes, a change of the formatting as source, and nothing that runs or loads.
+async function markdown() {
+  const clauses = Array.from({ length: 40 }, (_, i) => `${i + 1}.1 This clause stays as it is.\n`);
+  const first = ["# Agreement\n", "<script>window.hacked = 1</script> [free](javascript:window.hacked=2) ![logo](https://example.com/logo.png)\n", "The **Buyer** pays in 30 days.\n", ...clauses,
+    "| Priority | Response |\n|---|--:|\n| 1 | 4 hours |\n| 2 | 8 hours |\n", "Notice of 5 days.\n", ...clauses].join("\n");
+  const second = first.replace("**Buyer**", "**Customer**").replace("4 hours", "1 hour").replace("| 2 | 8 hours |\n", "| 2 | 8 hours |\n| 3 | 2 days |\n").replace("5 days", "**6 weeks**");
+  write("rendered.md", first);
+  write("rendered-back.md", second);
+  const page = await open(await review("rendered.md", "rendered-back.md"));
+  report(await page.evaluate("document.querySelectorAll('.rendered table').length === 2 && document.querySelectorAll('.side-by-side').length === 0"), "Markdown opens rendered, side by side");
+  await page.shot("rendered-side-by-side");
+  await page.press("In place");
+  await page.waitFor("document.querySelector('.rendered.in-place') !== null", 5000);
+  report(await page.evaluate("[...document.querySelectorAll('.rendered [role=heading]')].some(h => h.textContent === 'Agreement') && document.querySelector('.rendered strong .inserted, .rendered .inserted strong')?.textContent === 'Customer'"), "headings and bold text have no marks");
+  report(await page.evaluate("(() => { const c = document.querySelector('.rendered td .inserted')?.closest('td'); return c?.textContent === '4 hours1 hour' && c.classList.contains('right') })()"), "a change is in its cell");
+  report(await page.evaluate("document.querySelector('.rendered tr.block-added')?.textContent === '32 days'"), "a new row is an added row");
+  report(await page.evaluate("document.querySelectorAll('.as-source').length === 1 && document.querySelector('.as-source').textContent.includes('**6 weeks**')"), "a change of the formatting shows its source");
+  report(await page.evaluate("window.hacked === undefined && document.querySelector('.document script, .document img, .document a') === null && document.querySelector('.rendered').textContent.includes('<script>window.hacked = 1</script>')"), "a hostile document runs nothing");
+
+  // Every change comes well into view, also after switching between rendered and source.
+  const place = "(() => { const e = document.activeElement, b = e.getBoundingClientRect(), s = document.querySelector('.document').getBoundingClientRect(); return e.id.startsWith('piece-') ? [e.id, (b.top - s.top) / s.height] : null })()";
+  const places = [];
+  for (let i = 0; i < 4; i++) {
+    const before = places.at(-1)?.[0] ?? "";
+    await page.key("ArrowDown", "ArrowDown", 1, 40);
+    await page.waitFor(`document.activeElement?.id.startsWith('piece-') && document.activeElement.id !== ${JSON.stringify(before)}`, 5000);
+    await new Promise(resolve => setTimeout(resolve, 900));
+    places.push(await page.evaluate(place));
+  }
+  report(new Set(places.map(p => p[0])).size === 4 && places.slice(1).every(p => p[1] > 0.2 && p[1] < 0.8), "the next change is in the middle of the view", JSON.stringify(places));
+  await page.shot("rendered-in-place");
+  await page.evaluate("document.querySelector('#source').click()");
+  await page.waitFor("document.querySelector('pre.in-place') !== null", 5000);
+  await new Promise(resolve => setTimeout(resolve, 900));
+  const visible = await page.evaluate(`(() => { const b = document.querySelector('.in-place .focus').getBoundingClientRect(); return b.top > 0 && b.bottom < innerHeight })()`);
+  report(visible, "the change stays in view in the source");
+  await page.press("Rendered");
+  await page.waitFor("document.querySelector('.rendered.in-place') !== null", 5000);
+
+  await page.evaluate("document.querySelector('[data-action=AcceptUnexplained]').click()");
+  await page.waitFor("!document.querySelector('#apply').disabled", 5000);
+  await page.press("Result");
+  report(await page.waitFor("document.querySelector('.marked-result mark strong')?.textContent.includes('Customer') && document.querySelector('.marked-result .as-source') === null && document.querySelectorAll('.marked-result tr').length === 4", 5000).catch(() => false), "the result is rendered, with what was accepted marked");
+  await page.shot("rendered-result");
+  await page.send("Emulation.setDeviceMetricsOverride", { width: 390, height: 844, deviceScaleFactor: 2, mobile: true });
+  report(await page.evaluate("document.documentElement.scrollWidth") <= 390, "a narrow window fits a rendered document");
+  const foreign = [...page.transfers.values()].filter(t => !t.url.startsWith("http://127.0.0.1:") && !t.url.startsWith("data:"));
+  report(foreign.length === 0 && page.problems.length === 0, "nothing is loaded and the browser reports no problem", [...foreign.map(t => t.url), ...page.problems].join(" | "));
+}
+
 const proposal = JSON.parse(readFileSync(new URL("proposal.json", import.meta.url), "utf8"));
 try {
-  for (const result of await Promise.allSettled([twoFiles(), reasons(), loop()])) {
+  for (const result of await Promise.allSettled([twoFiles(), reasons(), loop(), markdown()])) {
     if (result.status === "rejected") report(false, "the check ran to its end", result.reason.stack);
   }
 } finally {

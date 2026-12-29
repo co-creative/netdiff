@@ -53,12 +53,15 @@ internal static class NetdiffCommand
         var noOpen = new Option<bool>("--no-open") { Description = "Print the address of the page without opening the browser" };
         var force = new Option<bool>("--force") { Description = "With two files, replace a stored proposal and its decisions" };
         var encoding = EncodingOption();
-        var command = new Command("review", "Open the review of a document in a local page.") { document, other, name, noOpen, force, encoding };
+        var format = new Option<string?>("--format") { Description = "How the page shows the document: by default .md and .markdown are Markdown", HelpName = "markdown|text" };
+        format.AcceptOnlyFromAmong(ReviewOperation.Markdown, ReviewOperation.PlainText);
+        var command = new Command("review", "Open the review of a document in a local page.") { document, other, name, noOpen, force, format, encoding };
         command.SetAction((result, cancellationToken) => ReviewOperation.RunAsync(
             new ReviewRequest(result.GetRequiredValue(document), result.GetValue(other))
             {
                 Actor = result.GetValue(name),
                 Force = result.GetValue(force),
+                Format = result.GetValue(format),
                 Encoding = result.GetValue(encoding),
             },
             output,

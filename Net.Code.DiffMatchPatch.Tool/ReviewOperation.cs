@@ -10,10 +10,17 @@ internal sealed record ReviewRequest(string Document, string? Other)
     public bool Force { get; init; }
 
     public string? Encoding { get; init; }
+
+    /// <summary>"markdown" or "text"; by default the name of the document decides.</summary>
+    public string? Format { get; init; }
 }
 
 internal static class ReviewOperation
 {
+    internal const string Markdown = "markdown";
+
+    internal const string PlainText = "text";
+
     /// <summary>Makes or opens the review and serves its page until the person stops the command.</summary>
     public static async Task<int> RunAsync(ReviewRequest request, TextWriter output, TextWriter error, Action<Uri>? openBrowser, CancellationToken cancellationToken)
     {
@@ -62,8 +69,14 @@ internal static class ReviewOperation
             TextDocument.Read(request.Document, request.Encoding);
         }
 
-        return new ReviewSession(store, request.Encoding, request.Actor ?? Environment.UserName, request.Other is null ? TextView.InPlace : TextView.SideBySide, time);
+        return new ReviewSession(store, request.Encoding, request.Actor ?? Environment.UserName, request.Other is null ? TextView.InPlace : TextView.SideBySide, time)
+        {
+            IsMarkdown = (request.Format ?? FormatOf(request.Document)) == Markdown,
+        };
     }
+
+    // Not the content: "#" starts a comment in many files.
+    private static string FormatOf(string document) => Path.GetExtension(document).ToUpperInvariant() is ".MD" or ".MARKDOWN" ? Markdown : PlainText;
 
     private static async Task<ReviewServer> StartAsync(ReviewSession session, CancellationToken cancellationToken)
     {

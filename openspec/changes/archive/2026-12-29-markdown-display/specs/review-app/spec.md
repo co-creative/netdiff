@@ -47,11 +47,16 @@ reason. When a document cannot be parsed, the page SHALL show its source and say
 
 ### Requirement: Choose rendered or source
 For a Markdown document the page SHALL offer the rendered text and the source in every view, and SHALL open with the rendered
-text. The selected change SHALL stay in view when a person switches.
+text. The selected change SHALL stay in view when a person switches, and
+going to a change SHALL bring it well into view.
 
 #### Scenario: Look at the source
 - **WHEN** a person selects a change and chooses Source
 - **THEN** the page shows every character of the document with the same change selected and in view
+
+#### Scenario: Go to the next change
+- **WHEN** a person goes to a change that is not in view
+- **THEN** the change is shown in the middle of the view, unless the document starts or ends there
 
 #### Scenario: Plain text
 - **WHEN** the document is `notes.txt`

@@ -28,6 +28,7 @@
     <None Include="README.md" Pack="true" PackagePath="\" />
     <PackageReference Include="System.CommandLine" />
     <PackageReference Include="ModelContextProtocol" />
+    <PackageReference Include="Markdig" />
     <ProjectReference Include="..\Net.Code.DiffMatchPatch\Net.Code.DiffMatchPatch.csproj" />
     <ProjectReference Include="..\Net.Code.DiffMatchPatch.Components\Net.Code.DiffMatchPatch.Components.csproj" />
   </ItemGroup>

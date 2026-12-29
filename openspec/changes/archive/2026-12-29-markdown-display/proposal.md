@@ -19,6 +19,7 @@ service levels are rows of pipes. People want to review the document they know, 
   side and in the result, and it is what a review opens with.
 - **A change of the formatting itself is shown as source.** When a phrase becomes bold or a link gets another address, the
   paragraph around it shows its source, so that nothing is decided unseen.
+- **A change comes into the middle of the view** when you go to it; it stopped at the edge.
 - **Source is one click away:** a choice between Rendered and Source, in every view. Source is what the page shows today.
 
 Not in this change:
