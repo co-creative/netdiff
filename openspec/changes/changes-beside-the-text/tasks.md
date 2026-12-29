@@ -23,5 +23,5 @@ Test first for every task with behaviour. After each group the page works as a w
 
 - [x] 3.1 `CLI.md`, `PLAYGROUND.md` and `## Unreleased` in `docs/RELEASE_NOTES.md`
 - [x] 3.2 Try the page with a large document with 100 changes; record the result in the design
-- [ ] 3.3 `dotnet test --solution Net.Code.DiffMatchPatch.slnx -c Release`, `bash tools/ci-extra.sh`, `tools/review-check` and
+- [x] 3.3 `dotnet test --solution Net.Code.DiffMatchPatch.slnx -c Release`, `bash tools/ci-extra.sh`, `tools/review-check` and
       `tools/playground-check`
