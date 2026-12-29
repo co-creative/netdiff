@@ -21,6 +21,7 @@
 .in-place .focus, .change.focus { outline: 2px solid var(--accent); outline-offset: 1px; }
 .related { outline: 1px dashed var(--accent); outline-offset: 1px; }
 .icon, .mark:is(svg) { flex: none; width: 1.15rem; height: 1.15rem; vertical-align: -.2rem; }
+button > .icon + span { margin-left: .4rem; }
 .icon path { fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .icon .accent { stroke: var(--accent); }
 .icon .surface { fill: color-mix(in srgb, var(--accent) 16%, transparent); stroke: none; }
