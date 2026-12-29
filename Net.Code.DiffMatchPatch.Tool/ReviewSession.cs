@@ -33,6 +33,9 @@ internal sealed record ReviewState
 
     /// <summary>The pending changes that arrived while the page was open and that the person has not looked at.</summary>
     public ImmutableHashSet<string> New { get; init; } = [];
+
+    /// <summary>The intents with something to decide that got another reason while the page was open, not looked at yet.</summary>
+    public ImmutableHashSet<string> NewReasons { get; init; } = [];
 }
 
 /// <summary>
@@ -51,6 +54,7 @@ internal sealed class ReviewSession : IDisposable
     private ImmutableArray<ReviewAction> _actions = [];
     private string _stored;
     private ImmutableHashSet<string> _new = [];
+    private ImmutableHashSet<string> _newReasons = [];
     private string _text = string.Empty;
 
     public ReviewSession(ProposalStore store, string? encoding, string actor, TextView view, TimeProvider? time = null)
@@ -117,12 +121,16 @@ internal sealed class ReviewSession : IDisposable
         return (text ?? _text) == _text && problem == State.DocumentProblem ? State : Look(State.View, State);
     });
 
-    /// <summary>The person looked at these changes: they are no longer new.</summary>
-    public Task SeeAsync(ImmutableHashSet<string> ids) => !State.New.Overlaps(ids) ? Task.CompletedTask : TakeTurnAsync(() =>
+    /// <summary>The person looked at these changes: they, and the reasons beside them, are no longer new.</summary>
+    public Task SeeAsync(ImmutableHashSet<string> ids) => !State.New.Overlaps(ids) && !State.NewReasons.Overlaps(IntentsOf(ids)) ? Task.CompletedTask : TakeTurnAsync(() =>
     {
         _new = _new.Except(ids);
-        return State with { New = State.New.Except(ids) };
+        _newReasons = _newReasons.Except(IntentsOf(ids));
+        return State with { New = _new, NewReasons = _newReasons };
     });
+
+    private IEnumerable<string> IntentsOf(ImmutableHashSet<string> changes)
+        => State.View.Proposal!.Changes.Where(change => changes.Contains(change.Id)).Select(change => change.IntentId).OfType<string>();
 
     public void Dispose() => _turn.Dispose();
 
@@ -198,6 +206,7 @@ internal sealed class ReviewSession : IDisposable
 
         var arrived = Unread(State.View.Proposal!, proposal);
         _new = _new.Union(arrived);
+        _newReasons = _newReasons.Union(ChangedReasons(State.View.Proposal!, proposal));
         (_start, _actions, _stored) = (proposal, [], canonical);
         return Look(ReviewView.From(_start, [], applied: true), null) with
         {
@@ -216,6 +225,15 @@ internal sealed class ReviewSession : IDisposable
             .Select(change => change.Id)];
     }
 
+    // The intents the person knows by another reason than the next version gives.
+    private static HashSet<string> ChangedReasons(Proposal seen, Proposal next)
+    {
+        var before = seen.Intents.ToDictionary(intent => intent.Id, StringComparer.Ordinal);
+        return [.. next.Intents
+            .Where(intent => before.TryGetValue(intent.Id, out var old) && (old.Description, old.Rationale) != (intent.Description, intent.Rationale))
+            .Select(intent => intent.Id)];
+    }
+
     // Whether the step is about something that is not what the person had in front of them.
     private static bool IsRevised(Proposal seen, Proposal next, ReviewAction action)
     {
@@ -226,7 +244,8 @@ internal sealed class ReviewSession : IDisposable
 
         var unread = Unread(seen, next);
         var (before, now) = (Targets(seen), Targets(next));
-        return now.Any(unread.Contains) || before.Except(now).Any();
+        var reasons = ChangedReasons(seen, next);
+        return now.Any(unread.Contains) || before.Except(now).Any() || next.Changes.Any(change => now.Contains(change.Id) && change.IntentId is { } intent && reasons.Contains(intent));
 
         List<string> Targets(Proposal proposal) => [.. proposal.Changes
             .Where(change => action.Kind is ReviewActionKind.AcceptUnexplained or ReviewActionKind.RejectUnexplained or ReviewActionKind.ReopenUnexplained
@@ -243,9 +262,10 @@ internal sealed class ReviewSession : IDisposable
     {
         var (text, problem) = ReadDocument();
         _new = _new.Intersect(view.Proposal!.Changes.Where(change => change.State == ChangeState.Pending).Select(change => change.Id));
+        _newReasons = _newReasons.Intersect(view.Proposal!.Changes.Where(change => change.State == ChangeState.Pending).Select(change => change.IntentId).OfType<string>());
         if (text is null)
         {
-            return new ReviewState { View = view, New = _new, Status = DocumentStatus.Changed, DocumentProblem = problem, Error = previous?.Error, Notice = previous?.Notice };
+            return new ReviewState { View = view, New = _new, NewReasons = _newReasons, Status = DocumentStatus.Changed, DocumentProblem = problem, Error = previous?.Error, Notice = previous?.Notice };
         }
 
         _text = text;
@@ -254,6 +274,7 @@ internal sealed class ReviewSession : IDisposable
         {
             View = view,
             New = _new,
+            NewReasons = _newReasons,
             Status = status,
             Rebase = status == DocumentStatus.Matches ? null : view.Proposal!.Rebase(text),
             Error = previous?.Error,

@@ -104,28 +104,30 @@ proposal = proposal.Reject("c2", new DecisionMetadata("ann", DateTimeOffset.UtcN
 
 Sometimes a change is almost right. `RequestRevision` asks the agent for a better version of a pending change, or of an intent with pending changes, with a comment. The changes stay pending: you can still decide on them, and then the request is withdrawn. `WithdrawRevision` withdraws it without a decision, and `RevisionRequests` lists the open ones.
 
-`GetRevisionFeedback` writes the requests as text for the agent, and `GetRevisionFeedbackJson` as JSON. `Revise` takes the answer: it replaces the changes of that change or intent by the new edits, and leaves every other change and decision as it was.
+`GetRevisionFeedback` writes the requests as text for the agent, and `GetRevisionFeedbackJson` as JSON. `Revise` takes the answer: it replaces the changes of that change or intent by the new edits, and leaves every other change and decision as it was. A new number often needs a new reason: `RevisedReason` replaces the description and rationale of the intent, and the ones it had stay in `EarlierReasons`.
 
 ```csharp
 using Net.Code.DiffMatchPatch.Review;
 
 var proposal = Proposal.FromEdits(
     "The Buyer shall pay within 30 days.",
-    [new Intent("i1", "Use the defined term Customer"), new Intent("i2", "Shorter payment term")],
+    [new Intent("i1", "Use the defined term Customer"), new Intent("i2", "Payment term of 14 days")],
     [new AgentEdit("i1", "Buyer", "Customer"), new AgentEdit("i2", "30 days", "14 days")]);
 
 var asked = proposal.AcceptIntent("i1").RequestRevision("i2", "Too strict: make it 21 days.");
 Console.WriteLine(asked.RevisionRequests[0].Comment); // Too strict: make it 21 days.
 
 // The agent's answer to asked.GetRevisionFeedback():
-var revised = asked.Revise("i2", [new AgentEdit("i2", "30 days", "21 days")]);
+var revised = asked.Revise("i2", [new AgentEdit("i2", "30 days", "21 days")], new RevisedReason("Payment term of 21 days"));
 
 Console.WriteLine(revised.Preview()); // The Customer shall pay within 21 days.
 Console.WriteLine(revised.GetIntentStatus("i1")); // Accepted
 Console.WriteLine(string.Join(", ", revised.Changes.Select(change => change.Id))); // c1, c3
+Console.WriteLine(revised.GetIntent("i2").Description); // Payment term of 21 days
+Console.WriteLine(revised.GetIntent("i2").EarlierReasons[0].Description); // Payment term of 14 days
 ```
 
-The new changes are pending and get ids the proposal never used, so that no old decision applies to them. The edits are made on the base text, not on the text with the changes. An edit that cannot be placed is listed in `UnanchoredEdits`, and [`Reanchor`](AGENT_EDITS.md#the-feedback-loop) takes its correction; the changes it was to replace are gone by then. `Revise` without a request throws `InvalidOperationException`. Requests are kept when a proposal is [stored](#storing-a-proposal), [rebased or merged](REVIEW_REBASE.md).
+The new changes are pending and get ids the proposal never used, so that no old decision applies to them. The edits are made on the base text, not on the text with the changes. An edit that cannot be placed is listed in `UnanchoredEdits`, and [`Reanchor`](AGENT_EDITS.md#the-feedback-loop) takes its correction; the changes it was to replace are gone by then. `Revise` without a request throws `InvalidOperationException`, and so does a new reason while a change of the intent is accepted, rewritten or rejected: that was decided on the reason as it is. Requests are kept when a proposal is [stored](#storing-a-proposal), [rebased or merged](REVIEW_REBASE.md).
 
 ## Intents
 

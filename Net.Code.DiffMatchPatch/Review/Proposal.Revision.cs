@@ -66,7 +66,8 @@ public sealed partial record Proposal
     /// the same intent and have ids the proposal did not use before; every other change and decision stays the same. An
     /// edit that does not anchor is listed in <see cref="UnanchoredEdits"/> and can be corrected with <see cref="Reanchor"/>;
     /// the changes it was to replace are gone. Where a new edit without a choice key overlaps an alternative of a
-    /// removed change, it takes that change's place in the choice group.
+    /// removed change, it takes that change's place in the choice group. With a <paramref name="reason"/>, the intent gets
+    /// that description and rationale, and the ones it had are added to its <see cref="Intent.EarlierReasons"/>.
     /// </summary>
     /// <param name="targetId">The id of the intent or the change a revision was asked of.</param>
     /// <param name="edits">
@@ -74,14 +75,22 @@ public sealed partial record Proposal
     /// <paramref name="targetId"/>; for a change without an intent it can only be <paramref name="targetId"/>. Edits
     /// without an id get the next free ids <c>"e&lt;n&gt;"</c>.
     /// </param>
+    /// <param name="reason">
+    /// The new reason of the intent, or <see langword="null"/> to leave it as it is. It cannot change while a change of
+    /// the intent is accepted, modified or rejected: that was decided on the reason as it is. The same reason is always
+    /// allowed and changes nothing.
+    /// </param>
     /// <returns>The revised proposal, without the request.</returns>
     /// <exception cref="ArgumentNullException"><paramref name="targetId"/> or <paramref name="edits"/> is null.</exception>
     /// <exception cref="ArgumentException">
     /// The proposal has no intent or change with that id; there are no edits, or none of them changes anything; an edit
-    /// is null or names another intent; or an edit has the id of another edit or of an unanchored edit.
+    /// is null or names another intent; an edit has the id of another edit or of an unanchored edit; or there is a
+    /// <paramref name="reason"/> for a change without an intent.
     /// </exception>
-    /// <exception cref="InvalidOperationException">No revision of the change or intent was asked for.</exception>
-    public Proposal Revise(string targetId, IEnumerable<AgentEdit> edits)
+    /// <exception cref="InvalidOperationException">
+    /// No revision of the change or intent was asked for, or the reason cannot change because part of the intent is decided.
+    /// </exception>
+    public Proposal Revise(string targetId, IEnumerable<AgentEdit> edits, RevisedReason? reason = null)
     {
         var target = RevisionTarget(targetId);
         if (edits is null) throw new ArgumentNullException(nameof(edits));
@@ -89,6 +98,7 @@ public sealed partial record Proposal
             throw new InvalidOperationException($"No revision of '{targetId}' was asked for; ask for one with RequestRevision.");
 
         var intentId = target.IntentId ?? _proposed[ChangeIndexOf(targetId)].IntentId;
+        var intents = reason is null ? Intents : WithReason(targetId, intentId, reason);
         var answer = AnswerEdits(targetId, intentId, edits);
 
         var removed = new HashSet<string>(UndecidedChanges(target).Select(IdAt), StringComparer.Ordinal);
@@ -116,7 +126,7 @@ public sealed partial record Proposal
             Unanchored = _details.Unanchored.AddRange(unanchored),
             Unclaimed = _details.Unclaimed.RemoveAll(removed.Contains).AddRange(WithoutIntent(added)),
         };
-        return Create(_attributedBase, Intents, changes, Id, details, _decisions.RemoveRange(removed)).WithoutSettledRequests();
+        return Create(_attributedBase, intents, changes, Id, details, _decisions.RemoveRange(removed)).WithoutSettledRequests();
     }
 
     /// <summary>
@@ -145,7 +155,13 @@ public sealed partial record Proposal
                 if (change.State == ChangeState.Stale) text.Append(" (out of date: the text changed here)");
                 text.Append('\n');
             }
-            text.Append("  To answer: send edits with \"intentId\": \"").Append(request.TargetId).Append("\".\n");
+            text.Append("  To answer: send edits with \"intentId\": \"").Append(request.TargetId).Append('"');
+            if (IntentIdOf(request) is { } intentId && DecidedChangeOf(intentId) is null)
+            {
+                text.Append(", and the reason of ").Append(intentId).Append(", changed where it no longer fits. It is now: ");
+                AnchorReport.AppendQuoted(text, Intents[_index.IntentIndex[intentId]].Description);
+            }
+            text.Append(".\n");
         }
         return text.ToString();
     }
@@ -194,6 +210,26 @@ public sealed partial record Proposal
         }
         return Encoding.UTF8.GetString(stream.ToArray());
     }
+
+    /// <summary>The intents with another reason for one of them; the same intents when it is the reason it has.</summary>
+    private ImmutableArray<Intent> WithReason(string targetId, string? intentId, RevisedReason reason)
+    {
+        if (intentId is null)
+            throw new ArgumentException($"The change '{targetId}' has no intent, so there is no reason to change.", nameof(reason));
+
+        var intent = Intents[_index.IntentIndex[intentId]];
+        var current = new RevisedReason(intent.Description) { Rationale = intent.Rationale };
+        if (reason == current) return Intents;
+        if (DecidedChangeOf(intentId) is { } decided)
+            throw new InvalidOperationException($"The change '{decided}' of '{intentId}' is {StateAt(_index.ChangeIndex[decided])}, and that was decided on the reason as it is: keep the reason, or reopen the change first.");
+        return Intents.Replace(intent, intent with { Description = reason.Description, Rationale = reason.Rationale, EarlierReasons = intent.EarlierReasons.Add(current) });
+    }
+
+    private string? IntentIdOf(RevisionRequest request) => request.IntentId ?? _proposed[_index.ChangeIndex[request.ChangeId!]].IntentId;
+
+    /// <summary>A change of the intent someone decided on, or <see langword="null"/>.</summary>
+    private string? DecidedChangeOf(string intentId)
+        => _index.IntentChanges[_index.IntentIndex[intentId]].Where(c => StateAt(c) is ChangeState.Accepted or ChangeState.Modified or ChangeState.Rejected).Select(IdAt).FirstOrDefault();
 
     /// <summary>A request without its comment: what an id is about.</summary>
     private RevisionRequest RevisionTarget(string targetId)

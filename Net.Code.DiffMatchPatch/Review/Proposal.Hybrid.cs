@@ -19,8 +19,9 @@ public sealed partial record Proposal
 
     /// <summary>
     /// Create a proposal from the full text an agent returned and the agent's claims about it. The base and the target
-    /// are diffed at <see cref="HybridOptions.Granularity"/>, and each change of the diff becomes a pending change,
-    /// <c>"c1"</c>, <c>"c2"</c>, ... in base order. Each claim is anchored in the base like an <see cref="AgentEdit"/>;
+    /// are diffed at <see cref="HybridOptions.Granularity"/>, and each change of the diff, joined with its neighbours where
+    /// <see cref="HybridOptions.JoinChanges"/> says so, becomes a pending change, <c>"c1"</c>, <c>"c2"</c>, ... in base
+    /// order. Each claim is anchored in the base like an <see cref="AgentEdit"/>;
     /// at each of its places, the claim is realised when the target holds its <see cref="AgentEdit.Replace"/> where
     /// <see cref="AgentEdit.Find"/> maps to, and then the changes that overlap or touch the place and lie inside that
     /// text belong to the claim's intent. Changes no claim explains have no intent and are listed in
@@ -125,13 +126,15 @@ public sealed partial record Proposal
                 unrealised.Add(new UnrealisedClaim(claim, UnrealisedClaimReason.NotInTarget, null, []));
         }
 
+        // Only now: a claim is about the words it changes, and must not get what else changed around them.
         var changes = new List<ProposedChange>(edits.Length);
         var unclaimed = ImmutableArray.CreateBuilder<string>();
-        for (var e = 0; e < edits.Length; e++)
+        foreach (var (first, last) in options is { JoinChanges: true, Granularity: DiffGranularity.Word } ? Joined(text, target, edits, newStarts, intentOf) : edits.Select((_, e) => (e, e)))
         {
-            var id = "c" + (e + 1).ToString(CultureInfo.InvariantCulture);
-            changes.Add(new ProposedChange(id, intentOf[e], edits[e].Start, edits[e].Length, edits[e].NewText));
-            if (intentOf[e] is null) unclaimed.Add(id);
+            var id = "c" + (changes.Count + 1).ToString(CultureInfo.InvariantCulture);
+            var newText = first == last ? edits[first].NewText : target[newStarts[first]..(newStarts[last] + edits[last].NewText.Length)];
+            changes.Add(new ProposedChange(id, intentOf[first], edits[first].Start, edits[last].End - edits[first].Start, newText));
+            if (intentOf[first] is null) unclaimed.Add(id);
         }
 
         var details = WithRegions(
@@ -145,6 +148,50 @@ public sealed partial record Proposal
             proposalOptions?.Id ?? Guid.NewGuid().ToString("N"),
             details,
             ImmutableDictionary.Create<string, ChangeDecision>(StringComparer.Ordinal));
+    }
+
+    /// <summary>
+    /// The runs of edits that are one change to a reader, as the first and last edit of each: the rule of the semantic
+    /// cleanup, except that an edit is never joined with one on another line or of another intent.
+    /// </summary>
+    private static List<(int First, int Last)> Joined(string text, string target, ImmutableArray<TextEdit> edits, int[] newStarts, string?[] intentOf)
+    {
+        // The edits so far, joined; the lengths are in word tokens. An edit that grew can be long enough for the one before it.
+        var runs = new List<(int First, int Last, int Old, int New)>(edits.Length);
+        for (var e = 0; e < edits.Length; e++)
+        {
+            var run = (First: e, Last: e, Old: Tokens(text, edits[e].Start, edits[e].End), New: Tokens(target, newStarts[e], newStarts[e] + edits[e].NewText.Length));
+            while (runs.Count > 0)
+            {
+                var previous = runs[^1];
+                if (intentOf[previous.Last] != intentOf[run.First]) break;
+                var limit = Math.Min(Math.Max(previous.Old, previous.New), Math.Max(run.Old, run.New));
+                if (TokensInLine(text, edits[previous.Last].End, edits[run.First].Start, limit) is not { } between) break;
+                run = (previous.First, run.Last, previous.Old + between + run.Old, previous.New + between + run.New);
+                runs.RemoveAt(runs.Count - 1);
+            }
+            runs.Add(run);
+        }
+        return runs.ConvertAll(run => (run.First, run.Last));
+    }
+
+    private static int Tokens(string text, int start, int end)
+    {
+        var count = 0;
+        for (; start < end; count++) start = Tokenizer.TokenEnd(DiffGranularity.Word, text, start, end);
+        return count;
+    }
+
+    /// <summary>The number of word tokens in the range, or <see langword="null"/> when it is over the limit or has a line break.</summary>
+    private static int? TokensInLine(string text, int start, int end, int limit)
+    {
+        var count = 0;
+        for (; start < end; count++)
+        {
+            if (count == limit || text[start] is '\n' or '\r') return null;
+            start = Tokenizer.TokenEnd(DiffGranularity.Word, text, start, end);
+        }
+        return count;
     }
 
     /// <summary>

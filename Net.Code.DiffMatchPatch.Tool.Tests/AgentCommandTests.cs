@@ -109,7 +109,9 @@ public sealed class AgentCommandTests
 
         // Who revises an intent is its producer from then on; the others keep theirs.
         Ask(workspace, "i2");
-        await Workspace.RunWithInputAsync(OneEdit("30 days", "a month", intentId: "i2"), "revise", path, "--as", "second");
+        await Workspace.RunWithInputAsync("""
+            { "intents": [ { "id": "i2", "description": "A month", "producer": "legal-check" } ], "edits": [ { "intentId": "i2", "find": "30 days", "replace": "a month" } ] }
+            """, "revise", path, "--as", "second");
         await Assert.That(Stored(workspace).Intents.Select(intent => intent.Producer!)).IsEquivalentTo(["drafter", "second"], TUnit.Assertions.Enums.CollectionOrdering.Matching);
 
         await Assert.That((await Workspace.RunWithInputAsync(Edits, "propose", path, "--force", "--as", " ")).ExitCode).IsEqualTo(2);
@@ -152,7 +154,8 @@ public sealed class AgentCommandTests
         Ask(workspace, "i2");
 
         var (exitCode, output, error) = await Workspace.RunWithInputAsync("""
-            { "edits": [ { "id": "e1", "intentId": "i1", "find": "Buyer", "replace": "Customer", "occurrence": "all" },
+            { "intents": [ { "id": "i2", "description": "Softer term" } ],
+              "edits": [ { "id": "e1", "intentId": "i1", "find": "Buyer", "replace": "Customer", "occurrence": "all" },
                          { "intentId": "i2", "find": "30 days", "replace": "a reasonable period" } ] }
             """, "revise", path, "--json");
 
@@ -171,7 +174,7 @@ public sealed class AgentCommandTests
             await Workspace.RunWithInputAsync(Edits, "propose", path);
             Ask(workspace, "c2");
 
-            await Assert.That((await Workspace.RunWithInputAsync(OneEdit("30", "60", intentId: intentId), "revise", path)).ExitCode).IsEqualTo(0);
+            await Assert.That((await Workspace.RunWithInputAsync(OneEdit("30", "60", intentId: intentId).Replace("\"i1\"", "\"i2\"", StringComparison.Ordinal), "revise", path)).ExitCode).IsEqualTo(0);
 
             await Assert.That(Stored(workspace).Changes.Select(change => (change.Id, change.IntentId!, change.NewText))).IsEquivalentTo([("c1", "i1", "Customer"), ("c3", "i2", "60")]);
         }
@@ -187,11 +190,86 @@ public sealed class AgentCommandTests
         Ask(workspace, "c2");
 
         var (exitCode, _, error) = await Workspace.RunWithInputAsync("""
-            { "edits": [ { "intentId": "c2", "find": "30", "replace": "60" }, { "intentId": "i2", "find": "signs", "replace": "agrees" } ] }
+            { "intents": [ { "id": "i2", "description": "Shorter term" } ],
+              "edits": [ { "intentId": "c2", "find": "30", "replace": "60" }, { "intentId": "i2", "find": "signs", "replace": "agrees" } ] }
             """, "revise", path);
 
         await Assert.That((exitCode, error)).IsEqualTo((0, ""));
         await Assert.That(Stored(workspace).Changes.Where(change => change.IntentId == "i2").Select(change => change.NewText)).IsEquivalentTo(["60", "agrees"]);
+    }
+
+    private const string Answer = """ "edits": [ { "intentId": "i2", "find": "30 days", "replace": "21 days" } ] }""";
+
+    [Test]
+    public async Task An_answer_replaces_the_reason_and_show_has_the_earlier_one()
+    {
+        using var workspace = new Workspace();
+        var path = workspace.Write("contract.md", Contract);
+        await Workspace.RunWithInputAsync(Edits, "propose", path);
+        Ask(workspace, "i2");
+
+        var (exitCode, output, error) = await Workspace.RunWithInputAsync("""{ "intents": [ { "id": "i2", "description": "21 days", "rationale": "As asked." } ],""" + Answer, "revise", path, "--json");
+
+        await Assert.That((exitCode, error)).IsEqualTo((0, ""));
+        var intent = JsonDocument.Parse(output).RootElement.GetProperty("intents")[1];
+        await Assert.That((intent.GetProperty("description").GetString(), intent.GetProperty("rationale").GetString())).IsEqualTo(("21 days", "As asked."));
+        await Assert.That(intent.GetProperty("earlierReasons")[0].GetProperty("description").GetString()).IsEqualTo("Shorter term");
+        await Assert.That((await Workspace.RunAsync("show", path)).Output).Contains("i2: 21 days").And.Contains("Before: Shorter term");
+    }
+
+    [Test]
+    [Arguments("""{ """, "i2: Shorter term")]
+    [Arguments("""{ "intents": [ { "id": "i2", "description": "x" }, { "id": "i1", "description": "y" } ],""", "'i1' can only change")]
+    [Arguments("""{ "intents": [ { "id": "i2", "description": "x" }, { "id": "i7", "description": "y" } ],""", "no intent 'i7'")]
+    [Arguments("""{ "intents": [ { "id": "i2", "description": "x" }, { "id": "i2", "description": "y" } ],""", "two reasons")]
+    public async Task An_answer_without_a_fitting_reason_changes_nothing(string start, string message)
+    {
+        using var workspace = new Workspace();
+        var path = workspace.Write("contract.md", Contract);
+        await Workspace.RunWithInputAsync(Edits, "propose", path);
+        Ask(workspace, "i2");
+        var before = workspace.Read("contract.md.proposal.json");
+
+        var (exitCode, _, error) = await Workspace.RunWithInputAsync(start + Answer, "revise", path);
+
+        await Assert.That(exitCode).IsEqualTo(2);
+        await Assert.That(error).Contains(message).And.Contains("nothing was changed");
+        await Assert.That(workspace.Read("contract.md.proposal.json")).IsEqualTo(before);
+    }
+
+    [Test]
+    public async Task The_same_description_keeps_the_reason_with_its_rationale()
+    {
+        using var workspace = new Workspace();
+        var path = workspace.Write("contract.md", Contract);
+        await Workspace.RunWithInputAsync(Edits.Replace("\"Shorter term\"", "\"Shorter term\", \"rationale\": \"Cash flow\"", StringComparison.Ordinal), "propose", path);
+        Ask(workspace, "i2");
+
+        await Workspace.RunWithInputAsync("""{ "intents": [ { "id": "i2", "description": "Shorter term" } ],""" + Answer, "revise", path);
+
+        var intent = Stored(workspace).GetIntent("i2");
+        await Assert.That((intent.Rationale, intent.EarlierReasons.Length)).IsEqualTo(("Cash flow", 0));
+    }
+
+    [Test]
+    public async Task The_reason_of_a_decided_intent_is_not_asked_for_and_stays()
+    {
+        using var workspace = new Workspace();
+        var path = workspace.Write("contract.md", Contract);
+        await Workspace.RunWithInputAsync("""
+            { "intents": [ { "id": "i1", "description": "Rename", "cohesion": "divisible" } ],
+              "edits": [ { "intentId": "i1", "find": "Buyer", "replace": "Customer", "occurrence": "all" } ] }
+            """, "propose", path);
+        var store = new ProposalStore(path);
+        store.Update(json => ProposalJson.Serialize(store.Parse(json!).Accept("c1").RequestRevision("i1", "Other")));
+        const string edit = """ "edits": [ { "intentId": "i1", "find": "Buyer", "after": " signs", "replace": "Client" } ] }""";
+
+        var (exitCode, _, error) = await Workspace.RunWithInputAsync("""{ "intents": [ { "id": "i1", "description": "New names" } ],""" + edit, "revise", path);
+        await Assert.That(exitCode).IsEqualTo(2);
+        await Assert.That(error).Contains("keep the reason").And.Contains("Nothing was changed");
+
+        await Assert.That((await Workspace.RunWithInputAsync("{" + edit, "revise", path)).ExitCode).IsEqualTo(0);
+        await Assert.That(Stored(workspace).GetIntent("i1").Description).IsEqualTo("Rename");
     }
 
     [Test]
@@ -212,6 +290,22 @@ public sealed class AgentCommandTests
         await Assert.That(exitCode).IsEqualTo(2);
         await Assert.That(error).Contains("'i1'").And.Contains("i2");
         await Assert.That(workspace.Read("contract.md.proposal.json")).IsEqualTo(before);
+    }
+
+    [Test]
+    public async Task Two_versions_of_an_agreement_are_compared_in_readable_changes()
+    {
+        const string From = "The Supplier may store the Client Data in any country in which it or its subcontractors operate.\n\nThe Supplier shall give notice within 72 hours of becoming aware of it.\n";
+        const string To = "The Supplier may store the Client Data only in the European Economic Area.\n\nThe Supplier shall give notice within 48 hours of confirming it.\n";
+        using var workspace = new Workspace();
+        var path = workspace.Write("contract.md", From);
+        var other = workspace.Write("new.md", To);
+
+        await Workspace.RunWithInputAsync("""{ "intents": [ { "id": "i1", "description": "Data stays in Europe" } ], "edits": [ { "intentId": "i1", "find": "in any country in which it or its subcontractors operate", "replace": "only in the European Economic Area" } ] }""", "explain", path, other);
+
+        await Assert.That(Stored(workspace).Changes.Select(change => (change.IntentId, change.NewText))).IsEquivalentTo(
+            [("i1", "only in the European Economic Area"), (null, "48"), (null, "confirming")], TUnit.Assertions.Enums.CollectionOrdering.Matching);
+        await Assert.That(Stored(workspace).Preview()).IsEqualTo(To);
     }
 
     [Test]

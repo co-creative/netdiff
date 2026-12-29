@@ -111,6 +111,13 @@ internal sealed class IntentDocument
     public string? Producer { get; set; }
     public List<RegionDocument?>? Within { get; set; }
     public MetadataDocument? SplitBy { get; set; }
+    public List<ReasonDocument?>? EarlierReasons { get; set; }
+}
+
+internal sealed class ReasonDocument
+{
+    public string? Description { get; set; }
+    public string? Rationale { get; set; }
 }
 
 internal sealed class RegionDocument

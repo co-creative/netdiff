@@ -141,6 +141,88 @@ public class HybridTests
         }
     }
 
+    private const string Anywhere = "in any country in which it or its subcontractors operate";
+    private const string Europe = "only in the European Economic Area";
+
+    private static string[] Edits(Proposal p) => [.. p.Changes.Select(c => $"{c.IntentId ?? "-"}: {p.Base.Substring(c.Start, c.Length)} -> {c.NewText}")];
+
+    [Test]
+    public async Task ARewrittenPhraseIsOneChange()
+    {
+        var (from, to) = ($"The data may be stored {Anywhere}. It is due in 30 days.", $"The data may be stored {Europe}. It is due in 45 days.");
+
+        var p = Proposal.FromText(from, to, [], []);
+        await Assert.That(Edits(p)).IsEquivalentTo([$"-: {Anywhere} -> {Europe}", "-: 30 -> 45"], CollectionOrdering.Matching);
+        await Assert.That(p.Unclaimed.Select(c => c.Id)).IsEquivalentTo(["c1", "c2"], CollectionOrdering.Matching);
+
+        await Assert.That(Proposal.FromText(from, to, [], [], new HybridOptions { JoinChanges = false }).Changes.Length).IsEqualTo(6);
+    }
+
+    [Test]
+    [Arguments("\n")]
+    [Arguments("\r\n")]
+    [Arguments("\r")]
+    public async Task ChangesOnTwoLinesAreNeverJoined(string lineBreak)
+    {
+        string[] from = ["5.3 The Supplier may charge interest on late amounts.", "", "5.4 Fees rise once a year after notice."];
+        string[] to = ["5.3 No penalty applies when payment arrives late.", "", "5.4 Prices follow the consumer index only."];
+
+        var p = Proposal.FromText(string.Join(lineBreak, from), string.Join(lineBreak, to), [], []);
+
+        await Assert.That(Edits(p)).IsEquivalentTo(
+            ["-: The Supplier may charge interest on late amounts -> No penalty applies when payment arrives late", "-: Fees rise once a year after notice -> Prices follow the consumer index only"],
+            CollectionOrdering.Matching);
+    }
+
+    [Test]
+    [Arguments("within 30 days and 12 months of notice", "within 60 days and 24 months of notice", 2)]
+    [Arguments("the big red house", "the small blue house", 1)]
+    [Arguments("on 1 May 2026", "on 2 June 2026", 1)]
+    [Arguments("a b", "a x b y", 1)]
+    public async Task ChangesAreJoinedOnlyAcrossALittleText(string from, string to, int changes)
+        => await Assert.That(Proposal.FromText(from, to, [], []).Changes.Length).IsEqualTo(changes);
+
+    [Test]
+    public async Task AClaimForAPartKeepsItsPartAndTheRestIsUnexplained()
+    {
+        var p = Proposal.FromText($"stored {Anywhere}.", $"stored {Europe}.", [I1], [new AgentEdit("i1", "in any country", "only")]);
+
+        await Assert.That(Edits(p)).IsEquivalentTo(
+            ["i1: in any country -> only", "-: which it or its subcontractors operate -> the European Economic Area"], CollectionOrdering.Matching);
+        await Assert.That(p.Unclaimed.Select(c => c.Id)).IsEquivalentTo(["c2"]);
+        await Assert.That(p.UnrealisedClaims).IsEmpty();
+    }
+
+    [Test]
+    public async Task ChangesOfTwoIntentsAreNotJoined()
+    {
+        var p = Proposal.FromText("Ann 30", "Bob 90", [I1, I2], [new AgentEdit("i1", "Ann", "Bob"), new AgentEdit("i2", "30", "90")]);
+
+        await Assert.That(Edits(p)).IsEquivalentTo(["i1: Ann -> Bob", "i2: 30 -> 90"], CollectionOrdering.Matching);
+        await Assert.That(Edits(Proposal.FromText("Ann 30", "Bob 90", [I1], [new AgentEdit("i1", "Ann 30", "Bob 90")]))).IsEquivalentTo(["i1: Ann 30 -> Bob 90"]);
+    }
+
+    [Test]
+    public async Task JoiningChangesNeitherTheResultNorTheClaims()
+    {
+        var rnd = new Random(11);
+        string[] words = ["a", "b", "c", "d", " ", " ", " ", "\n", ",", "\u4e2d"];
+        for (var i = 0; i < 500; i++)
+        {
+            string Text() => string.Concat(Enumerable.Range(0, rnd.Next(25)).Select(_ => words[rnd.Next(words.Length)]));
+            var (from, to) = (Text(), Text());
+            AgentEdit[] claims = [new("i1", "a", "b") { Occurrence = Occurrence.All }, new("i2", "c d", "d")];
+
+            var joined = Proposal.FromText(from, to, [I1, I2], claims);
+            var smallest = Proposal.FromText(from, to, [I1, I2], claims, new HybridOptions { JoinChanges = false });
+
+            await Assert.That(joined.Preview()).IsEqualTo(to);
+            await Assert.That(joined.UnrealisedClaims.SequenceEqual(smallest.UnrealisedClaims)).IsTrue();
+            // Every smallest change lies in one joined change, with the same intent.
+            await Assert.That(smallest.Changes.All(s => joined.Changes.Count(j => j.Start <= s.Start && s.End <= j.End && j.IntentId == s.IntentId) >= 1)).IsTrue();
+        }
+    }
+
     [Test]
     public async Task HybridProposalsKeepAnAttributedBase()
     {

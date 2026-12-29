@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using System.Text.Json.Nodes;
 using Net.Code.DiffMatchPatch.Review;
 
@@ -113,14 +114,54 @@ internal static class AgentOperations
             : (Target: intent, Edit: answer.Edit with { IntentId = intent }));
 
         var touched = corrections.Select(edit => edit.IntentId).ToHashSet(StringComparer.Ordinal);
-        foreach (var group in grouped.GroupBy(answer => answer.Target, StringComparer.Ordinal))
+        var groups = grouped.GroupBy(answer => answer.Target, StringComparer.Ordinal)
+            .Select(group => (Target: group.Key, Intent: IsIntent(proposal, group.Key) ? group.Key : proposal.GetChange(group.Key).IntentId, Edits: group.Select(answer => answer.Edit).ToList()))
+            .ToList();
+        var reasons = Reasons(proposal, input.Intents, groups.Select(group => group.Intent).OfType<string>().ToHashSet(StringComparer.Ordinal));
+        foreach (var (target, intent, edits) in groups)
         {
-            touched.Add(IsIntent(proposal, group.Key) ? group.Key : proposal.GetChange(group.Key).IntentId ?? "");
-            proposal = proposal.Revise(group.Key, group.Select(answer => answer.Edit));
+            touched.Add(intent ?? "");
+            proposal = proposal.Revise(target, edits, intent is null ? null : reasons.GetValueOrDefault(intent));
         }
 
         return (corrections.Count > 0 ? proposal.Reanchor(corrections) : proposal, touched);
     }
+
+    // The reason that each answered intent gets. An agent does not think of the reason by itself, and once the request is
+    // answered it is too late to ask: an answer without one is refused (readable-changes-and-reasons, design D8).
+    private static Dictionary<string, RevisedReason> Reasons(Proposal proposal, ImmutableArray<Intent> given, HashSet<string> answered)
+    {
+        var reasons = new Dictionary<string, RevisedReason>(StringComparer.Ordinal);
+        foreach (var intent in given)
+        {
+            if (!IsIntent(proposal, intent.Id))
+            {
+                throw new ToolException($"The proposal has no intent '{intent.Id}'; nothing was changed. A revision cannot add one.");
+            }
+
+            var current = proposal.GetIntent(intent.Id);
+            // Who repeats the description means the same reason, also without its rationale.
+            var reason = new RevisedReason(intent.Description) { Rationale = intent.Rationale ?? (intent.Description == current.Description ? current.Rationale : null) };
+            if (!answered.Contains(intent.Id) && (reason.Description, reason.Rationale) != (current.Description, current.Rationale))
+            {
+                throw new ToolException($"The reason of '{intent.Id}' can only change with an answer to a request about it; nothing was changed.");
+            }
+
+            if (!reasons.TryAdd(intent.Id, reason))
+            {
+                throw new ToolException($"There are two reasons for '{intent.Id}'; nothing was changed.");
+            }
+        }
+
+        var missing = answered.Where(id => !reasons.ContainsKey(id) && !IsDecidedInPart(proposal, id)).Select(proposal.GetIntent).ToList();
+        return missing.Count == 0 ? reasons : throw new ToolException(
+            "The answer needs the reason of what it changes; nothing was changed. Send the edits again with \"intents\", changed where the reason no longer fits the new text, or as it is:\n"
+            + string.Join('\n', missing.Select(intent => $"  {intent.Id}: {intent.Description}{(intent.Rationale is null ? "" : $"\n      {intent.Rationale}")}")));
+    }
+
+    // Then the reason is that of a decision, and stays.
+    private static bool IsDecidedInPart(Proposal proposal, string intentId)
+        => proposal.Changes.Any(change => change.IntentId == intentId && change.State is ChangeState.Accepted or ChangeState.Modified or ChangeState.Rejected);
 
     // What an edit answers: the request it names, or the only request about a change of the intent it names.
     private static string Target(Proposal proposal, AgentEdit edit)

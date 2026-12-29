@@ -136,10 +136,29 @@ public sealed class McpTests
         var revised = await server.SucceedAsync("revise", new
         {
             document = "contract.md",
+            intents = new[] { new { id = "i2", description = "A softer term" } },
             edits = new object[] { new { id = "e1", intentId = "i1", find = "Buyer", replace = "Customer", occurrence = "all" }, new { intentId = "i2", find = "30 days", replace = "a reasonable period" } },
         });
         await Assert.That(revised.ContainsKey("unanchoredEdits") || revised.ContainsKey("revisionRequests")).IsFalse();
         await Assert.That(Stored(workspace).Preview()).IsEqualTo("The Customer pays within a reasonable period.\nThe Customer signs.\n");
+        await Assert.That(Stored(workspace).GetIntent("i2").Description).IsEqualTo("A softer term");
+        await Assert.That(Stored(workspace).GetIntent("i2").EarlierReasons).HasSingleItem();
+    }
+
+    [Test]
+    public async Task A_forgotten_reason_is_asked_for_and_the_request_stays_open()
+    {
+        using var workspace = new Workspace();
+        workspace.Write("contract.md", Contract);
+        workspace.Store("contract.md", Proposal.FromEdits(Contract, [new Intent("i2", "Two weeks")], [new AgentEdit("i2", "30", "14")]).RequestRevision("i2", "Softer"));
+        await using var server = await Server.StartAsync(workspace.Folder);
+
+        var schema = (await server.Client.ListToolsAsync()).Single(tool => tool.Name == "revise").ProtocolTool.InputSchema;
+        await Assert.That(schema.GetProperty("properties").TryGetProperty("intents", out _)).IsTrue();
+        await Assert.That(schema.GetProperty("required").EnumerateArray().Select(name => name.GetString()!)).IsEquivalentTo(["document", "edits"]);
+
+        await Assert.That(await server.FailAsync("revise", new { document = "contract.md", edits = new[] { Term } })).Contains("i2: Two weeks").And.Contains("intents");
+        await Assert.That(Stored(workspace).RevisionRequests).HasSingleItem();
     }
 
     [Test]
@@ -185,7 +204,7 @@ public sealed class McpTests
 
         workspace.Store("contract.md", Proposal.FromEdits(Contract, [new Intent("i2", "x")], [new AgentEdit("i2", "30", "14")]).RequestRevision("i2", "Softer"));
         var before = workspace.Read("contract.md.proposal.json");
-        await Assert.That((bool)(await server.SucceedAsync("revise", new { document = "contract.md", edits = new[] { Term } }))["stored"]!).IsFalse();
+        await Assert.That((bool)(await server.SucceedAsync("revise", new { document = "contract.md", intents = new[] { new { id = "i2", description = "x" } }, edits = new[] { Term } }))["stored"]!).IsFalse();
         await Assert.That(workspace.Read("contract.md.proposal.json")).IsEqualTo(before);
     }
 

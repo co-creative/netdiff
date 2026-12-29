@@ -127,7 +127,7 @@ public sealed class ReviewSessionTests
     public async Task Two_writers_at_once_lose_no_decision()
     {
         using var workspace = new Workspace();
-        var text = string.Join(' ', Enumerable.Range(0, 40).Select(n => $"w{n}"));
+        var text = string.Join('\n', Enumerable.Range(0, 40).Select(n => $"w{n}"));
         workspace.Write("a.md", text);
         workspace.Store("a.md", Proposal.FromText(text, text.Replace("w", "W", StringComparison.Ordinal), [], []));
         using var first = Open(workspace, "ann");
@@ -316,6 +316,45 @@ public sealed class ReviewSessionTests
         await Assert.That(session.State.New).HasSingleItem();
         await Assert.That(workspace.Read("a.md.proposal.json")).IsEqualTo(revised);
         await Assert.That(session.State.View.Proposal).IsEqualTo(Stored(workspace));
+    }
+
+    private static void ReviseReason(Workspace workspace, string target, RevisedReason reason, params AgentEdit[] edits)
+    {
+        var store = new ProposalStore(workspace.PathOf("a.md"));
+        store.Update(json => ProposalJson.Serialize(store.Parse(json!).Revise(target, edits, reason)));
+    }
+
+    [Test]
+    public async Task A_new_reason_is_marked_until_the_person_looks_at_it()
+    {
+        using var workspace = new Workspace();
+        using var session = OpenExample(workspace);
+        await session.DecideAsync(Ask("i1"));
+        ReviseReason(workspace, "i1", new RevisedReason("Another reason"), new AgentEdit("i1", "one", "uno"), new AgentEdit("i1", "three", "tre"));
+
+        await session.RefreshAsync();
+        await Assert.That(session.State.NewReasons).IsEquivalentTo(["i1"]);
+        await Assert.That(session.State.View.Proposal!.GetIntent("i1").EarlierReasons).HasSingleItem();
+
+        await session.SeeAsync([session.State.New.First()]);
+        await Assert.That(session.State.NewReasons).IsEmpty();
+        await Assert.That(session.State.New).HasSingleItem();
+    }
+
+    [Test]
+    public async Task A_decision_on_a_change_that_stayed_is_refused_when_its_reason_is_new()
+    {
+        using var workspace = new Workspace();
+        using var session = OpenExample(workspace);
+        var (asked, stays) = (session.State.View.Proposal!.Changes.First(change => change.IntentId == "i1"), session.State.View.Proposal!.Changes.Last(change => change.IntentId == "i1"));
+        await session.DecideAsync(Ask(asked.Id));
+        ReviseReason(workspace, asked.Id, new RevisedReason("Another reason"), new AgentEdit("i1", "one", "uno"));
+
+        await session.DecideAsync(new ReviewAction(ReviewActionKind.Accept, stays.Id));
+
+        await Assert.That(session.State.Error).Contains("same moment");
+        await Assert.That(session.State.NewReasons).IsEquivalentTo(["i1"]);
+        await Assert.That(Stored(workspace).GetChange(stays.Id).State).IsEqualTo(ChangeState.Pending);
     }
 
     [Test]

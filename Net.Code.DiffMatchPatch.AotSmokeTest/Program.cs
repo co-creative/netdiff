@@ -17,13 +17,14 @@ var proposal = Proposal.FromEdits(baseText, parsed.Intents, parsed.Edits)
     .Accept("c1", new DecisionMetadata("reviewer", DateTimeOffset.UnixEpoch, "fine"))
     .WithBrief(Brief.Empty with { Preserve = [new PreservePattern("numbers", @"\d+")] })
     .RequestRevision("i2", "Shorter", new DecisionMetadata("reviewer"))
-    .Revise("i2", [new AgentEdit("i2", "30 days", "40 days")])
+    .Revise("i2", [new AgentEdit("i2", "30 days", "40 days")], new RevisedReason("Longer") { Rationale = "Asked" })
     .RequestRevision("c3", "Another word");
 Check(proposal.UnanchoredEdits.Length == 1, "the third edit is unanchored");
 
 var json = ProposalJson.Serialize(proposal);
 var loaded = ProposalJson.Deserialize(json);
 Check(loaded.Equals(proposal), "the proposal round-trips");
+Check(loaded.GetIntent("i2").EarlierReasons.Length == 1, "the earlier reason is stored");
 Check(ProposalJson.Serialize(loaded) == json, "the JSON round-trips");
 Check(loaded.Review().Items.Length > 0, "the loaded proposal can be reviewed");
 Check(proposal.AnchorReport.ToFeedbackJson().Contains("\"notFound\"", StringComparison.Ordinal), "the feedback is written");

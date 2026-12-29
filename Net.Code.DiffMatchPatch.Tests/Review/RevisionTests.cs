@@ -242,6 +242,75 @@ public class RevisionTests
         await Assert.That(revised.Review().Items).HasSingleItem();
     }
 
+    private static RevisedReason Softened => new("Softer term") { Rationale = "Asked by the reviewer." };
+
+    [Test]
+    public async Task AnAnswerReplacesTheReasonAndTheEarlierOneIsKept()
+    {
+        var p = Example().Accept("c1").RequestRevision("i2", "Softer").Revise("i2", [Softer], Softened);
+
+        await Assert.That(p.Intents[0]).IsEqualTo(Intents[0]);
+        await Assert.That((p.Intents[1].Description, p.Intents[1].Rationale)).IsEqualTo(("Softer term", "Asked by the reviewer."));
+        await Assert.That(p.Intents[1].EarlierReasons).IsEquivalentTo([new RevisedReason("Shorter term")]);
+        await Assert.That(p.GetChange("c1").State).IsEqualTo(ChangeState.Accepted);
+
+        // A second time, about the change: the reason is that of its intent.
+        var change = p.Changes.Single(c => c.IntentId == "i2").Id;
+        var again = p.RequestRevision(change, "Shorter").Revise(change, [Softer with { Replace = "soon" }], new RevisedReason("Soon"));
+        await Assert.That(again.Intents[1].EarlierReasons).IsEquivalentTo([new RevisedReason("Shorter term"), Softened], CollectionOrdering.Matching);
+        await Assert.That(again.Intents[1].Rationale).IsNull();
+    }
+
+    [Test]
+    public async Task WithoutANewReasonNothingIsKept()
+    {
+        var p = Example().RequestRevision("i2", "Softer");
+
+        await Assert.That(p.Revise("i2", [Softer]).Intents.SequenceEqual(Intents)).IsTrue();
+        await Assert.That(p.Revise("i2", [Softer], new RevisedReason("Shorter term"))).IsEqualTo(p.Revise("i2", [Softer]));
+    }
+
+    [Test]
+    [Arguments(ChangeState.Accepted)]
+    [Arguments(ChangeState.Modified)]
+    [Arguments(ChangeState.Rejected)]
+    public async Task TheReasonOfADecisionStays(ChangeState state)
+    {
+        var p = Example();
+        p = state switch { ChangeState.Accepted => p.Accept("c1"), ChangeState.Modified => p.Modify("c1", "Client"), _ => p.Reject("c1") };
+        p = p.RequestRevision("i1", "Another word");
+        AgentEdit[] answer = [new("i1", "Seller", "Vendor")];
+
+        var refused = Assert.ThrowsExactly<InvalidOperationException>(() => p.Revise("i1", answer, new RevisedReason("Other names")));
+        await Assert.That(refused.Message).Contains("'c1'").And.Contains("keep the reason").And.Contains("reopen");
+        await Assert.That(p.Revise("i1", answer, new RevisedReason("Rename")).Intents.SequenceEqual(Intents)).IsTrue();
+        await Assert.That(p.GetRevisionFeedback()).DoesNotContain("the reason of");
+    }
+
+    [Test]
+    public void AChangeWithoutAnIntentHasNoReason()
+    {
+        var p = Proposal.FromText("a b", "a c", [], []).RequestRevision("c1", "Other");
+
+        Assert.ThrowsExactly<ArgumentException>(() => p.Revise("c1", [new AgentEdit("c1", "b", "d")], new RevisedReason("x")));
+        Assert.ThrowsExactly<ArgumentNullException>(() => new RevisedReason(null!));
+    }
+
+    [Test]
+    public async Task EarlierReasonsAreKept()
+    {
+        var p = Example().RequestRevision("i2", "Softer").Revise("i2", [Softer], Softened);
+        RevisedReason[] earlier = [new("Shorter term")];
+
+        await Assert.That(RoundTrip(p)).IsEqualTo(p);
+        await Assert.That(p.Rebase("New. " + Base).Proposal.Intents[1].EarlierReasons).IsEquivalentTo(earlier);
+        await Assert.That(p.WithIdPrefix("b-").Intents[1].EarlierReasons).IsEquivalentTo(earlier);
+        await Assert.That(p.Merge(Example().WithIdPrefix("b-")).Proposal.GetIntent("i2").EarlierReasons).IsEquivalentTo(earlier);
+        await Assert.That(ProposalJson.Serialize(Example())).DoesNotContain("earlierReasons");
+        var error = Assert.Throws<Exception>(() => ProposalJson.Deserialize(ProposalJson.Serialize(p).Replace("\"description\":\"Shorter term\"", "\"rationale\":\"x\"", StringComparison.Ordinal)));
+        await Assert.That(error.Message).Contains("$.intents[1].earlierReasons[0].description");
+    }
+
     [Test]
     public async Task FeedbackAsText()
     {
@@ -253,11 +322,11 @@ public class RevisionTests
 
             Intent i2: "Softer wording,\nplease"
               change c2, line 1, column 28: "30" -> "14"
-              To answer: send edits with "intentId": "i2".
+              To answer: send edits with "intentId": "i2", and the reason of i2, changed where it no longer fits. It is now: "Shorter term".
 
             Change c1: "Use \"Client\""
               change c1, line 1, column 5: "Buyer" -> "Customer"
-              To answer: send edits with "intentId": "c1".
+              To answer: send edits with "intentId": "c1", and the reason of i1, changed where it no longer fits. It is now: "Rename".
 
             """.ReplaceLineEndings("\n"));
     }

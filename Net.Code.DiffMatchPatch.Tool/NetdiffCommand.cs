@@ -125,7 +125,7 @@ internal static class NetdiffCommand
     {
         var document = Document();
         var agent = new AgentCommandOptions();
-        var command = new Command("revise", "Correct edits that were not placed and answer the reviewer's requests: exit code 1 when an edit still has no place.") { document };
+        var command = new Command("revise", "Correct edits that were not placed and answer the reviewer's requests, with the reason of what changes: exit code 1 when an edit still has no place.") { document };
         agent.AddTo(command);
         command.SetAction(result =>
         {

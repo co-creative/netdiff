@@ -36,9 +36,13 @@
 .badge.rejected, .badge.stale { color: var(--del-ink); background: var(--del-bg); border-color: transparent; }
 .badge.waiting { color: var(--heading); background: var(--mark-bg); border-color: transparent; }
 .badge.new { color: var(--heading); border-color: var(--accent); }
+.intent header .badge.new { margin-left: auto; }
 .review .request { flex: 1 0 100%; display: flex; flex-wrap: wrap; align-items: center; gap: .4rem .6rem; font-size: .85rem; }
 .review .request .comment { flex: 1 1 9rem; white-space: pre-wrap; overflow-wrap: anywhere; }
 .review .request button { font-size: .8rem; padding: .2rem .6rem; }
+.earlier { font-size: .85rem; }
+.earlier ul { margin: .3rem 0 0; padding-left: 1.2rem; }
+.earlier .hint { display: block; }
 .review .ask { justify-self: start; font-size: .8rem; }
 .inserted.new, .deleted.new, .kept.new { box-shadow: 0 0 0 2px var(--mark-bg); }
 .change { display: flex; flex-wrap: wrap; gap: .4rem .7rem; align-items: center; }

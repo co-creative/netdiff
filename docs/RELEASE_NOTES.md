@@ -5,10 +5,14 @@
 ### New
 
 - **The `netdiff` command.** A .NET tool, `Net.Code.DiffMatchPatch.Tool`, with which a person reviews the changes to a text file: `netdiff review contract.md` opens the stored proposal, and `netdiff review contract.md returned.md` the differences between two versions, in a local page that lists the changes by reason and shows them in place or side by side. `netdiff show` reports the review for scripts, and `netdiff apply` writes what was accepted. See [The netdiff command](CLI.md).
-- **Ask an agent for a better version** (experimental API). `Proposal.RequestRevision` asks for a revision of a pending change or intent with a comment, `GetRevisionFeedback` and `GetRevisionFeedbackJson` tell the agent, and `Revise` replaces only those changes: every other decision stays. Requests are stored with the proposal, as `revisionRequests` in the JSON. The page of `netdiff review` has a button for it, shows who proposed each change, and shows the agent's answer as it arrives. See [Revisions](REVIEW.md#revisions).
+- **Ask an agent for a better version** (experimental API). `Proposal.RequestRevision` asks for a revision of a pending change or intent with a comment, `GetRevisionFeedback` and `GetRevisionFeedbackJson` tell the agent, and `Revise` replaces only those changes: every other decision stays. The answer can bring a new reason (`RevisedReason`); the one before stays in `Intent.EarlierReasons`. Requests are stored with the proposal, as `revisionRequests` in the JSON. The page of `netdiff review` has a button for it, shows who proposed each change, and shows the agent's answer as it arrives. See [Revisions](REVIEW.md#revisions).
 - **The `netdiff` MCP server.** `netdiff mcp` lets an agent `propose` changes to your text files, `explain` the differences between two files, read the `status` of your review and `revise` what you asked for. It works only in the folders you name, stores nothing without `--allow-write`, and has no tool that accepts or applies. See [The netdiff MCP server](MCP.md).
 - **Commands for agents.** `netdiff propose`, `netdiff revise` and `netdiff explain` do the same from a script. See [The netdiff command](CLI.md#propose-revise-and-explain).
 - **An agent skill.** `netdiff` teaches a coding agent to use the library. See [The agent skill](AGENT_SKILL.md).
+
+### Changed
+
+- **`Proposal.FromText` gives readable changes** (experimental API). A rewritten phrase was a change for each word, such as `"its"` to `"European"`; now it is one change. Changes on two lines or with different reasons are never joined. The same input can therefore give fewer changes than before; `new HybridOptions { JoinChanges = false }` gives the old ones. See [Agents that return the whole text](AGENT_EDITS.md#agents-that-return-the-whole-text).
 
 ### Fixed
 

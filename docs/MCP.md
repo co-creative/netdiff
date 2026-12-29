@@ -4,7 +4,7 @@
 
 1. You ask the agent for a change to `contract.md`. It calls `propose`; the document stays as it is.
 2. You run `netdiff review contract.md` and decide. For a change that is almost right, you choose **Ask for a revision** and write what should be different.
-3. You tell the agent that you are done. It calls `status`, reads your comment, and answers with `revise`. The new version appears in the open page, marked as new, and your other decisions stay.
+3. You tell the agent that you are done. It calls `status`, reads your comment, and answers with `revise`. The new version appears in the open page with its reason, marked as new, and your other decisions stay.
 4. You apply the result.
 
 The server is part of the [`netdiff` tool](CLI.md#install) and runs on your own machine, over standard input and output.
@@ -74,7 +74,7 @@ In `.vscode/mcp.json`:
 | `propose` | Stores edits to a document, grouped by intent, as a proposal to review. |
 | `explain` | Compares a document with its new version, and stores the differences with the agent's reasons for them. |
 | `status` | Reads the review: decisions and comments, open requests, edits without a place, and whether the document still matches. |
-| `revise` | Corrects edits without a place and answers your requests, in one call. |
+| `revise` | Corrects edits without a place and answers your requests, in one call. An answer states its reason again, so that the reason fits the new text. |
 
 An edit is [text to find and its replacement](AGENT_EDITS.md), never a position. `propose` and `explain` fail when the document already has a proposal, so that no decision is lost: the agent uses `revise`, and only you can remove the proposal file or replace it with `--force` on the command line.
 

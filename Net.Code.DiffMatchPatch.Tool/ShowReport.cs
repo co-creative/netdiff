@@ -80,7 +80,10 @@ internal sealed record ShowReport
         public bool RequiresAttention => Kind != ReviewItemKind.Pending && !Settled;
     }
 
-    internal sealed record Reason(string Id, string Description, string? Rationale, string? Producer, ImmutableArray<string> Requires, IntentStatus Status, int Changes);
+    internal sealed record Reason(string Id, string Description, string? Rationale, string? Producer, ImmutableArray<string> Requires, IntentStatus Status, int Changes, ImmutableArray<EarlierReason>? EarlierReasons);
+
+    /// <summary>What the reason was before a revision.</summary>
+    internal sealed record EarlierReason(string Description, string? Rationale);
 
     internal sealed record Change(string Id, string? IntentId, ChangeState State, int Line, string Old, string New, string? By, DateTimeOffset? At, string? Comment);
 
@@ -121,7 +124,8 @@ internal sealed record ShowReport
             Pending = pending.Count,
             RequiresAttention = items.Any(item => item.RequiresAttention),
             Items = items,
-            Intents = [.. proposal.Intents.Select(intent => new Reason(intent.Id, intent.Description, intent.Rationale, intent.Producer, intent.Requires, proposal.GetIntentStatus(intent.Id), changes.Count(change => change.IntentId == intent.Id)))],
+            Intents = [.. proposal.Intents.Select(intent => new Reason(intent.Id, intent.Description, intent.Rationale, intent.Producer, intent.Requires, proposal.GetIntentStatus(intent.Id), changes.Count(change => change.IntentId == intent.Id),
+                intent.EarlierReasons.IsEmpty ? null : [.. intent.EarlierReasons.Select(reason => new EarlierReason(reason.Description, reason.Rationale))]))],
             Changes = changes,
             Feedback = string.Join('\n', new[] { proposal.AnchorReport.ToFeedback(), proposal.GetRevisionFeedback() }.Where(text => text.Length > 0)),
             RevisionRequests = Parse(proposal.GetRevisionFeedbackJson(), "revisionRequests"),
@@ -151,7 +155,7 @@ internal sealed record ShowReport
         Section("To decide", Items.Where(item => item.Kind == ReviewItemKind.Pending).Select(item => item.Message));
         Section("Accepted without a reason", Items.Where(item => item.Settled).Select(item => item.Message));
         Section("Reasons", Intents.Select(intent => $"{intent.Id}: {intent.Description} ({ReviewWords.Plural(intent.Changes, "change")}, {intent.Status})"
-            + $"{(intent.Producer is null ? "" : $", from {intent.Producer}")}{(intent.Requires.IsEmpty ? "" : $", needs {string.Join(", ", intent.Requires)}")}{(intent.Rationale is null ? "" : $"\n      {intent.Rationale}")}"));
+            + $"{(intent.Producer is null ? "" : $", from {intent.Producer}")}{(intent.Requires.IsEmpty ? "" : $", needs {string.Join(", ", intent.Requires)}")}{(intent.Rationale is null ? "" : $"\n      {intent.Rationale}")}{string.Concat((intent.EarlierReasons ?? []).Select(reason => $"\n      Before: {reason.Description}"))}"));
         Section("Changes", Changes.Select(change => $"{change.Id}, line {change.Line}: {ApplyOperation.Describe(new ShownChange(change.Old, change.New))}, {change.State}"
             + $"{(change.By is null ? "" : $" by {change.By}")}{(change.At is { } time ? $" on {time.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture)}" : "")}{(change.Comment is null ? "" : $": {change.Comment}")}"));
         return text.ToString();

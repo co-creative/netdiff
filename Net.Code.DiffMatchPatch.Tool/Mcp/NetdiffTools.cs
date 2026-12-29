@@ -42,8 +42,9 @@ internal sealed class NetdiffTools(McpSettings settings, ReviewPages pages, ILog
             Tool(tools.ReviseAsync, "revise", "Correct edits and answer the reviewer", readOnly: !settings.AllowWrite,
                 "Answer everything that is open in a proposal, in one call: correct edits that were not placed (an edit with the 'id' from 'unanchoredEdits'), and answer the "
                 + "reviewer's requests from 'revisionRequests' (edits whose 'intentId' is the 'target' of the request; they replace all changes of that request, so send all of "
-                + "them). Edits are made on the text as it is, without the proposed changes. Other changes and decisions stay. " + stores + Data,
-                Edits("The corrected and new edits.")),
+                + "them). An answer needs the reason too: send the intent of the request in 'intents', with its description and rationale rewritten where they no longer fit the "
+                + "new text. Edits are made on the text as it is, without the proposed changes. Other changes and decisions stay. " + stores + Data,
+                Reasons(), Edits("The corrected and new edits.")),
             Tool(tools.ExplainAsync, "explain", "Explain the differences between two files", readOnly: !settings.AllowWrite,
                 "Give the reasons for the differences between a document and its new version, for a person to review: intents, with the edits that each covers. Reports the "
                 + "differences no reason covers (kind 'unclaimed' in 'items') and the reasons that match no difference ('unrealisedClaims'). " + stores
@@ -59,8 +60,8 @@ internal sealed class NetdiffTools(McpSettings settings, ReviewPages pages, ILog
     private Task<CallToolResult> ProposeAsync(McpServer server, string document, JsonElement intents, JsonElement edits, string? encoding = null, CancellationToken cancellationToken = default)
         => RunAsync(server, document, encoding, opens: true, (store, _) => AgentOperations.Propose(store, Input(intents, edits), Options(encoding)), cancellationToken);
 
-    private Task<CallToolResult> ReviseAsync(McpServer server, string document, JsonElement edits, string? encoding = null, CancellationToken cancellationToken = default)
-        => RunAsync(server, document, encoding, opens: false, (store, _) => AgentOperations.Revise(store, Input(null, edits), Options(encoding)), cancellationToken);
+    private Task<CallToolResult> ReviseAsync(McpServer server, string document, JsonElement edits, JsonElement? intents = null, string? encoding = null, CancellationToken cancellationToken = default)
+        => RunAsync(server, document, encoding, opens: false, (store, _) => AgentOperations.Revise(store, Input(intents, edits), Options(encoding)), cancellationToken);
 
     private Task<CallToolResult> ExplainAsync(McpServer server, string document, string other, JsonElement intents, JsonElement edits, string? encoding = null, CancellationToken cancellationToken = default)
         => RunAsync(server, document, encoding, opens: true, (store, roots) => AgentOperations.Explain(store, roots.Resolve(other), Input(intents, edits), Options(encoding)), cancellationToken);
@@ -189,7 +190,7 @@ internal sealed class NetdiffTools(McpSettings settings, ReviewPages pages, ILog
         {
             ["type"] = "object",
             ["properties"] = properties,
-            ["required"] = new JsonArray(["document", .. parameters.Select(parameter => (JsonNode)parameter.Name)]),
+            ["required"] = new JsonArray(["document", .. parameters.Where(parameter => !(name == "revise" && parameter.Name == "intents")).Select(parameter => (JsonNode)parameter.Name)]),
             ["additionalProperties"] = false,
         };
         if (parameters.Length > 0)
@@ -206,6 +207,24 @@ internal sealed class NetdiffTools(McpSettings settings, ReviewPages pages, ILog
 
     private static (string, JsonNode) Intents()
         => ("intents", Library()["properties"]!["intents"]!.DeepClone());
+
+    // Only the reason of an intent can be revised. Not required: a corrected edit has no need of it.
+    private static (string, JsonNode) Reasons()
+    {
+        var intent = Library()["$defs"]!["intent"]!["properties"]!;
+        return ("intents", new JsonObject
+        {
+            ["type"] = "array",
+            ["description"] = "The reason of each intent that is answered, new or the same. Leave out an intent of which a change is already decided: its reason stays.",
+            ["items"] = new JsonObject
+            {
+                ["type"] = "object",
+                ["properties"] = new JsonObject { ["id"] = intent["id"]!.DeepClone(), ["description"] = intent["description"]!.DeepClone(), ["rationale"] = intent["rationale"]!.DeepClone() },
+                ["required"] = new JsonArray("id", "description"),
+                ["additionalProperties"] = false,
+            },
+        });
+    }
 
     private static (string, JsonNode) Edits(string description)
     {

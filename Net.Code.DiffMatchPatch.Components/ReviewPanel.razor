@@ -79,6 +79,9 @@
     /// <summary>The changes the reader has not seen yet; they get a mark.</summary>
     [Parameter] public ImmutableHashSet<string> New { get; set; } = [];
 
+    /// <summary>The intents with a reason the reader has not seen yet; it gets a mark.</summary>
+    [Parameter] public ImmutableHashSet<string> NewReasons { get; set; } = [];
+
     /// <summary>Whether the reader can ask the agent for a revision: only where an agent can answer.</summary>
     [Parameter] public bool CanAsk { get; set; }
 
@@ -126,11 +129,19 @@
         <article class="intent" aria-label="@intent.Description">
           <header>
             @Title(intent.Description, changes)
+            @if (NewReasons.Contains(intent.Id)) { <span class="badge new">New reason</span> }
             <span class="badge @proposal.GetIntentStatus(intent.Id).ToString().ToLowerInvariant() @(ReviewWords.Waits(proposal, intent, changes) ? "waiting" : "")">@ReviewWords.Status(proposal, intent, changes)</span>
           </header>
           @if (intent.Producer is not null || intent.Rationale is not null)
           {
             <p class="hint">@if (intent.Producer is not null) {<span class="producer">Proposed by @intent.Producer. </span>}@intent.Rationale</p>
+          }
+          @if (!intent.EarlierReasons.IsEmpty)
+          {
+            <details class="earlier">
+              <summary>Earlier @(intent.EarlierReasons.Length == 1 ? "reason" : "reasons")</summary>
+              <ul>@foreach (var reason in intent.EarlierReasons) { <li>@reason.Description @if (reason.Rationale is not null) { <span class="hint">@reason.Rationale</span> }</li> }</ul>
+            </details>
           }
           @if (blocked is not null && ReviewWords.Requirement(proposal, intent) is { } requirement) { <p class="hint blocked">Decide on “@requirement” first: this depends on it.</p> }
           @Rows(intent.Id, changes, together)

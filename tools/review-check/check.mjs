@@ -184,9 +184,10 @@ async function loop() {
   report(JSON.parse(read("loop.md.proposal.json")).revisionRequests?.[0]?.comment === "Softer wording", "the request is saved");
   await page.shot("request");
 
-  const revised = agent("revise", { edits: [{ intentId: "i2", find: "30 days", replace: "a reasonable period" }] });
+  const revised = agent("revise", { intents: [{ id: "i2", description: "Reasonable term", rationale: "As asked." }], edits: [{ intentId: "i2", find: "30 days", replace: "a reasonable period" }] });
   report(revised.status === 0, "the agent answers", String(revised.stderr));
   report(await page.waitFor("document.querySelectorAll('.change .badge.new').length === 1 && document.querySelector('.in-place .inserted.new')?.textContent.includes('reasonable')", 8000).catch(() => false), "the answer arrives without a reload, marked as new");
+  report(await page.evaluate("[...document.querySelectorAll('.intent header .badge.new')].length === 1 && document.querySelector('.earlier')?.textContent.includes('Shorter term') && document.querySelector('[aria-label=\"Reasonable term\"]') !== null"), "the new reason is marked, with the earlier one");
   report(await page.evaluate("document.querySelector('.badge.accepted') !== null && document.querySelector('[data-request]') === null"), "the other decision stays and the request is gone");
   await page.shot("revision");
   await page.evaluate("document.querySelector('.change:has(.badge.new) button.edit').click()");

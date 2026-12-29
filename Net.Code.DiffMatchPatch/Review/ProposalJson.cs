@@ -71,6 +71,8 @@ public static class ProposalJson
                 Producer = intent.Producer,
                 Within = intent.Within.IsEmpty ? null : intent.Within.Select(ToDocument).ToNullableList(),
                 SplitBy = ToDocument(intent.SplitBy),
+                EarlierReasons = intent.EarlierReasons.IsEmpty ? null
+                    : intent.EarlierReasons.Select(reason => new ReasonDocument { Description = reason.Description, Rationale = reason.Rationale }).ToNullableList(),
             }).ToNullableList(),
             Changes = proposal.Changes.Select(change => new ChangeDocument
             {
@@ -437,6 +439,7 @@ public static class ProposalJson
                 Producer = intent.Producer,
                 Within = Items(intent.Within, path + ".within", ReadRegion).ToImmutableArray(),
                 SplitBy = ReadMetadata(intent.SplitBy),
+                EarlierReasons = Items(intent.EarlierReasons, path + ".earlierReasons", (reason, at) => new RevisedReason(Required(reason.Description, at + ".description")) { Rationale = reason.Rationale }).ToImmutableArray(),
             });
 
         private static (ProposedChange Change, ChangeDecision? Decision) ReadChange(ChangeDocument change, string path)

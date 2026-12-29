@@ -63,6 +63,12 @@ public sealed record Intent(string Id, string Description)
     /// </summary>
     public DecisionMetadata? SplitBy { get; internal init; }
 
+    /// <summary>
+    /// The reasons this intent had before a revision gave it another one (<see cref="Proposal.Revise"/>), oldest first;
+    /// empty by default.
+    /// </summary>
+    public ImmutableArray<RevisedReason> EarlierReasons { get => field.IsDefault ? ImmutableArray<RevisedReason>.Empty : field; internal init; }
+
     /// <summary>Whether <paramref name="other"/> has equal members and the same <see cref="Requires"/> ids in the same order.</summary>
     /// <param name="other">The intent to compare with.</param>
     public bool Equals(Intent? other)
@@ -74,7 +80,8 @@ public sealed record Intent(string Id, string Description)
             && Requires.SequenceEqual(other.Requires)
             && Producer == other.Producer
             && Within.SequenceEqual(other.Within)
-            && Equals(SplitBy, other.SplitBy);
+            && Equals(SplitBy, other.SplitBy)
+            && EarlierReasons.SequenceEqual(other.EarlierReasons);
 
     /// <summary>A hash code computed from the id, the description and the number of required intents.</summary>
     public override int GetHashCode() => HashCode.Combine(Id, Description, Cohesion, Requires.Length);

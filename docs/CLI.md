@@ -61,7 +61,7 @@ With two files, the first is the document and the second the version to compare 
 ### The page
 
 - **Reasons first.** The right side lists what needs attention, and then the changes by reason, with the changes nobody gave a reason for in a group of their own. Choose a reason to see its changes in the text. Accept, reject or rewrite a change, or decide a whole reason or the whole group at once. A button you cannot use says why when you point at it.
-- **Ask for a revision** when a change is almost right. Your comment is saved for the agent, and the reason says it is waiting; you can withdraw the request, or decide after all. When the agent answers, the new version appears without a reload, and its changes are marked as new until you look at them. If you decide on a change at the moment its new version arrives, nothing is decided and the page says so.
+- **Ask for a revision** when a change is almost right. Your comment is saved for the agent, and the reason says it is waiting; you can withdraw the request, or decide after all. When the agent answers, the new version appears without a reload, and its changes are marked as new until you look at them. A reason that changed with it is marked too, and you can still read the earlier one. If you decide on a change at the moment its new version arrives, nothing is decided and the page says so.
 - **Who proposed it** is shown with each reason, when the agent was given a name.
 - **Three views of the text.** *In place* shows deleted and inserted words where they are. *Side by side* shows the document on the left and the text with the changes on the right, with the long parts that stay the same folded; it opens first for two files. *Result* shows the text with what you accepted.
 - **Keyboard.** Alt+Down and Alt+Up go to the next and the previous change, and Enter goes from a change to its card.
@@ -94,7 +94,7 @@ A difference that nobody gave a reason for no longer requires attention once you
 | `pending` | How many changes are still to decide. |
 | `requiresAttention` | Whether an item needs more than a decision. |
 | `items` | The report: `kind`, `message`, `changeIds`, `intentId`, `editId`. |
-| `intents` | The reasons: `id`, `description`, `rationale`, `producer`, `requires`, `status`, `changes` (how many). |
+| `intents` | The reasons: `id`, `description`, `rationale`, `producer`, `requires`, `status`, `changes` (how many), and `earlierReasons` when a revision changed the reason: their `description` and `rationale`, oldest first. |
 | `changes` | `id`, `intentId`, `state`, `line`, `old`, `new`, and `by`, `at` and `comment` of the decision. |
 | `revisionRequests` | What the reviewer asked of the agent: `target`, `comment`, `by`, and the `changes` with their `line`, `column`, `old` and `new`. |
 | `unanchoredEdits` | The edits without a place: `id`, `intentId`, `reason`, `candidates` and `fix`. |
@@ -115,8 +115,8 @@ netdiff explain contract.md returned.md --edits reasons.json
 ```
 
 - **`propose`** makes the proposal. It refuses to replace a stored one.
-- **`revise`** answers everything that is open, in one step. An edit with the `id` of an edit without a place corrects it; an edit whose `intentId` is the `target` of a request answers that request. The edits for a request replace all its changes, so send all of them. When an edit answers nothing, nothing is changed.
-- **`explain`** compares two files. The edits say which difference each intent covers; it reports the differences without a reason, and the reasons that match no difference.
+- **`revise`** answers everything that is open, in one step. An edit with the `id` of an edit without a place corrects it; an edit whose `intentId` is the `target` of a request answers that request. The edits for a request replace all its changes, so send all of them. The answer also needs the reason, so that it does not go out of date: `intents` has the `id` and `description` of each intent that is answered, and its `rationale`, new or the same. The reason of an intent stays when one of its changes is already decided. When an edit answers nothing or a reason is missing, nothing is changed.
+- **`explain`** compares two files. A rewritten phrase is one change, and each line has changes of its own. The edits say which difference each intent covers; it reports the differences without a reason, and the reasons that match no difference.
 
 | Option | Meaning |
 |---|---|

@@ -101,7 +101,7 @@
       </div>
     }
 
-    <ReviewPanel View="view" Focus="_focus" New="state.New" CanAsk="true" OnDecide="Decide" OnUndo="() => Act(Session.UndoAsync)" OnStartOver="() => Act(Session.StartOverAsync)"
+    <ReviewPanel View="view" Focus="_focus" New="state.New" NewReasons="state.NewReasons" CanAsk="true" OnDecide="Decide" OnUndo="() => Act(Session.UndoAsync)" OnStartOver="() => Act(Session.StartOverAsync)"
                  OnShowInText="id => ShowInText([id])" OnShowCard="ShowCard" OnShowGroup="ShowInText" />
   </section>
 </main>

@@ -162,7 +162,23 @@ foreach (var change in proposal.Changes)
 Console.WriteLine(proposal.Unclaimed[0].Id); // c2
 ```
 
-`HybridOptions` sets the `Granularity` and `Cleanup` of the diff and the `Anchoring` of the claims.
+The smallest diff keeps every word the two texts share by chance, so a rewritten phrase would become a change for each word. `FromText` therefore joins neighbouring changes when the text between them is short: at most as many words, spaces and punctuation marks as the longer side of each of them. It never joins changes on two lines, or changes with different reasons:
+
+```csharp
+using Net.Code.DiffMatchPatch.Review;
+
+const string before = "Data is stored in any country in which the Supplier operates. Notice is 30 days.";
+const string after = "Data is stored only in the European Economic Area. Notice is 60 days.";
+
+foreach (var change in Proposal.FromText(before, after, [], []).Changes)
+{
+    Console.WriteLine($"{before.Substring(change.Start, change.Length)} -> {change.NewText}");
+}
+// in any country in which the Supplier operates -> only in the European Economic Area
+// 30 -> 60
+```
+
+`HybridOptions` sets the `Granularity` and `Cleanup` of the diff and the `Anchoring` of the claims. With `JoinChanges = false`, every difference of the word diff is a change of its own.
 
 ## Reading agent output
 
