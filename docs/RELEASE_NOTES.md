@@ -1,5 +1,9 @@
 # Release notes
 
+## Unreleased
+
+- The agent skill gives the command that runs the `netdiff` tool without installing it. See [The agent skill](AGENT_SKILL.md).
+
 ## 2.2.0
 
 Released 2026-12-29.

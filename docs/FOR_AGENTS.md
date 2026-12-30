@@ -81,6 +81,16 @@ Console.WriteLine(proposal.AcceptIntent("i2").Apply());
 // The Buyer shall pay within 45 days. The Buyer may terminate with 30 days' notice.
 ```
 
+## Run the netdiff command
+
+When `netdiff` is not installed, run it from its package. This needs the .NET 10 SDK or later, and installs nothing:
+
+```bash
+dotnet dnx Net.Code.DiffMatchPatch.Tool@2.2.0 --yes -- show contract.md --json
+```
+
+What follows `--` is what follows `netdiff` in every command on this page.
+
 ## Rules
 
 1. **Use the API of this library, not the original's.** There is no `diff_match_patch` class, no `diff_main`, `patch_make` or `patch_apply`, and no settings fields: settings are the options records `DiffOptions`, `PatchOptions`, `MatchSettings` and `PatchSettings`. [Coming from diff-match-patch](COMING_FROM_GOOGLE.md) maps each function.
