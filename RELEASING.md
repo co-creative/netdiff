@@ -24,6 +24,19 @@ Every change that users notice goes under `## Unreleased` at the top of `docs/RE
 makes it. The site shows the latest version on nuget.org next to its title and in place of `{{version}}` in the pages,
 so the documentation never names a version by hand.
 
+### Breaking changes
+
+CI compares every push with the last version on nuget.org that has the same major version, and fails at *Pack* with a CP error when a
+change breaks the public API. To see it before you push, build with `-c Release` and run `dnx CoCreative.LibraryKit -- pack`.
+
+Undo a break you didn't intend. To accept one (a preview, or a version before 1.0), record it, and name it in the release notes:
+
+```bash
+dotnet pack <project> -c Release -p:KitPackageValidationBaseline=<last version> -p:ApiCompatGenerateSuppressionFile=true
+```
+
+This writes `CompatibilitySuppressions.xml` next to the project: commit it. Delete it after the release, when it has no use any more.
+
 ## Release a version
 
 On `master`, with nothing to commit and nothing to pull:
@@ -34,7 +47,7 @@ dnx CoCreative.LibraryKit -- release 1.2.3
 
 `kit release` sets `<Version>` in `Directory.Build.props` (and the package-validation baseline to the last version
 on nuget.org with the same major version), turns `## Unreleased` into `## 1.2.3` with today's date (links to
-`#unreleased` follow), builds and runs the tests, commits "Release 1.2.3", tags `v1.2.3` and pushes
+`#unreleased` follow), builds, runs the tests and packs, commits "Release 1.2.3", tags `v1.2.3` and pushes
 `master` and the tag together.
 
 Then, without anything else to do:

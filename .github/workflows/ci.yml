@@ -38,8 +38,8 @@ jobs:
       - name: Repository checks (tools/ci-extra.sh)
         if: hashFiles('tools/ci-extra.sh') != ''
         run: bash tools/ci-extra.sh
-      - name: Pack
-        run: dotnet pack Net.Code.DiffMatchPatch.slnx -c Release --no-build -o artifacts
+      - name: Pack, compared with the last version on nuget.org
+        run: dotnet dnx CoCreative.LibraryKit --yes -- pack artifacts
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: packages

@@ -6,6 +6,8 @@
     <EnablePackageValidation>true</EnablePackageValidation>
     <!-- The last version on nuget.org with the same major version; kit release sets it in Directory.Build.props. -->
     <PackageValidationBaselineVersion Condition="'$(PackageValidationBaselineVersion)' == ''">$(KitPackageValidationBaseline)</PackageValidationBaselineVersion>
+    <!-- A suppression for a break that is released already is no error. -->
+    <ApiCompatPermitUnnecessarySuppressions>true</ApiCompatPermitUnnecessarySuppressions>
     <PackageReadmeFile Condition="'$(PackageReadmeFile)' == ''">README.md</PackageReadmeFile>
   </PropertyGroup>
   <!-- Kit.props turns XML documentation on (here it would come too late); projects that don't ship turn it off again. -->
@@ -16,4 +18,8 @@
   <ItemGroup Condition="'$(IsPackable)' == 'true' and '$(PackageReadmeFile)' == 'README.md' and !Exists('$(MSBuildProjectDirectory)/README.md')">
     <None Include="$(MSBuildThisFileDirectory)../README.md" Pack="true" PackagePath="\" Visible="false" />
   </ItemGroup>
+  <!-- Otherwise the SDK skips the comparison when the same build was packed before, also against another baseline. -->
+  <Target Name="KitAlwaysValidatePackage" BeforeTargets="RunPackageValidation" Condition="'$(_ApiCompatValidatePackageSemaphoreFile)' != ''">
+    <Delete Files="$(_ApiCompatValidatePackageSemaphoreFile)" />
+  </Target>
 </Project>
